@@ -34,14 +34,14 @@
     </div>
 
     <!-- Progress bar row -->
-    <div class="flex items-center gap-1">
+    <div :class="expanded ? 'grid grid-cols-[max-content_minmax(1.5rem,1fr)_2.5rem_3.5rem] items-center gap-1.5' : 'flex items-center gap-1'">
       <!-- Label badge: minimum width for compact labels, or capped/truncated auto mode. -->
       <span :class="[labelSizeClass, labelClass]">
         {{ label }}
       </span>
 
       <!-- Progress bar container -->
-      <div class="h-1.5 w-8 shrink-0 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+      <div class="h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700" :class="expanded ? 'w-full' : 'w-8 shrink-0'">
         <div
           :class="['h-full transition-all duration-300', barClass]"
           :style="{ width: barWidth }"
@@ -49,7 +49,7 @@
       </div>
 
       <!-- Percentage -->
-      <span :class="['w-[32px] shrink-0 text-right text-[10px] font-medium', textClass]">
+      <span :class="['shrink-0 text-right text-[10px] font-medium', expanded ? 'w-full' : 'w-[32px]', textClass]">
         {{ displayPercent }}
       </span>
 
@@ -81,6 +81,7 @@ const props = withDefaults(
     remainingCapacity?: boolean
     /** fixed: 最小宽度居中徽章；auto: 限宽截断左对齐（监控页组合标签） */
     labelWidth?: 'fixed' | 'auto'
+    expanded?: boolean
     precisePercent?: boolean
   }>(),
   { labelWidth: 'fixed' }
