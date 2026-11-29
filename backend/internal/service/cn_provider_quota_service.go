@@ -315,6 +315,9 @@ func validateCodingPlanAccount(account *Account) error {
 	if account == nil {
 		return infraerrors.New(http.StatusNotFound, "CN_QUOTA_ACCOUNT_NOT_FOUND", "account not found")
 	}
+	if IsOpenKodoUsageAccount(account) {
+		return infraerrors.New(http.StatusBadRequest, "CN_QUOTA_NOT_CODING_PLAN", "use the OpenKodo upstream usage query for this account")
+	}
 	if account.IsOpenCodeGoPlan() {
 		return nil
 	}

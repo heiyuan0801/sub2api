@@ -644,9 +644,9 @@ func (s *UpstreamBillingProbeService) fetchBilling(ctx context.Context, account 
 	if apiKey == "" {
 		return result, errors.New("missing_api_key")
 	}
-	baseURL := account.GetCredential("base_url")
-	if account.RoutesProtocolByInbound() && account.IsAdaptiveAPIProtocol() {
-		baseURL = account.GetCNProtocolBaseURL(APIProtocolChatCompletions)
+	baseURL := upstreamBalanceBaseURL(account)
+	if isOpenKodoBaseURL(baseURL) {
+		return result, errBillingUnsupported
 	}
 	if account.Platform == PlatformOpenAI {
 		if baseURL == "" {
@@ -1155,6 +1155,7 @@ var upstreamBillingProbeOfficialAPIDomains = []string{
 	"bigmodel.cn",
 	"deepseek.com",
 	"opencode.ai",
+	"api.openkodo.dev",
 	"typesafe.ai",
 	"commandcode.ai",
 	"cline.bot",

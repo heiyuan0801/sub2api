@@ -239,6 +239,10 @@ func TestOpenCodeGoUsageEligibleSQLOpencodePlatformAndAnthropicBaseURL(t *testin
 		Credentials: map[string]any{"api_key": "platform-key", "account_mode": service.AccountModeZen},
 		Extra:       map[string]any{},
 	})
+	openKodo := mustCreateAccount(t, tx.Client(), &service.Account{
+		Name: "openkodo-platform", Platform: service.PlatformOpenCodeGo, Type: service.AccountTypeAPIKey,
+		Credentials: map[string]any{"api_key": "platform-key", "base_url": "https://API.OPENKODO.DEV:443/v1/"},
+	})
 	anthropicMount := mustCreateAccount(t, tx.Client(), &service.Account{
 		Name: "opencode-anthropic-mount", Platform: service.PlatformAnthropic, Type: service.AccountTypeAPIKey,
 		Credentials: map[string]any{"api_key": "mount-key", "base_url": "https://opencode.ai/zen/go"},
@@ -254,6 +258,7 @@ func TestOpenCodeGoUsageEligibleSQLOpencodePlatformAndAnthropicBaseURL(t *testin
 	}
 	require.Contains(t, ids, platformGo.ID)
 	require.Contains(t, ids, anthropicMount.ID)
+	require.NotContains(t, ids, openKodo.ID)
 	require.NotContains(t, ids, platformZen.ID, "同 key 的 Zen 模式行必须被 SQL 谓词排除")
 }
 

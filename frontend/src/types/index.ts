@@ -1143,9 +1143,32 @@ export interface UpstreamBillingData {
 
 export type UpstreamBillingProbeStatus = 'ok' | 'unsupported' | 'failed' | 'unqueried'
 
+export interface OpenKodoSpendWindow {
+  used_usd?: number
+  limit_usd?: number
+  releases_at?: string
+}
+
+export interface OpenKodoRequestWindow {
+  used?: number
+  limit?: number
+  model?: string
+}
+
+export interface OpenKodoUsage {
+  plan?: string
+  included_usd?: number
+  period_end?: string
+  five_hour: OpenKodoSpendWindow
+  seven_day: OpenKodoSpendWindow
+  requests: OpenKodoRequestWindow
+  model_window?: OpenKodoRequestWindow
+}
+
 export interface UpstreamBillingProbeSnapshot {
   balance?: {
-    status: 'ok' | 'failed' | 'unsupported'
+    status: 'ok' | 'failed' | 'unsupported' | 'unauthorized'
+    openkodo?: OpenKodoUsage
     kind?: 'wallet' | 'quota' | 'subscription'
     amount?: number
     unit?: string
@@ -1322,6 +1345,7 @@ export interface Account {
   credentials?: Record<string, unknown>
   credentials_status?: Record<string, boolean>
   ollama_cloud_usage?: OllamaCloudUsageState
+  openkodo_usage_eligible?: boolean
   opencode_go_usage?: OpenCodeGoUsageState
   // Extra fields including Codex usage, OpenAI compact capability, and model-level rate limits.
   extra?: (CodexUsageSnapshot & OpenAICompactState & {

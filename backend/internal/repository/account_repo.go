@@ -659,10 +659,10 @@ func lockAndMergeAccountProbeExtra(
 				(
 					-- opencode_go 平台分支：新旧都是 opencode_go Go 订阅（account_mode
 					-- 未设置/非 zen 均为 Go，与 GetOpenCodeAccountMode 默认兼容一致），
-					-- 不校验 base_url。
+					-- OpenKodo 官方基址属于独立订阅。
 					(platform = 'opencode_go' AND $2 = 'opencode_go'
-						AND COALESCE(btrim(credentials ->> 'account_mode') <> 'zen', true)
-						AND COALESCE(btrim($4::jsonb ->> 'account_mode') <> 'zen', true))
+						AND `+openCodeNativeGoPlanSQL("credentials")+`
+						AND `+openCodeNativeGoPlanSQL("$4::jsonb")+`)
 					-- 挂载白名单分支：新旧平台都在白名单内且 base_url 均为官方
 					-- OpenCode Go 基址（与 Ollama 同范式，允许白名单内跨平台）。
 					OR (platform IN (`+opencodeGoUsageMountPlatformsSQL+`)
@@ -906,7 +906,7 @@ func (r *accountRepository) UpdateCredentials(ctx context.Context, id int64, cre
 					AND (
 						-- 旧行按新谓词属于 OpenCode 用量身份
 						(platform = 'opencode_go'
-							AND COALESCE(btrim(credentials ->> 'account_mode') <> 'zen', true))
+							AND `+openCodeNativeGoPlanSQL("credentials")+`)
 						OR (platform IN (`+opencodeGoUsageMountPlatformsSQL+`)
 							AND `+opencodeGoBaseURLMatchSQLPrefix+`credentials ->> 'base_url'`+opencodeGoBaseURLMatchSQLSuffix+`)
 					)
@@ -918,7 +918,7 @@ func (r *accountRepository) UpdateCredentials(ctx context.Context, id int64, cre
 						-- 挂载行 base_url 不再指向官方 Go 基址。NULL-safe：
 						-- regex(NULL) 为 NULL 时 IS NOT TRUE 把 NULL 视为不匹配。
 						OR (platform = 'opencode_go'
-							AND COALESCE(btrim($1::jsonb ->> 'account_mode') <> 'zen', true) IS NOT TRUE)
+							AND `+openCodeNativeGoPlanSQL("$1::jsonb")+` IS NOT TRUE)
 						OR (platform IN (`+opencodeGoUsageMountPlatformsSQL+`)
 							AND (`+opencodeGoBaseURLMatchSQLPrefix+`$1::jsonb ->> 'base_url'`+opencodeGoBaseURLMatchSQLSuffix+`) IS NOT TRUE)
 					)
@@ -3263,7 +3263,7 @@ func (r *accountRepository) BulkUpdate(ctx context.Context, ids []int64, updates
 	// 旧行 OpenCode 用量身份谓词（与 opencodeGoUsageEligibleSQL 的行侧条件镜像；
 	// type 由 opencodeEligibleAccount 统一携带）。account_mode 未设置/为 null/非
 	// zen 均视为 Go 订阅，与 GetOpenCodeAccountMode 默认兼容一致。
-	opencodeOldUsageIdentity := "((platform = 'opencode_go' AND COALESCE(btrim(credentials ->> 'account_mode') <> 'zen', true))" +
+	opencodeOldUsageIdentity := "((platform = 'opencode_go' AND " + openCodeNativeGoPlanSQL("credentials") + ")" +
 		" OR (platform IN (" + opencodeGoUsageMountPlatformsSQL + ") AND " + opencodeOldBaseURL + "))"
 	if _, ok := updates.Credentials["api_key"]; ok {
 		opencodeGroupIdentityChanges = append(opencodeGroupIdentityChanges,
@@ -3278,12 +3278,12 @@ func (r *accountRepository) BulkUpdate(ctx context.Context, ids []int64, updates
 			"platform IN ("+opencodeGoUsageMountPlatformsSQL+") AND "+opencodeOldBaseURL+
 				" AND ("+opencodeGoBaseURLMatchSQLPrefix+credentialPlaceholder+"::jsonb ->> 'base_url'"+opencodeGoBaseURLMatchSQLSuffix+") IS NOT TRUE")
 	}
-	if _, ok := updates.Credentials["account_mode"]; ok {
-		// 仅 opencode_go 行身份钉在 Go 订阅上（挂载行的 account_mode 与 OpenCode
-		// 资格无关，不由此子句清理）。模式转 Zen 即不再 eligible。
+	_, changingMode := updates.Credentials["account_mode"]
+	_, changingBase := updates.Credentials["base_url"]
+	if changingMode || changingBase {
 		opencodeGroupIdentityChanges = append(opencodeGroupIdentityChanges,
-			"platform = 'opencode_go' AND COALESCE(btrim(credentials ->> 'account_mode') <> 'zen', true)"+
-				" AND COALESCE(btrim("+credentialPlaceholder+"::jsonb ->> 'account_mode') <> 'zen', true) IS NOT TRUE")
+			"platform = 'opencode_go' AND "+openCodeNativeGoPlanSQL("credentials")+
+				" AND NOT "+openCodeNativeGoPlanSQL("(COALESCE(credentials, '{}'::jsonb) || "+credentialPlaceholder+"::jsonb)"))
 	}
 
 	if len(updates.Extra) > 0 || len(ollamaGroupIdentityChanges) > 0 || len(opencodeGroupIdentityChanges) > 0 || ollamaProxyIdentityChanged != "" || updates.EnsureCodexFingerprintSeed {

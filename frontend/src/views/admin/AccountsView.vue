@@ -329,6 +329,7 @@
               :today-stats="todayStatsByAccountId[String(row.id)] ?? null"
               :today-stats-loading="todayStatsLoading"
               :manual-refresh-token="usageManualRefreshToken"
+              :now="upstreamBillingNow"
               :batched-usage="usageBatchByAccountId[String(row.id)] ?? null"
               :batched-usage-error="usageBatchErrorByAccountId[String(row.id)] ?? null"
               :batched-usage-loading="usageBatchLoadingByAccountId[String(row.id)] === true"
@@ -388,7 +389,7 @@
               :probing="probingUpstreamBilling.has(row.id)"
               @probe="handleProbeUpstreamBilling(row)"
             />
-            <UpstreamBalanceCell :account="row" :now="upstreamBillingNow" @updated="snapshot => patchAccountInList({ ...row, extra: { ...row.extra, upstream_billing_probe: snapshot } })" />
+            <UpstreamBalanceCell v-if="!row.openkodo_usage_eligible" :account="row" :now="upstreamBillingNow" @updated="snapshot => patchAccountInList({ ...row, extra: { ...row.extra, upstream_billing_probe: snapshot } })" />
           </template>
           <template #cell-call_metrics="{ row }">
             <AccountCallMetricsCell :stats="todayStatsByAccountId[String(row.id)] ?? null" :loading="todayStatsLoading" :error="todayStatsError" />

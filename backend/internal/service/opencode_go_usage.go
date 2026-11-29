@@ -894,7 +894,7 @@ func isOpenCodeGoUsageMountPlatform(platform string) bool {
 //     （/zen/go/v1）或 Anthropic 基址（/zen/go），甚至为空。这是有意取舍：平台 +
 //     模式已是权威来源，且账号指向自建代理/中转时 key 仍是官方 OpenCode key，从
 //     官方端点取用量恰恰是正确数据源，强制要求官方 host 会破坏这类合法用法；
-//     前提假设是该账号的 api_key 为官方 OpenCode Go 订阅 key。
+//     OpenKodo 官方基址由它自己的套餐查询处理。其余账号仍按 OpenCode Go 订阅 key 处理。
 //   - 其它平台：仅限挂载白名单（isOpenCodeGoUsageMountPlatform）内的 API Key 账号，
 //     以 base_url 严格指向官方 OpenCode Go 基址判定（见 isOpenCodeGoBaseURL）。
 //
@@ -904,7 +904,7 @@ func IsOpenCodeGoUsageAccount(account *Account) bool {
 		return false
 	}
 	if account.IsOpenCodeGo() {
-		return account.IsOpenCodeGoPlan()
+		return account.IsOpenCodeGoPlan() && !IsOpenKodoUsageAccount(account)
 	}
 	if !isOpenCodeGoUsageMountPlatform(account.Platform) {
 		return false

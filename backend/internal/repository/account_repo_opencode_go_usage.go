@@ -26,28 +26,36 @@ const (
 	// 平台本身不在名单内——平台账号走下方 account_mode 分支。所有平台白名单 SQL
 	// 只允许引用本常量，不得各处重写字面量，防止漂移。
 	opencodeGoUsageMountPlatformsSQL = "'openai', 'anthropic', 'kimi', 'zhipu', 'deepseek', 'minimax'"
-	// opencodeGoUsageEligibleSQL 与 service.IsOpenCodeGoUsageAccount 互为镜像：
-	//   - opencode_go 平台：account_mode 存储于 credentials（domain/constants.go），
-	//     未设置/为 null/非 "zen" 一律视为 Go 订阅，与 GetOpenCodeAccountMode 的
-	//     默认兼容逻辑一致；COALESCE 把 <> 对 NULL 的结果归一为 true。不校验
-	//     base_url（平台字段已是权威来源）。
-	//   - 挂载白名单平台：base_url 必须匹配官方 OpenCode Go 基址正则。
-	//
-	// 已知且可接受的差异：btrim 只去空格，Go 侧 strings.TrimSpace 还会去
-	// \t\n\v\f\r 等空白；account_mode 等凭证字段实际不会出现这类空白，且改用
-	// btrim(x, E' \t\n\r\f\v') 会在 parity 关键的 SQL 字符串里引入转义脆弱性，
-	// 故保持现状不改行为。
-	opencodeGoUsageEligibleSQL = `
+	// OpenKodo has its own usage endpoint even when mounted on the OpenCode platform.
+	// Match the official origins used by service.isOpenKodoBaseURL (path is case-sensitive).
+	openKodoBaseURLPattern = `^[hH][tT][tT][pP][sS]://[aA][pP][iI]\.[oO][pP][eE][nN][kK][oO][dD][oO]\.[dD][eE][vV](:443)?(/v1)?/?$`
+)
+
+func openCodeNativeGoPlanSQL(credentials string) string {
+	return "(COALESCE(btrim(" + credentials + " ->> 'account_mode') <> 'zen', true) AND " +
+		"COALESCE(btrim(" + credentials + " ->> 'base_url'), '') !~ '" + openKodoBaseURLPattern + "')"
+}
+
+// opencodeGoUsageEligibleSQL 与 service.IsOpenCodeGoUsageAccount 互为镜像：
+//   - opencode_go 平台：account_mode 存储于 credentials（domain/constants.go），
+//     未设置/为 null/非 "zen" 一律视为 Go 订阅，与 GetOpenCodeAccountMode 的
+//     默认兼容逻辑一致；COALESCE 把 <> 对 NULL 的结果归一为 true。仅排除官方 OpenKodo 基址。
+//   - 挂载白名单平台：base_url 必须匹配官方 OpenCode Go 基址正则。
+//
+// 已知且可接受的差异：btrim 只去空格，Go 侧 strings.TrimSpace 还会去
+// \t\n\v\f\r 等空白；account_mode 等凭证字段实际不会出现这类空白，且改用
+// btrim(x, E' \t\n\r\f\v') 会在 parity 关键的 SQL 字符串里引入转义脆弱性，
+// 故保持现状不改行为。
+var opencodeGoUsageEligibleSQL = `
 	(
 		(platform = 'opencode_go'
-			AND COALESCE(btrim(credentials ->> 'account_mode') <> 'zen', true))
+			AND ` + openCodeNativeGoPlanSQL("credentials") + `)
 		OR (platform IN (` + opencodeGoUsageMountPlatformsSQL + `)
 			AND ` + opencodeGoBaseURLMatchSQLPrefix + `credentials ->> 'base_url'` + opencodeGoBaseURLMatchSQLSuffix + `)
 	)
 	AND type = 'apikey'
 	AND jsonb_typeof(credentials -> 'api_key') = 'string'
 `
-)
 
 // ListOpenCodeGoUsageGroupAccounts resolves every sibling for all supplied
 // identities with one ID query and one batch hydration. API keys are query

@@ -188,8 +188,20 @@ export default {
         hint: '按本站今日成功记账的调用汇总。缓存率 = 缓存读取 /（普通输入 + 缓存读取 + 缓存写入）；首字为有首字记录的请求平均值。',
       },
       upstreamBalance: {
+        unauthorized: 'API 密钥无效或已失效',
         wallet: '余额', quota: 'Key 剩余额度', subscription: '订阅剩余额度', query: '查询',
         queriedAt: '查询于 {time}', unsupported: '上游不支持', failed: '查询失败', stale: '历史快照，请重新查询',
+      },
+      openKodo: {
+        query: '查询套餐用量',
+        included: '本期套餐额度',
+        fiveHour: '5 小时消费',
+        sevenDay: '7 天消费',
+        details: '请求数与周期',
+        requests: '账号请求数（5 小时）',
+        modelRequests: '模型请求数（5 小时）',
+        nextRelease: '最早释放时间',
+        periodEnd: '本期结束',
       },
       upstreamBilling: {
         autoSyncGroup: '自动同步上游分组名称与备注',

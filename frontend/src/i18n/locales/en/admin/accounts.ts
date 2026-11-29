@@ -342,8 +342,20 @@ export default {
         hint: 'Based on calls with usage recorded by this site today. Cache rate = cache read / (uncached input + cache read + cache write). First token is the average of requests reporting first-token latency.',
       },
       upstreamBalance: {
+        unauthorized: 'API key rejected',
         wallet: 'Balance', quota: 'Key quota remaining', subscription: 'Subscription remaining', query: 'Query',
         queriedAt: 'Queried at {time}', unsupported: 'Unsupported upstream', failed: 'Query failed', stale: 'Historical snapshot; query again',
+      },
+      openKodo: {
+        query: 'Query plan usage',
+        included: 'Plan allowance',
+        fiveHour: '5-hour spend',
+        sevenDay: '7-day spend',
+        details: 'Requests and dates',
+        requests: 'Account requests (5h)',
+        modelRequests: 'Model requests (5h)',
+        nextRelease: 'Next credit release',
+        periodEnd: 'Period ends',
       },
       upstreamBilling: {
         autoSyncGroup: 'Auto-sync upstream group name and notes',

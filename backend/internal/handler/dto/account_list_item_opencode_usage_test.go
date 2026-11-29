@@ -55,3 +55,13 @@ func TestAccountListItemFromAccount_CarriesOpenCodeGoUsage(t *testing.T) {
 	require.NoError(t, err)
 	require.NotContains(t, string(plainRaw), `"opencode_go_usage"`)
 }
+
+func TestAccountListItemCarriesOpenKodoUsageEligibility(t *testing.T) {
+	account := &service.Account{Platform: service.PlatformDeepseek, Type: service.AccountTypeAPIKey, Credentials: map[string]any{"base_url": "https://api.openkodo.dev/v1", "api_key": "secret"}}
+	item := AccountListItemFromAccount(AccountFromServiceShallow(account))
+	require.True(t, item.OpenKodoUsageEligible)
+	raw, err := json.Marshal(item)
+	require.NoError(t, err)
+	require.Contains(t, string(raw), `"openkodo_usage_eligible":true`)
+	require.NotContains(t, string(raw), `"secret"`)
+}

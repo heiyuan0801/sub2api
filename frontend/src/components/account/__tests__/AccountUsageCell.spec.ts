@@ -113,6 +113,25 @@ const cnUsageCellStubs = {
 }
 
 describe('AccountUsageCell', () => {
+  it.each(['deepseek', 'openai', 'anthropic', 'gemini'] as const)(
+    'shows the OpenKodo query in the usage column for a %s API key',
+    async (platform) => {
+      const account = makeAccount({ platform, type: 'apikey', openkodo_usage_eligible: true })
+      const wrapper = mount(AccountUsageCell, {
+        props: { account },
+        global: { stubs: {
+          ...cnUsageCellStubs,
+          UpstreamBalanceCell: { template: '<button data-test="openkodo-query" />' },
+        } },
+      })
+      await flushPromises()
+      expect(wrapper.find('[data-test="openkodo-query"]').exists()).toBe(true)
+      expect(wrapper.find('[data-test="cn-balance-cell"]').exists()).toBe(false)
+      expect(wrapper.find('[data-test="cn-quota-cell"]').exists()).toBe(false)
+      wrapper.unmount()
+    },
+  )
+
   it('shows small nonzero Antigravity quota usage', async () => {
     getUsage.mockResolvedValue({
       antigravity_quota: {

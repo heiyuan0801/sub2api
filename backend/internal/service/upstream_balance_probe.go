@@ -16,11 +16,12 @@ import (
 // UpstreamBalanceSnapshot is a manually queried, key-scoped monetary snapshot.
 // A missing value is never interpreted as a zero wallet balance.
 type UpstreamBalanceSnapshot struct {
-	Status    string    `json:"status"`
-	Kind      string    `json:"kind,omitempty"`
-	Amount    *float64  `json:"amount,omitempty"`
-	Unit      string    `json:"unit,omitempty"`
-	QueriedAt time.Time `json:"queried_at"`
+	Status    string         `json:"status"`
+	Kind      string         `json:"kind,omitempty"`
+	Amount    *float64       `json:"amount,omitempty"`
+	Unit      string         `json:"unit,omitempty"`
+	OpenKodo  *OpenKodoUsage `json:"openkodo,omitempty"`
+	QueriedAt time.Time      `json:"queried_at"`
 }
 
 func parseUpstreamBalance(body []byte) (*UpstreamBalanceSnapshot, error) {
@@ -59,6 +60,13 @@ func parseUpstreamBalance(body []byte) (*UpstreamBalanceSnapshot, error) {
 	return result, nil
 }
 
+func upstreamBalanceBaseURL(account *Account) string {
+	if account.RoutesProtocolByInbound() && account.IsAdaptiveAPIProtocol() {
+		return account.GetCNProtocolBaseURL(APIProtocolChatCompletions)
+	}
+	return account.GetCredential("base_url")
+}
+
 // ProbeAccountBalance uses the same bounded transport and identity-CAS as rate
 // probes. It is manual so visiting a table does not fan out upstream usage scans.
 func (s *UpstreamBillingProbeService) ProbeAccountBalance(ctx context.Context, id int64) (*UpstreamBillingProbeSnapshot, error) {
@@ -83,59 +91,9 @@ func (s *UpstreamBillingProbeService) ProbeAccountBalance(ctx context.Context, i
 		if snapshot == nil {
 			snapshot = &UpstreamBillingProbeSnapshot{Status: "unqueried"}
 		}
-		balance := &UpstreamBalanceSnapshot{Status: "failed", QueriedAt: s.currentTime().UTC()}
-		base := account.GetCredential("base_url")
-		if account.RoutesProtocolByInbound() && account.IsAdaptiveAPIProtocol() {
-			base = account.GetCNProtocolBaseURL(APIProtocolChatCompletions)
-		}
-		if upstreamBillingProbeTargetIsOfficialAPI(base) {
-			balance.Status = "unsupported"
-		} else {
-			normalized, validationErr := s.accountTestService.validateUpstreamBaseURL(base)
-			if validationErr == nil && account.GetCredential("api_key") != "" {
-				proxyURL := ""
-				if account.ProxyID != nil {
-					if account.Proxy == nil || account.Proxy.ID != *account.ProxyID {
-						return nil, ErrUpstreamBillingProbeIdentityChanged
-					}
-					proxyURL = account.Proxy.URL()
-				}
-				probeCtx, cancel := context.WithTimeout(ctx, upstreamBillingProbeRequestTimeout)
-				defer cancel()
-				profile := HTTPUpstreamProfileDefault
-				if account.Platform == PlatformOpenAI {
-					profile = HTTPUpstreamProfileOpenAI
-				}
-				probeCtx = WithHTTPUpstreamRedirectsDisabled(WithHTTPUpstreamProfile(probeCtx, profile))
-				req, buildErr := http.NewRequestWithContext(probeCtx, http.MethodGet, buildOpenAIEndpointURL(normalized, "/v1/usage")+"?days=1", nil)
-				if buildErr == nil {
-					req.Header.Set("Accept", "application/json")
-					req.Header.Set("Authorization", "Bearer "+account.GetCredential("api_key"))
-					account.ApplyHeaderOverrides(withoutHeaderOverrideRequestScope(req.Context()), req.Header)
-					var tlsProfile *tlsfingerprint.Profile
-					if s.accountTestService.tlsFPProfileService != nil {
-						tlsProfile = s.accountTestService.tlsFPProfileService.ResolveTLSProfile(account)
-					}
-					resp, requestErr := s.accountTestService.httpUpstream.DoWithTLS(req, proxyURL, account.ID, account.Concurrency, tlsProfile)
-					if resp != nil && resp.Body != nil {
-						defer func() { _ = resp.Body.Close() }()
-						if requestErr == nil {
-							if resp.StatusCode == 404 || resp.StatusCode == 405 {
-								balance.Status = "unsupported"
-							}
-							if resp.StatusCode == http.StatusOK {
-								body, readErr := io.ReadAll(io.LimitReader(resp.Body, upstreamBillingProbeMaxBodyBytes+1))
-								if readErr == nil && len(body) <= upstreamBillingProbeMaxBodyBytes {
-									if parsed, parseErr := parseUpstreamBalance(body); parseErr == nil {
-										parsed.QueriedAt = balance.QueriedAt
-										balance = parsed
-									}
-								}
-							}
-						}
-					}
-				}
-			}
+		balance, err := s.queryAccountBalance(ctx, account)
+		if err != nil {
+			return nil, err
 		}
 		snapshot.Balance = balance
 		if err := s.updateSnapshot(ctx, account, snapshot, nil, BillingGroupInfo{}); err != nil {
@@ -151,4 +109,81 @@ func (s *UpstreamBillingProbeService) ProbeAccountBalance(ctx context.Context, i
 		return nil, ErrUpstreamBillingProbeUnavailable
 	}
 	return snapshot, nil
+}
+
+// queryAccountBalance records a failed observation without persisting upstream error bodies.
+func (s *UpstreamBillingProbeService) queryAccountBalance(ctx context.Context, account *Account) (*UpstreamBalanceSnapshot, error) {
+	balance := &UpstreamBalanceSnapshot{Status: "failed", QueriedAt: s.currentTime().UTC()}
+	base := upstreamBalanceBaseURL(account)
+	openKodo := IsOpenKodoUsageAccount(account)
+	if openKodo {
+		base = openKodoUsageEndpoint
+	} else if upstreamBillingProbeTargetIsOfficialAPI(base) {
+		balance.Status = "unsupported"
+		return balance, nil
+	}
+	target, err := s.accountTestService.validateUpstreamBaseURL(base)
+	apiKey := account.GetCredential("api_key")
+	if err != nil || apiKey == "" {
+		return balance, nil
+	}
+	if !openKodo {
+		target = buildOpenAIEndpointURL(target, "/v1/usage") + "?days=1"
+	}
+	proxyURL := ""
+	if account.ProxyID != nil {
+		if account.Proxy == nil || account.Proxy.ID != *account.ProxyID {
+			return nil, ErrUpstreamBillingProbeIdentityChanged
+		}
+		proxyURL = account.Proxy.URL()
+	}
+	probeCtx, cancel := context.WithTimeout(ctx, upstreamBillingProbeRequestTimeout)
+	defer cancel()
+	profile := HTTPUpstreamProfileDefault
+	if account.Platform == PlatformOpenAI {
+		profile = HTTPUpstreamProfileOpenAI
+	}
+	probeCtx = WithHTTPUpstreamRedirectsDisabled(WithHTTPUpstreamProfile(probeCtx, profile))
+	req, err := http.NewRequestWithContext(probeCtx, http.MethodGet, target, nil)
+	if err != nil {
+		return balance, nil
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Authorization", "Bearer "+apiKey)
+	parse := parseUpstreamBalance
+	if openKodo {
+		parse = parseOpenKodoBalance
+	} else {
+		account.ApplyHeaderOverrides(withoutHeaderOverrideRequestScope(req.Context()), req.Header)
+	}
+	var tlsProfile *tlsfingerprint.Profile
+	if s.accountTestService.tlsFPProfileService != nil {
+		tlsProfile = s.accountTestService.tlsFPProfileService.ResolveTLSProfile(account)
+	}
+	resp, err := s.accountTestService.httpUpstream.DoWithTLS(req, proxyURL, account.ID, account.Concurrency, tlsProfile)
+	if resp == nil || resp.Body == nil {
+		return balance, nil
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if err != nil {
+		return balance, nil
+	}
+	switch resp.StatusCode {
+	case http.StatusNotFound, http.StatusMethodNotAllowed:
+		balance.Status = "unsupported"
+	case http.StatusUnauthorized:
+		if openKodo {
+			balance.Status = "unauthorized"
+		}
+	case http.StatusOK:
+		body, err := io.ReadAll(io.LimitReader(resp.Body, upstreamBillingProbeMaxBodyBytes+1))
+		if err != nil || len(body) > upstreamBillingProbeMaxBodyBytes {
+			return balance, nil
+		}
+		if parsed, err := parse(body); err == nil {
+			parsed.QueriedAt = balance.QueriedAt
+			return parsed, nil
+		}
+	}
+	return balance, nil
 }
