@@ -1,4 +1,4 @@
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Select from '@/components/common/Select.vue'
 import MonitorSettingsPanel from '../MonitorSettingsPanel.vue'
@@ -56,7 +56,7 @@ function config(): MonitorConfig {
 
 async function panel(value = config()) {
   mocks.getConfig.mockResolvedValue(value)
-  const wrapper = mount(MonitorSettingsPanel, { global: { stubs: { RouterLink: true, teleport: true } } })
+  const wrapper = mount(MonitorSettingsPanel, { attachTo: document.body, global: { stubs: { RouterLink: true } } })
   await flushPromises()
   return wrapper
 }
@@ -105,8 +105,8 @@ describe('MonitorSettingsPanel platform configuration', () => {
     expect(button(wrapper, 'save').attributes('disabled')).toBeDefined()
     expect(wrapper.findComponent(Select).props('options')).not.toContainEqual(expect.objectContaining({ value: 'openai' }))
 
-    await wrapper.findComponent(Select).find('button').trigger('click')
-    const option = wrapper.findAll('[role="option"]').find((item) => item.text() === 'DeepSeek')!
+    await wrapper.getComponent(Select).get('[role="combobox"]').trigger('click')
+    const option = new DOMWrapper(document.body).findAll('.arco-select-dropdown .arco-select-option').find(item => item.text() === 'DeepSeek')!
     await option.trigger('click')
     await button(wrapper, 'addPlatform').trigger('click')
     expect(button(wrapper, 'addPlatform').attributes('disabled')).toBeDefined()

@@ -1,182 +1,415 @@
 <template>
   <AppLayout class="availability-layout">
-    <div class="availability-page space-y-5 pb-10">
+    <div class="availability-page space-y-4 pb-10">
+      <!-- Top Command Header -->
       <header class="availability-header">
-        <div class="monitor-header-controls">
-          <h1 class="sr-only">{{ t('channelMonitorV2.channels.title') }}</h1>
-          <div class="availability-ranges" role="group" :aria-label="t('channelMonitorV2.timeRange')">
-            <button v-for="range in ranges" :key="range" type="button" :class="{ selected: filter.range === range }" :aria-pressed="filter.range === range" @click="setRange(range)">{{ t(`channelMonitorV2.ranges.${range}`) }}</button>
+        <div class="monitor-header-brand">
+          <div class="monitor-title-row">
+            <h1 class="monitor-page-title">{{ t('channelMonitorV2.channels.title') }}</h1>
+            <ATag
+              size="small"
+              :color="monitorDisabled ? 'orangered' : 'arcoblue'"
+              class="shrink-0"
+            >
+              {{ t(monitorDisabled ? 'channelMonitorV2.availability.disabled' : 'channelMonitorV2.channels.source') }}
+            </ATag>
+            <ATag
+              v-if="snapshot && !snapshot.coverage.coverage_complete && !bootstrapActive"
+              size="small"
+              color="gold"
+              class="shrink-0"
+            >
+              {{ t('channelMonitorV2.partialCoverage') }}
+            </ATag>
           </div>
-          <p class="monitor-source">{{ t(monitorDisabled ? 'channelMonitorV2.availability.disabled' : 'channelMonitorV2.channels.source') }}</p>
+          <div class="monitor-meta-row" aria-live="polite">
+            <span class="monitor-freshness-line">
+              <span
+                class="monitor-live-dot"
+                :class="refreshing ? 'dot-syncing' : dataStale ? 'dot-stale' : snapshot ? 'dot-live' : 'dot-idle'"
+                aria-hidden="true"
+              />
+              <template v-if="refreshing">{{ t('channelMonitorV2.updating') }}</template>
+              <template v-else-if="snapshot?.coverage.data_through">
+                {{ t('channelMonitorV2.updatedTo', { time: formatTime(snapshot.coverage.data_through) }) }}
+              </template>
+              <template v-else>{{ t('channelMonitorV2.availability.noData') }}</template>
+            </span>
+            <span v-if="snapshot && refreshSeconds > 0 && !dataStale" class="monitor-meta-sep" aria-hidden="true">·</span>
+            <span v-if="snapshot && refreshSeconds > 0 && !dataStale" class="tabular-nums">
+              {{ t('channelMonitorV2.channels.refreshIn', { seconds: refreshSeconds }) }}
+            </span>
+            <div v-if="snapshot" class="availability-summary" :aria-label="t('channelMonitorV2.summaryAria')">
+              <span class="monitor-meta-sep" aria-hidden="true">·</span>
+              <span>{{ t('channelMonitorV2.cards.availabilityValue', { value: successValue(snapshot.metrics) }) }}</span>
+              <span aria-hidden="true">·</span>
+              <span>{{ t('channelMonitorV2.metrics.cacheRateValue', { value: cacheValue(snapshot.metrics) }) }}</span>
+            </div>
+          </div>
         </div>
+
         <div class="monitor-header-controls">
-          <div v-if="snapshot" class="availability-summary" :aria-label="t('channelMonitorV2.summaryAria')">
-            <span>{{ t('channelMonitorV2.cards.availabilityValue', { value: successValue(snapshot.metrics) }) }}</span>
-            <span aria-hidden="true">·</span>
-            <span>{{ t('channelMonitorV2.metrics.cacheRateValue', { value: cacheValue(snapshot.metrics) }) }}</span>
+          <div class="availability-ranges" role="group" :aria-label="t('channelMonitorV2.timeRange')">
+            <button
+              v-for="range in ranges"
+              :key="range"
+              type="button"
+              :class="{ selected: filter.range === range }"
+              :aria-pressed="filter.range === range"
+              @click="setRange(range)"
+            >
+              {{ t(`channelMonitorV2.ranges.${range}`) }}
+            </button>
           </div>
-          <button class="availability-settings" type="button" :aria-label="t('common.refresh')" :title="t('common.refresh')" :disabled="loading || refreshing" @click="reload(false)">
+
+          <button
+            class="availability-settings monitor-refresh-btn"
+            type="button"
+            :aria-label="t('common.refresh')"
+            :title="t('common.refresh')"
+            :disabled="loading || refreshing"
+            @click="reload(false)"
+          >
             <Icon name="refresh" size="sm" :class="{ 'animate-spin': loading || refreshing }" />
+            <span class="hidden sm:inline">{{ t('common.refresh') }}</span>
           </button>
-          <WebsiteStatusLink />
+
+          <template v-if="isAdmin">
+            <router-link to="/admin/ops?open_alert_rules=1" class="availability-settings">
+              <Icon name="bell" size="sm" />
+              <span class="hidden md:inline">{{ t('channelMonitorV2.preferences.alerts') }}</span>
+            </router-link>
+            <router-link to="/admin/channels/monitor" class="availability-settings">
+              <Icon name="cog" size="sm" />
+              <span>{{ t('channelMonitorV2.availability.settings') }}</span>
+            </router-link>
+          </template>
+
+          <WebsiteStatusLink class="monitor-header-status" />
         </div>
       </header>
-      <p class="sr-only" aria-live="polite">
-        <template v-if="refreshing">{{ t('channelMonitorV2.updating') }}</template>
-        <template v-else-if="snapshot?.coverage.data_through">{{ t('channelMonitorV2.updatedTo', { time: formatTime(snapshot.coverage.data_through) }) }}</template>
-      </p>
-      <div v-if="isAdmin || (snapshot && !snapshot.coverage.coverage_complete && !bootstrapActive)" class="flex flex-wrap items-center justify-end gap-2">
-        <span v-if="snapshot && !snapshot.coverage.coverage_complete && !bootstrapActive" class="mr-auto text-xs text-gray-500 dark:text-gray-400">{{ t('channelMonitorV2.partialCoverage') }}</span>
-        <template v-if="isAdmin">
-          <router-link to="/admin/ops?open_alert_rules=1" class="availability-settings"><Icon name="bell" size="sm" />{{ t('channelMonitorV2.preferences.alerts') }}</router-link>
-          <router-link to="/admin/channels/monitor" class="availability-settings"><Icon name="cog" size="sm" />{{ t('channelMonitorV2.availability.settings') }}</router-link>
-        </template>
-      </div>
 
-      <div v-if="loadError" class="availability-notice" role="alert">
-        <Icon name="exclamationCircle" size="sm" class="shrink-0" />
+      <!-- Alerts & Freshness / Bootstrap Banners -->
+      <div v-if="loadError" class="availability-notice availability-notice-error" role="alert">
+        <Icon name="exclamationCircle" size="sm" class="mt-0.5 shrink-0" />
         <div class="min-w-0 flex-1">
-          <p>{{ monitorDisabled ? t('channelMonitorV2.availability.disabled') : loadError }}</p>
-          <p v-if="snapshot && !monitorDisabled" class="mt-1 text-xs">{{ t('channelMonitorV2.availability.stale') }}</p>
+          <p class="font-medium">{{ monitorDisabled ? t('channelMonitorV2.availability.disabled') : loadError }}</p>
+          <p v-if="snapshot && !monitorDisabled" class="mt-1 text-xs opacity-90">{{ t('channelMonitorV2.availability.stale') }}</p>
         </div>
-        <button type="button" class="shrink-0 underline underline-offset-4" :disabled="refreshing" @click="reload(false)">{{ t('channelMonitorV2.availability.retry') }}</button>
+        <button
+          type="button"
+          class="availability-notice-action shrink-0"
+          :disabled="refreshing"
+          @click="reload(false)"
+        >
+          {{ t('channelMonitorV2.availability.retry') }}
+        </button>
       </div>
 
       <div v-if="dataStale && !monitorDisabled" class="availability-notice" role="status" data-testid="freshness-warning">
-        <Icon name="clock" size="sm" class="shrink-0" />
-        <div class="min-w-0 flex-1"><p>{{ t('channelMonitorV2.freshness.title') }}</p><p class="mt-1 text-xs">{{ t('channelMonitorV2.freshness.description', { minutes: Math.max(1, Math.floor(freshness.ageSeconds / 60)) }) }}</p></div>
-        <button type="button" class="shrink-0 underline underline-offset-4" :disabled="refreshing" @click="reload(false)">{{ t('common.refresh') }}</button>
+        <Icon name="clock" size="sm" class="mt-0.5 shrink-0" />
+        <div class="min-w-0 flex-1">
+          <p class="font-medium">{{ t('channelMonitorV2.freshness.title') }}</p>
+          <p class="mt-1 text-xs opacity-90">
+            {{ t('channelMonitorV2.freshness.description', { minutes: Math.max(1, Math.floor(freshness.ageSeconds / 60)) }) }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="availability-notice-action shrink-0"
+          :disabled="refreshing"
+          @click="reload(false)"
+        >
+          {{ t('common.refresh') }}
+        </button>
       </div>
 
-      <div v-if="bootstrapActive" class="rounded-xl border border-gray-200 p-4 dark:border-dark-700" role="status" aria-live="polite">
-        <p class="text-sm font-semibold">{{ t('channelMonitorV2.bootstrap.title') }}</p>
-        <p class="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">{{ t('channelMonitorV2.bootstrap.description') }}</p>
-        <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-dark-700" role="progressbar" :aria-valuenow="bootstrapPercent" aria-valuemin="0" aria-valuemax="100" :aria-label="t('channelMonitorV2.bootstrap.working')">
-          <div class="h-full rounded-full bg-gray-900 transition-[width] duration-500 dark:bg-gray-200" :style="{ width: `${bootstrapPercent}%` }" />
+      <div
+        v-if="bootstrapActive"
+        class="rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] p-4 shadow-sm"
+        role="status"
+        aria-live="polite"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-sm font-semibold text-[var(--app-text-primary)]">{{ t('channelMonitorV2.bootstrap.title') }}</p>
+          <ATag size="small" color="arcoblue">{{ t('channelMonitorV2.bootstrap.progress', { percent: bootstrapPercent }) }}</ATag>
+        </div>
+        <p class="mt-1 text-xs leading-relaxed text-[var(--app-text-muted)]">{{ t('channelMonitorV2.bootstrap.description') }}</p>
+        <div class="mt-3">
+          <AProgress
+            :percent="bootstrapPercent / 100"
+            :show-text="false"
+            size="small"
+            :aria-label="t('channelMonitorV2.bootstrap.working')"
+          />
         </div>
       </div>
 
+      <!-- Top-Level Real KPI Overview Strip (Always Visible Above the Fold) -->
+      <section
+        v-if="snapshot"
+        class="monitor-kpi-strip grid grid-cols-2 gap-3 sm:grid-cols-3"
+        :class="showThroughput ? 'xl:grid-cols-5' : 'xl:grid-cols-4'"
+        :aria-label="t('channelMonitorV2.summaryAria')"
+      >
+        <MetricCell
+          :label="t('channelMonitorV2.metrics.successRate')"
+          :value="successValue(snapshot.metrics)"
+          :detail="hasMetricData(snapshot.metrics) ? t('channelMonitorV2.metrics.errorRateValue', { value: formatPercent(snapshot.metrics.error_rate) }) : t('channelMonitorV2.availability.noData')"
+          :state="dataStale ? 'unknown' : snapshot.health.success_rate || snapshot.health.error_rate"
+        />
+        <MetricCell
+          :label="t('channelMonitorV2.metrics.ttftP50')"
+          :value="hasMetricData(snapshot.metrics) ? formatMs(snapshot.metrics.ttft.p50_ms) : '—'"
+          :detail="hasMetricData(snapshot.metrics) ? latencyKpiSecondary(snapshot.metrics.ttft) : t('channelMonitorV2.availability.noData')"
+          :title="latencyDetail(snapshot.metrics.ttft)"
+          :state="dataStale ? 'unknown' : ttftCellState(snapshot.health.ttft, snapshot.metrics.ttft)"
+        />
+        <MetricCell
+          v-if="showThroughput"
+          :label="t('channelMonitorV2.metrics.tps')"
+          :value="hasMetricData(snapshot.metrics) ? formatTps(snapshot.metrics.tpm) : '—'"
+          :detail="t('channelMonitorV2.metrics.tpsDetail')"
+          :title="exactTps(snapshot.metrics.tpm)"
+        />
+        <MetricCell
+          :label="t('channelMonitorV2.metrics.cacheRate')"
+          :value="cacheValue(snapshot.metrics)"
+          :detail="t('channelMonitorV2.metrics.cacheDetail')"
+          :state="dataStale ? 'unknown' : snapshot.health.cache || snapshot.health.overall"
+        />
+        <MetricCell
+          v-if="showThroughput"
+          :label="t('channelMonitorV2.metrics.rpm')"
+          :value="hasMetricData(snapshot.metrics) ? formatRate(snapshot.metrics.rpm) : '—'"
+          :detail="t('channelMonitorV2.metrics.rpmDetail')"
+          :title="exactRate(snapshot.metrics.rpm)"
+        />
+      </section>
+      <section
+        v-else-if="loading && !monitorDisabled"
+        class="monitor-kpi-strip grid grid-cols-2 gap-3 sm:grid-cols-3"
+        :class="showThroughput ? 'xl:grid-cols-5' : 'xl:grid-cols-4'"
+        aria-hidden="true"
+      >
+        <div
+          v-for="i in (showThroughput ? 5 : 4)"
+          :key="i"
+          class="availability-placeholder h-[5.75rem] animate-pulse rounded-2xl"
+        />
+      </section>
+
+      <!-- Main Availability Workspace: Unified Arco Filter Bar + Matrix / Trend -->
       <section class="availability-workspace" :aria-label="t('channelMonitorV2.channels.title')">
-        <div class="channel-filters">
-          <div class="availability-platforms" role="group" :aria-label="t('channelMonitorV2.filters.platform')">
-            <button type="button" :class="{ selected: filter.platforms.length === 0 }" :aria-pressed="filter.platforms.length === 0" :disabled="!dimensionsLoaded" data-testid="platform-all" @click="selectPlatforms([])">{{ t('channelMonitorV2.filters.allPlatforms') }}</button>
-            <button v-for="platform in platformShortcuts" :key="platform.value" type="button" :class="{ selected: filter.platforms.length === 1 && filter.platforms[0] === platform.value }" :aria-pressed="filter.platforms.length === 1 && filter.platforms[0] === platform.value" :data-testid="`platform-${platform.value}`" @click="selectPlatforms([platform.value])">{{ platform.label }}</button>
+        <div class="channel-filters" :class="{ 'mobile-filters-expanded': mobileFiltersOpen }">
+          <!-- Row 1: Platform Quick Filter + View Mode & Health Metric Switchers -->
+          <div class="channel-filters-top">
+            <div class="availability-platforms" role="group" :aria-label="t('channelMonitorV2.filters.platform')">
+              <button
+                type="button"
+                :class="{ selected: filter.platforms.length === 0 }"
+                :aria-pressed="filter.platforms.length === 0"
+                :disabled="!dimensionsLoaded"
+                data-testid="platform-all"
+                @click="selectPlatforms([])"
+              >
+                {{ t('channelMonitorV2.filters.allPlatforms') }}
+              </button>
+              <button
+                v-for="platform in platformShortcuts"
+                :key="platform.value"
+                type="button"
+                :class="{ selected: filter.platforms.length === 1 && filter.platforms[0] === platform.value }"
+                :aria-pressed="filter.platforms.length === 1 && filter.platforms[0] === platform.value"
+                :data-testid="`platform-${platform.value}`"
+                @click="selectPlatforms([platform.value])"
+              >
+                {{ platform.label }}
+              </button>
+            </div>
+
+            <div class="monitor-view-modes">
+              <div class="tabs inline-flex" role="group" :aria-label="t('channelMonitorV2.trendView.label')">
+                <button
+                  type="button"
+                  class="tab !px-2.5 !py-1 text-xs"
+                  :class="trendView === 'pulse' ? 'tab-active' : ''"
+                  :aria-pressed="trendView === 'pulse'"
+                  @click="trendView = 'pulse'"
+                >
+                  {{ t('channelMonitorV2.cards.cardView') }}
+                </button>
+                <button
+                  type="button"
+                  class="tab !px-2.5 !py-1 text-xs"
+                  :class="trendView === 'line' ? 'tab-active' : ''"
+                  :aria-pressed="trendView === 'line'"
+                  @click="trendView = 'line'"
+                >
+                  {{ t('channelMonitorV2.trendView.line') }}
+                </button>
+              </div>
+              <div
+                v-if="trendView === 'pulse'"
+                class="monitor-health-modes tabs inline-flex flex-wrap"
+                role="group"
+                :aria-label="t('channelMonitorV2.healthMode.label')"
+              >
+                <button
+                  v-for="option in healthModeOptions"
+                  :key="option.value"
+                  type="button"
+                  class="tab !px-2.5 !py-1 text-xs"
+                  :class="healthMode === option.value ? 'tab-active' : ''"
+                  :aria-pressed="healthMode === option.value"
+                  @click="healthMode = option.value"
+                >
+                  {{ option.label }}
+                </button>
+              </div>
+            </div>
           </div>
-          <div class="availability-toolbar monitor-toolbar">
+
+          <!-- Row 2: Search + Multi-select & Status/Sort Controls -->
+          <div class="availability-toolbar monitor-toolbar" data-testid="monitor-filter-toolbar">
             <form class="availability-search" role="search" @submit.prevent="applySearch">
               <label for="monitor-group-search" class="sr-only">{{ t('channelMonitorV2.channels.search') }}</label>
-              <input id="monitor-group-search" v-model="searchDraft" type="search" class="input min-w-0 flex-1" :placeholder="t('channelMonitorV2.channels.search')" @input="onSearchInput" />
-              <button type="submit" class="availability-action"><Icon name="search" size="sm" />{{ t('channelMonitorV2.availability.search') }}</button>
+              <AInput
+                v-model="searchDraft"
+                :input-attrs="{ id: 'monitor-group-search', type: 'search' }"
+                class="availability-search-input"
+                :placeholder="t('channelMonitorV2.channels.search')"
+                @update:model-value="onSearchInput"
+              />
+              <AButton html-type="submit" type="primary" class="shrink-0">
+                <template #icon><Icon name="search" size="sm" /></template>
+                {{ t('channelMonitorV2.availability.search') }}
+              </AButton>
             </form>
-            <div class="flex min-w-0 flex-wrap items-center gap-2">
-              <Select v-model="sortOrder" :options="sortOptions" :aria-label="t('channelMonitorV2.preferences.sortLabel')" class="availability-status" />
-              <button type="button" class="availability-settings" :aria-pressed="favoritesOnly" @click="favoritesOnly = !favoritesOnly">{{ t('channelMonitorV2.preferences.favoritesOnly') }}</button>
-              <FilterMultiSelect v-model="selectedGroupIds" compact :label="t('channelMonitorV2.filters.group')" :all-label="t('channelMonitorV2.availability.allGroups')" :options="groupOptions" />
-              <Select v-model="statusFilter" :options="statusOptions" :aria-label="t('channelMonitorV2.availability.filterStatus')" class="availability-status" />
+
+            <button
+              type="button"
+              class="availability-settings monitor-mobile-filters-toggle"
+              :aria-expanded="mobileFiltersOpen"
+              aria-controls="monitor-secondary-filters"
+              @click="mobileFiltersOpen = !mobileFiltersOpen"
+            >
+              <Icon name="filter" size="sm" />
+              {{ t('channelMonitorV2.cards.viewSettings') }}
+            </button>
+            <div
+              id="monitor-secondary-filters"
+              class="monitor-secondary-filters"
+              :class="{ 'is-expanded': mobileFiltersOpen }"
+            >
+              <FilterMultiSelect
+                v-model="selectedPlatformIds"
+                compact
+                :label="t('channelMonitorV2.filters.platform')"
+                :all-label="t('channelMonitorV2.filters.allPlatforms')"
+                :options="platformOptions"
+              />
+              <FilterMultiSelect
+                v-model="selectedGroupIds"
+                compact
+                :label="t('channelMonitorV2.filters.group')"
+                :all-label="t('channelMonitorV2.availability.allGroups')"
+                :options="groupOptions"
+              />
+              <div class="availability-status">
+                <Select
+                  v-model="statusFilter"
+                  :options="statusOptions"
+                  :aria-label="t('channelMonitorV2.availability.filterStatus')"
+                />
+              </div>
+              <div class="availability-status">
+                <Select
+                  v-model="sortOrder"
+                  :options="sortOptions"
+                  :aria-label="t('channelMonitorV2.preferences.sortLabel')"
+                />
+              </div>
+              <AButton
+                type="outline"
+                class="monitor-favorites shrink-0"
+                :aria-pressed="favoritesOnly"
+                @click="favoritesOnly = !favoritesOnly"
+              >{{ t('channelMonitorV2.preferences.favoritesOnly') }}</AButton>
             </div>
           </div>
-          <div class="availability-legend">
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <span v-for="item in legendItems" :key="item.state" class="inline-flex items-center gap-1.5"><i class="h-2 w-2 rounded-sm" :class="`legend-${item.state}`" aria-hidden="true" />{{ item.label }}</span>
+
+          <!-- Row 3: Legend, Real Sample Coverage & Reset -->
+          <div class="availability-legend" :class="{ 'has-reset': hasDimensionFilter || appliedSearch || statusFilter !== 'all' || favoritesOnly }">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <span v-for="item in legendItems" :key="item.state" class="inline-flex items-center gap-1.5">
+                <i class="h-2 w-2 rounded-sm" :class="`legend-${item.state}`" aria-hidden="true" />
+                {{ item.label }}
+              </span>
             </div>
-            <span v-if="summary.noData || summary.insufficient">{{ t('channelMonitorV2.availability.pendingSummary', { empty: summary.noData, insufficient: summary.insufficient }) }}</span>
-            <button v-if="hasDimensionFilter || appliedSearch || statusFilter !== 'all' || favoritesOnly" type="button" class="availability-reset" @click="resetAllFilters">{{ t('channelMonitorV2.clearFilters') }}</button>
+            <div class="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span v-if="summary.total > 0" class="tabular-nums">
+                {{ t('channelMonitorV2.channels.summaryCounts', { total: summary.total }) }}
+              </span>
+              <span v-if="summary.noData || summary.insufficient" class="tabular-nums">
+                {{ t('channelMonitorV2.availability.pendingSummary', { empty: summary.noData, insufficient: summary.insufficient }) }}
+              </span>
+              <button
+                v-if="hasDimensionFilter || appliedSearch || statusFilter !== 'all' || favoritesOnly"
+                type="button"
+                class="availability-reset"
+                @click="resetAllFilters"
+              >
+                {{ t('channelMonitorV2.clearFilters') }}
+              </button>
+            </div>
           </div>
         </div>
+
+        <!-- Primary Scannable Channel Matrix or Line Trend -->
         <div class="availability-results" :aria-busy="refreshing">
-          <MonitorTrendChart v-if="trendView === 'line'" :trend="snapshot?.trend || []" :coverage="snapshot?.coverage || null" :loading="loading && !snapshot" />
-          <MonitorChannelCards v-else-if="matrix" :rows="visibleMatrixRows" :coverage="matrix.coverage" :health-mode="healthMode" :show-throughput="showThroughput" :loading="loading" :favorite-keys="favoriteKeys" :stale="dataStale" :group-rates="groupRates" :refresh-seconds="refreshSeconds" @toggle-favorite="toggleFavorite" @inspect="inspectIncident" :empty-description="hasDimensionFilter || appliedSearch || statusFilter !== 'all' || favoritesOnly ? t('channelMonitorV2.channels.emptyFiltered') : undefined" @select-group="selectGroup" />
-          <div v-else-if="loading" class="min-h-[280px] space-y-4" aria-hidden="true">
-            <div v-for="i in 3" :key="i" class="availability-placeholder h-28 animate-pulse rounded-xl" />
+          <MonitorTrendChart
+            v-if="trendView === 'line'"
+            :trend="snapshot?.trend || []"
+            :coverage="snapshot?.coverage || null"
+            :loading="loading && !snapshot"
+          />
+          <MonitorChannelCards
+            v-else-if="matrix"
+            :rows="visibleMatrixRows"
+            :coverage="matrix.coverage"
+            :health-mode="healthMode"
+            :show-throughput="showThroughput"
+            :loading="loading"
+            :favorite-keys="favoriteKeys"
+            :stale="dataStale"
+            :group-rates="groupRates"
+            :refresh-seconds="refreshSeconds"
+            :empty-description="hasDimensionFilter || appliedSearch || statusFilter !== 'all' || favoritesOnly ? t('channelMonitorV2.channels.emptyFiltered') : undefined"
+            @toggle-favorite="toggleFavorite"
+            @inspect="inspectIncident"
+            @select-group="selectGroup"
+          />
+          <div v-else-if="loading" class="grid min-h-[260px] grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
+            <div v-for="i in 3" :key="i" class="availability-placeholder h-44 animate-pulse rounded-xl" />
           </div>
-          <div v-else class="py-16 text-center text-sm text-gray-500 dark:text-gray-400">{{ monitorDisabled ? t('channelMonitorV2.availability.disabledHint') : loadError || t('channelMonitorV2.empty.title') }}</div>
+          <div v-else class="monitor-fallback-empty">
+            <p class="text-sm font-medium text-[var(--app-text-primary)]">
+              {{ monitorDisabled ? t('channelMonitorV2.availability.disabled') : loadError || t('channelMonitorV2.channels.emptyNoTrafficTitle') }}
+            </p>
+            <p class="mt-1.5 max-w-lg text-xs leading-relaxed text-[var(--app-text-muted)]">
+              {{ monitorDisabled ? t('channelMonitorV2.availability.disabledHint') : t('channelMonitorV2.channels.emptyNoTrafficDesc') }}
+            </p>
+          </div>
         </div>
       </section>
 
-        <details class="group availability-advanced">
-          <summary class="flex cursor-pointer list-none items-center justify-between gap-3 rounded-b-3xl px-5 py-3 text-xs font-medium text-gray-600 outline-offset-[-4px] hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400 dark:text-gray-300 dark:hover:bg-dark-800 sm:px-6">
-            <span class="flex items-center gap-2">
-              <Icon name="filter" size="sm" />{{ t('channelMonitorV2.cards.viewSettings') }}
-              <span v-if="hasDimensionFilter" class="badge badge-gray">{{ t('channelMonitorV2.filters.selectedCount', { count: filter.platforms.length + filter.groupIds.length }) }}</span>
-            </span>
-            <Icon name="chevronDown" size="sm" class="transition-transform group-open:rotate-180" />
-          </summary>
-          <div class="monitor-toolbar flex flex-wrap items-center gap-2 border-t border-gray-100 px-5 py-4 dark:border-dark-700 sm:px-6">
-            <FilterMultiSelect v-model="selectedPlatformIds" compact :label="t('channelMonitorV2.filters.platform')" :all-label="t('channelMonitorV2.filters.allPlatforms')" :options="platformOptions" />
-            <FilterMultiSelect v-model="selectedGroupIds" compact :label="t('channelMonitorV2.filters.group')" :all-label="t('channelMonitorV2.filters.allGroups')" :options="groupOptions" />
-            <button type="button" class="btn btn-ghost btn-sm !px-2 !py-1 text-xs" :disabled="!hasDimensionFilter" @click="clearDimensions">{{ t('channelMonitorV2.clearFilters') }}</button>
-            <div class="tabs inline-flex" role="group" :aria-label="t('channelMonitorV2.trendView.label')">
-              <button type="button" class="tab !px-3 !py-1.5 text-xs" :class="trendView === 'pulse' ? 'tab-active' : ''" :aria-pressed="trendView === 'pulse'" @click="trendView = 'pulse'">{{ t('channelMonitorV2.cards.cardView') }}</button>
-              <button type="button" class="tab !px-3 !py-1.5 text-xs" :class="trendView === 'line' ? 'tab-active' : ''" :aria-pressed="trendView === 'line'" @click="trendView = 'line'">{{ t('channelMonitorV2.trendView.line') }}</button>
-            </div>
-            <div v-if="trendView === 'pulse'" class="tabs inline-flex flex-wrap" role="group" :aria-label="t('channelMonitorV2.healthMode.label')">
-              <button v-for="option in healthModeOptions" :key="option.value" type="button" class="tab !px-2.5 !py-1.5 text-xs" :class="healthMode === option.value ? 'tab-active' : ''" :aria-pressed="healthMode === option.value" @click="healthMode = option.value">{{ option.label }}</button>
-            </div>
-          </div>
-          <div class="px-5 pb-5 sm:px-6">
-            <!-- Overview KPI: success · TTFT · tokens/s(optional) · cache · (+ RPM when throughput visible) -->
-            <section
-              v-if="snapshot"
-              class="grid grid-cols-2 gap-3 sm:grid-cols-3"
-              :class="showThroughput ? 'xl:grid-cols-5' : 'xl:grid-cols-4'"
-              :aria-label="t('channelMonitorV2.summaryAria')"
-            >
-              <MetricCell
-                :label="t('channelMonitorV2.metrics.successRate')"
-                :value="successValue(snapshot.metrics)"
-                :detail="t('channelMonitorV2.metrics.errorRateValue', { value: formatPercent(snapshot.metrics.error_rate) })"
-                :state="dataStale ? 'unknown' : snapshot.health.success_rate || snapshot.health.error_rate"
-              />
-              <MetricCell
-                :label="t('channelMonitorV2.metrics.ttftP50')"
-                :value="formatMs(snapshot.metrics.ttft.p50_ms)"
-                :detail="latencyKpiSecondary(snapshot.metrics.ttft)"
-                :title="latencyDetail(snapshot.metrics.ttft)"
-                :state="dataStale ? 'unknown' : ttftCellState(snapshot.health.ttft, snapshot.metrics.ttft)"
-              />
-              <MetricCell
-                v-if="showThroughput"
-                :label="t('channelMonitorV2.metrics.tps')"
-                :value="formatTps(snapshot.metrics.tpm)"
-                :detail="t('channelMonitorV2.metrics.tpsDetail')"
-                :title="exactTps(snapshot.metrics.tpm)"
-              />
-              <MetricCell
-                :label="t('channelMonitorV2.metrics.cacheRate')"
-                :value="cacheValue(snapshot.metrics)"
-                :detail="t('channelMonitorV2.metrics.cacheDetail')"
-                :state="dataStale ? 'unknown' : snapshot.health.cache || snapshot.health.overall"
-              />
-              <MetricCell
-                v-if="showThroughput"
-                :label="t('channelMonitorV2.metrics.rpm')"
-                :value="formatRate(snapshot.metrics.rpm)"
-                :detail="t('channelMonitorV2.metrics.rpmDetail')"
-                :title="exactRate(snapshot.metrics.rpm)"
-              />
-            </section>
-            <section
-              v-else-if="loading"
-              class="grid grid-cols-2 gap-3 sm:grid-cols-3"
-              :class="showThroughput ? 'xl:grid-cols-5' : 'xl:grid-cols-4'"
-              aria-hidden="true"
-            >
-              <div
-                v-for="i in (showThroughput ? 5 : 4)"
-                :key="i"
-                class="availability-placeholder h-24 animate-pulse rounded-2xl"
-              />
-            </section>
-
-          </div>
-        </details>
-
-      <details class="card availability-details min-h-0 overflow-hidden !rounded-3xl p-0 shadow-sm ring-1 ring-gray-900/5 dark:ring-dark-700">
-        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-semibold text-gray-900 outline-offset-[-4px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-400 dark:text-gray-100 sm:px-6">
-          {{ t('channelMonitorV2.cards.details') }}
-          <Icon name="chevronDown" size="sm" />
-        </summary>
-        <div class="border-b border-gray-100 px-5 pt-4 dark:border-dark-700 sm:px-6">
+      <!-- Errors & User Ranking Breakdown -->
+      <section class="card availability-details min-h-0 overflow-hidden !rounded-3xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] p-0 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--app-border-subtle)] px-5 py-3.5 sm:px-6">
+          <h2 class="text-sm font-semibold text-[var(--app-text-primary)]">
+            {{ t('channelMonitorV2.cards.details') }}
+          </h2>
           <nav class="tabs w-full max-w-md sm:w-auto" role="tablist" :aria-label="t('channelMonitorV2.tabs.aria')">
             <button
               v-for="item in tabs"
@@ -193,53 +426,53 @@
           </nav>
         </div>
         <div class="min-h-0 max-h-[min(52vh,520px)] overflow-auto p-4 sm:p-5">
-          <div v-if="activeTab === 'errors'" class="space-y-3">
+          <div v-if="activeTab === 'errors'" class="space-y-2.5">
             <div
               v-for="row in errorRows"
               :key="row.category"
-              class="rounded-2xl bg-gray-50 p-4 text-sm dark:bg-dark-900/30"
-              :class="row.ignored ? 'opacity-60' : ''"
+              class="rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] p-3.5 text-sm"
+              :class="row.ignored ? 'opacity-65' : ''"
             >
               <button
                 type="button"
                 class="grid w-full grid-cols-[minmax(100px,200px)_1fr_auto_auto] items-center gap-3 text-left"
                 @click="toggleError(row.category)"
               >
-                <span class="flex min-w-0 items-center gap-1.5 truncate text-gray-700 dark:text-gray-200">
-                  <span class="truncate">{{ errorLabel(row.category) }}</span>
+                <span class="flex min-w-0 items-center gap-1.5 truncate text-[var(--app-text-primary)]">
+                  <span class="truncate font-medium">{{ errorLabel(row.category) }}</span>
                   <span v-if="row.ignored" class="badge badge-gray shrink-0 !px-1.5 !py-0 text-[10px]">{{ t('channelMonitorV2.ignored') }}</span>
                 </span>
-                <span class="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-dark-700">
+                <span class="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
                   <i
                     class="block h-full rounded-full"
-                    :class="row.ignored ? 'bg-gray-400 dark:bg-gray-500' : 'bg-gradient-to-r from-red-400 to-red-500'"
+                    :class="row.ignored ? 'bg-slate-400 dark:bg-slate-500' : 'bg-gradient-to-r from-red-400 to-red-500'"
                     :style="{ width: `${Math.max(2, row.rate * 100)}%` }"
                   ></i>
                 </span>
                 <small
                   class="w-14 text-right text-xs tabular-nums"
-                  :class="row.ignored ? 'text-gray-400' : 'text-gray-500'"
+                  :class="row.ignored ? 'text-[var(--app-text-muted)]' : 'text-[var(--app-text-secondary)]'"
                 >{{ formatPercent(row.rate) }}</small>
-                <Icon name="chevronDown" size="sm" :class="['text-gray-400 transition-transform', expandedErrors.has(row.category) ? 'rotate-180' : '']" />
+                <Icon name="chevronDown" size="sm" :class="['text-[var(--app-text-muted)] transition-transform', expandedErrors.has(row.category) ? 'rotate-180' : '']" />
               </button>
-              <div v-if="expandedErrors.has(row.category)" class="mt-3 space-y-2 border-t border-gray-100 pt-3 dark:border-dark-700">
+              <div v-if="expandedErrors.has(row.category)" class="mt-3 space-y-2 border-t border-[var(--app-border-subtle)] pt-3">
                 <template v-if="isAdmin && (row.details || []).length">
                   <div
                     v-for="(detail, index) in row.details || []"
                     :key="`${row.category}:${index}:${detail.message}`"
-                    class="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600 dark:bg-dark-900/50 dark:text-dark-300"
+                    class="rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-3 py-2 text-xs text-[var(--app-text-secondary)]"
                   >
                     <div class="mb-1 flex flex-wrap items-center gap-2">
                       <span class="badge badge-gray !px-1.5 !py-0 text-[10px]">{{ detail.platform || '-' }}</span>
-                      <span class="truncate font-medium">{{ detail.model || '-' }}</span>
-                      <span v-if="detail.status_code" class="text-gray-400">{{ t('channelMonitorV2.errorDetail.http', { code: detail.status_code }) }}</span>
-                      <span v-if="detail.upstream_status_code" class="text-gray-400">{{ t('channelMonitorV2.errorDetail.upstream', { code: detail.upstream_status_code }) }}</span>
-                      <span class="ml-auto text-gray-400">×{{ detail.count }}</span>
+                      <span class="truncate font-medium text-[var(--app-text-primary)]">{{ detail.model || '-' }}</span>
+                      <span v-if="detail.status_code" class="text-[var(--app-text-muted)]">{{ t('channelMonitorV2.errorDetail.http', { code: detail.status_code }) }}</span>
+                      <span v-if="detail.upstream_status_code" class="text-[var(--app-text-muted)]">{{ t('channelMonitorV2.errorDetail.upstream', { code: detail.upstream_status_code }) }}</span>
+                      <span class="ml-auto text-[var(--app-text-muted)]">×{{ detail.count }}</span>
                     </div>
                     <p class="break-words leading-relaxed">{{ detail.message || detail.error_type || t('channelMonitorV2.errorDetail.noMessage') }}</p>
                   </div>
                 </template>
-                <p v-else class="text-xs text-gray-400">{{ t('channelMonitorV2.errorDetail.empty') }}</p>
+                <p v-else class="text-xs text-[var(--app-text-muted)]">{{ t('channelMonitorV2.errorDetail.empty') }}</p>
               </div>
             </div>
           </div>
@@ -269,7 +502,7 @@
                   <td>
                     <strong
                       class="font-semibold"
-                      :class="row.is_self ? 'text-primary-700 dark:text-primary-300' : 'text-gray-900 dark:text-white'"
+                      :class="row.is_self ? 'text-primary-700 dark:text-primary-300' : 'text-[var(--app-text-primary)]'"
                     >
                       {{ row.display_label }}
                       <span
@@ -279,31 +512,31 @@
                     </strong>
                   </td>
                   <td>
-                    <span class="block">{{ successValue(row.metrics, row) }}</span>
-                    <small class="text-xs text-gray-400">{{ t('channelMonitorV2.metrics.errorRateValue', { value: formatPercent(row.metrics.error_rate) }) }}</small>
+                    <span class="block tabular-nums">{{ successValue(row.metrics, row) }}</span>
+                    <small class="text-xs text-[var(--app-text-muted)]">{{ t('channelMonitorV2.metrics.errorRateValue', { value: formatPercent(row.metrics.error_rate) }) }}</small>
                   </td>
                   <td>
-                    <span class="block">{{ formatMs(row.metrics.ttft.p50_ms) }}</span>
-                    <small class="text-xs text-gray-400">{{ latencyDetail(row.metrics.ttft) }}</small>
+                    <span class="block tabular-nums">{{ formatMs(row.metrics.ttft.p50_ms) }}</span>
+                    <small class="text-xs text-[var(--app-text-muted)]">{{ latencyDetail(row.metrics.ttft) }}</small>
                   </td>
-                  <td v-if="showThroughput" :title="exactTps(row.metrics.tpm)">{{ formatTps(row.metrics.tpm) }}</td>
-                  <td>{{ cacheValue(row.metrics, row) }}</td>
-                  <td v-if="showThroughput">{{ formatRate(row.metrics.rpm) }}</td>
+                  <td v-if="showThroughput" class="tabular-nums" :title="exactTps(row.metrics.tpm)">{{ formatTps(row.metrics.tpm) }}</td>
+                  <td class="tabular-nums">{{ cacheValue(row.metrics, row) }}</td>
+                  <td v-if="showThroughput" class="tabular-nums">{{ formatRate(row.metrics.rpm) }}</td>
                 </tr>
               </tbody>
             </table>
           </div>
 
-          <div v-if="tabLoading" class="empty-state py-10 text-sm text-gray-400">{{ t('common.loading') }}</div>
-          <div v-else-if="activeRowsEmpty" class="empty-state py-10">
-            <p class="empty-state-title text-base">
+          <div v-if="tabLoading" class="empty-state py-10 text-sm text-[var(--app-text-muted)]">{{ t('common.loading') }}</div>
+          <div v-else-if="activeRowsEmpty" class="empty-state py-8">
+            <p class="empty-state-title text-sm font-semibold text-[var(--app-text-primary)]">
               {{
                 bootstrapActive
                   ? t('channelMonitorV2.bootstrap.title')
                   : t('channelMonitorV2.empty.title')
               }}
             </p>
-            <p class="empty-state-description">
+            <p class="empty-state-description text-xs text-[var(--app-text-muted)]">
               {{
                 bootstrapActive
                   ? t('channelMonitorV2.bootstrap.description')
@@ -312,8 +545,23 @@
             </p>
           </div>
         </div>
-      </details>
-      <MonitorIncidentDialog :show="Boolean(incidentRow)" :row="incidentRow" :coverage="incidentCoverage" :window="incidentWindow" :metrics="incidentMetrics" :health="incidentHealth" :errors="incidentErrors" :loading="incidentLoading" :error="incidentError" :is-admin="isAdmin" :stale="dataStale" @close="closeIncident" @retry="loadIncident" />
+      </section>
+
+      <MonitorIncidentDialog
+        :show="Boolean(incidentRow)"
+        :row="incidentRow"
+        :coverage="incidentCoverage"
+        :window="incidentWindow"
+        :metrics="incidentMetrics"
+        :health="incidentHealth"
+        :errors="incidentErrors"
+        :loading="incidentLoading"
+        :error="incidentError"
+        :is-admin="isAdmin"
+        :stale="dataStale"
+        @close="closeIncident"
+        @retry="loadIncident"
+      />
     </div>
   </AppLayout>
 </template>
@@ -322,6 +570,14 @@
 import { useI18n } from 'vue-i18n'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import AButton from '@arco-design/web-vue/es/button'
+import AInput from '@arco-design/web-vue/es/input'
+import ATag from '@arco-design/web-vue/es/tag'
+import AProgress from '@arco-design/web-vue/es/progress'
+import '@arco-design/web-vue/es/button/style/css.js'
+import '@arco-design/web-vue/es/input/style/css.js'
+import '@arco-design/web-vue/es/tag/style/css.js'
+import '@arco-design/web-vue/es/progress/style/css.js'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import WebsiteStatusLink from '@/components/user/monitor/WebsiteStatusLink.vue'
 import Icon from '@/components/icons/Icon.vue'
@@ -419,6 +675,7 @@ const userRows = ref<MonitorUserRow[]>([])
 const loading = ref(false)
 const tabLoading = ref(false)
 const refreshing = ref(false)
+const mobileFiltersOpen = ref(false)
 const loadError = ref('')
 const monitorDisabled = ref(false)
 type AvailabilityStatus = 'all' | 'healthy' | 'warning' | 'critical' | 'noData' | 'insufficient'
@@ -459,8 +716,6 @@ let autoRefreshTimer: number | null = null
 const hasDimensionFilter = computed(
   () => filter.value.platforms.length + filter.value.groupIds.length > 0
 )
-// Full platform catalog (never pruned). Groups/models cascade by selected platforms
-// so choosing a platform narrows the other pickers without collapsing platforms.
 const platformOptions = computed(() =>
   (dimensions.value.platforms || []).map((item) => ({
     value: item.value,
@@ -509,7 +764,6 @@ watch([dimensionsLoaded, groupOptions], () => {
   if (groupIds.length !== filter.value.groupIds.length) filter.value.groupIds = groupIds
 }, { flush: 'post' })
 const activeRowsEmpty = computed(() => (activeTab.value === 'errors' ? errorRows.value : userRows.value).length === 0)
-/** First-upgrade backfill toward 90m/24h/7d/30d; banner hides when backend omits bootstrap. */
 const bootstrapActive = computed(() => Boolean(snapshot.value?.coverage?.bootstrap?.active))
 const bootstrapPercent = computed(() => {
   const raw = snapshot.value?.coverage?.bootstrap?.progress_percent
@@ -562,7 +816,7 @@ const statusOptions = computed(() => [
   ...(['healthy', 'warning', 'critical', 'noData', 'insufficient'] as const).map(value => ({ value, label: t(`channelMonitorV2.availability.${value}`) })),
 ])
 function applySearch() { appliedSearch.value = searchDraft.value.trim() }
-function onSearchInput() { if (!searchDraft.value) appliedSearch.value = '' }
+function onSearchInput(value: string) { if (!value) appliedSearch.value = '' }
 function resetAllFilters() { searchDraft.value = ''; appliedSearch.value = ''; statusFilter.value = 'all'; favoritesOnly.value = false; clearDimensions() }
 function selectGroup(row: MonitorMatrixRow) {
   if (row.group_id) selectedGroupIds.value = [String(row.group_id)]
@@ -677,7 +931,6 @@ function syncQuery() {
     },
   })
 }
-/** Dimensions catalog: range only — never re-filtered by platform/group/model selection. */
 async function loadDimensions(signal?: AbortSignal, id = sequence) {
   const rangeOnly: MonitorFilter = {
     range: filter.value.range,
@@ -714,7 +967,6 @@ async function reload(silent = true) {
   refreshing.value = true
   if (!silent) loading.value = true
   try {
-    // Catalog + metrics in parallel; catalog ignores dimension filters so options never shrink.
     await Promise.all([
       loadDimensions(request.signal, id),
       loadMetrics(request.signal, id),
@@ -730,7 +982,6 @@ async function reload(silent = true) {
   }
 }
 
-/** When only range changes, still refresh dimensions; dimension filters only re-load metrics. */
 async function reloadMetricsOnly(silent = true) {
   controller?.abort()
   const request = new AbortController()
@@ -774,7 +1025,6 @@ function setRange(value: MonitorRange) {
   filter.value.range = value
 }
 function clearDimensions() {
-  // Replace arrays so deep watch always fires and metrics reload full window.
   filter.value = {
     ...filter.value,
     platforms: [],
@@ -787,7 +1037,6 @@ function scheduleAutoRefresh() {
     window.clearInterval(autoRefreshTimer)
     autoRefreshTimer = null
   }
-  // Poll faster while first-upgrade bootstrap is filling 90m→30d so the progress bar moves.
   const seconds = bootstrapActive.value
     ? 10
     : snapshot.value?.config?.refresh_interval_seconds || 300
@@ -829,7 +1078,6 @@ function latencyDetail(metric: {
 }) {
   return formatLatencyPrivacy(metric.p50_ms, metric.p90_ms, metric.avg_ms, metric.p95_ms)
 }
-/** KPI secondary: AVG · P90 under the P50 primary value. */
 function latencyKpiSecondary(metric: {
   p90_ms?: number | null
   p95_ms: number | null
@@ -902,127 +1150,359 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.availability-layout {
-  --channel-background: #eaf3ff;
-  --channel-text: #152b4b;
-  --channel-muted: #435d80;
-  --channel-border: #c6d9f2;
-  --channel-surface: #fafdff;
-  --channel-subtle: #e0edff;
-  --channel-gap: #a9c2e1;
-  background: var(--channel-background);
-}
-.dark .availability-layout {
-  --channel-background: #0e1c30;
-  --channel-text: #eaf3ff;
-  --channel-muted: #b2c9e9;
-  --channel-border: #324c6e;
-  --channel-surface: #182b45;
-  --channel-subtle: #233c5e;
-  --channel-gap: #536f95;
-}
-.availability-layout :deep(.console-main) {
-  border-color: var(--channel-border);
-  background: var(--channel-background);
-}
-.availability-layout :deep(.sidebar),
-.availability-layout :deep(.console-main > header) {
-  border-color: var(--channel-border);
-  background: var(--channel-surface);
-}
 .availability-page {
-  max-width: 104rem;
+  max-width: 100rem;
   margin-inline: auto;
-  color: var(--channel-text);
+  color: var(--app-text-primary);
 }
 .availability-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   flex-wrap: wrap;
-  gap: .65rem 1rem;
-  padding: .65rem .85rem;
-  border: 1px solid var(--channel-border);
-  border-radius: 10px;
-  background: var(--channel-surface);
+  gap: .85rem 1.25rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--app-border-subtle);
+  border-radius: 14px;
+  background: var(--app-surface-card);
   box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
 }
-.monitor-header-controls, .availability-summary {
+.monitor-header-brand {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  min-width: 0;
+}
+.monitor-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .6rem;
+}
+.monitor-page-title {
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -.015em;
+  line-height: 1.3;
+  color: var(--app-text-primary);
+}
+.monitor-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem .45rem;
+  font-size: .75rem;
+  color: var(--app-text-muted);
+}
+.monitor-freshness-line {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+}
+.monitor-live-dot {
+  width: .45rem;
+  height: .45rem;
+  border-radius: 50%;
+  flex: none;
+}
+.dot-live { background: #00b42a; }
+.dot-syncing { background: rgb(var(--primary-6)); animation: pulse 1.2s ease-in-out infinite; }
+.dot-stale { background: #ff7d00; }
+.dot-idle { background: var(--app-border-strong); }
+.monitor-meta-sep { opacity: .55; }
+.availability-summary {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem;
+  color: var(--app-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.monitor-header-controls {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: .45rem .8rem;
+  gap: .5rem;
   min-width: 0;
-  color: var(--channel-muted);
-  font-size: .8rem;
 }
-.availability-summary { gap: .25rem; font-variant-numeric: tabular-nums; }
-.availability-ranges { display: flex; align-items: center; gap: .1rem; border-radius: 9px; background: var(--channel-subtle); padding: .2rem; }
-.availability-ranges button { border: 1px solid transparent; border-radius: 7px; padding: .3rem .68rem; color: var(--channel-muted); font-size: .8rem; white-space: nowrap; }
-.availability-ranges button.selected { border-color: var(--channel-border); background: var(--channel-surface); color: var(--channel-text); font-weight: 650; box-shadow: 0 1px 2px rgb(15 23 42 / 8%); }
-.availability-action, .availability-settings { display: inline-flex; flex: none; min-height: 2rem; align-items: center; justify-content: center; gap: .35rem; border: 1px solid var(--channel-border); border-radius: 6px; background: var(--channel-surface); padding: .35rem .6rem; color: var(--channel-text); font-size: .75rem; font-weight: 600; }
-.availability-action:hover:not(:disabled), .availability-settings:hover:not(:disabled) { background: var(--channel-subtle); }
-.availability-settings:disabled { cursor: wait; opacity: .6; }
-.availability-action:focus-visible, .availability-ranges button:focus-visible, .availability-settings:focus-visible { outline: 2px solid var(--channel-muted); outline-offset: 2px; }
-.availability-workspace, .availability-results { min-width: 0; }
+.availability-ranges {
+  display: inline-flex;
+  align-items: center;
+  gap: .15rem;
+  border: 1px solid var(--app-border-subtle);
+  border-radius: 8px;
+  background: var(--app-surface-subtle);
+  padding: .18rem;
+}
+.availability-ranges button {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: .26rem .65rem;
+  color: var(--app-text-secondary);
+  font-size: .75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color .15s, color .15s;
+}
+.availability-ranges button:hover:not(.selected) {
+  color: var(--app-text-primary);
+}
+.availability-ranges button.selected {
+  border-color: var(--app-border-subtle);
+  background: var(--app-surface-card);
+  color: rgb(var(--primary-6));
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 7%);
+}
+.availability-action,
+.availability-settings {
+  display: inline-flex;
+  flex: none;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  border: 1px solid var(--app-border-subtle);
+  border-radius: 8px;
+  background: var(--app-surface-card);
+  padding: .32rem .68rem;
+  color: var(--app-text-secondary);
+  font-size: .75rem;
+  font-weight: 500;
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+.availability-action:hover:not(:disabled),
+.availability-settings:hover:not(:disabled) {
+  border-color: var(--app-border-strong);
+  background: var(--app-surface-subtle);
+  color: var(--app-text-primary);
+}
+.availability-settings:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+.availability-settings[aria-pressed='true'] {
+  border-color: rgb(var(--primary-6));
+  background: rgb(var(--primary-6) / 10%);
+  color: rgb(var(--primary-6));
+  font-weight: 600;
+}
+.availability-action {
+  border-color: rgb(var(--primary-6));
+  background: rgb(var(--primary-6));
+  color: #ffffff;
+}
+.availability-action:hover:not(:disabled) {
+  border-color: rgb(var(--primary-7));
+  background: rgb(var(--primary-7));
+  color: #ffffff;
+}
+.availability-action:focus-visible,
+.availability-ranges button:focus-visible,
+.availability-settings:focus-visible {
+  outline: 2px solid rgb(var(--primary-6));
+  outline-offset: 2px;
+}
+
+.availability-workspace,
+.availability-results { min-width: 0; }
+
 .channel-filters {
-  --filter-panel: #f2f7ff;
-  --filter-surface: #fff;
-  --filter-hover: #e1edff;
-  --filter-border: #bfd3f4;
-  --filter-accent: #2458b8;
-  --filter-strong: #1c4797;
-  --filter-muted: #3b587f;
-  --filter-on-accent: #fff;
   margin-bottom: 1rem;
-  padding: .85rem;
-  border: 1px solid var(--filter-border);
-  border-radius: 10px;
-  background: var(--filter-panel);
-  color: var(--filter-muted);
+  padding: .9rem 1rem;
+  border: 1px solid var(--app-border-subtle);
+  border-radius: 14px;
+  background: var(--app-surface-card);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 3%);
 }
-.dark .channel-filters {
-  --filter-panel: #14233a;
-  --filter-surface: #1a2d49;
-  --filter-hover: #233e64;
-  --filter-border: #375881;
-  --filter-accent: #a1c6ff;
-  --filter-strong: #c7dfff;
-  --filter-muted: #b2c9e9;
-  --filter-on-accent: #112745;
+.channel-filters-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem 1rem;
 }
-.availability-platforms, .availability-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
-.availability-platforms button { border: 1px solid var(--filter-border); border-radius: 7px; background: var(--filter-surface); padding: .35rem .65rem; color: var(--filter-accent); font-size: .75rem; }
-.channel-filters .availability-settings,
-.channel-filters :deep(.select-trigger),
-.availability-search input { border-color: var(--filter-border); background: var(--filter-surface); color: var(--filter-strong); }
-.availability-platforms button:hover:not(:disabled),
-.channel-filters .availability-settings:hover,
-.channel-filters :deep(.select-trigger:hover) { border-color: var(--filter-accent); background: var(--filter-hover); }
-.channel-filters .availability-settings[aria-pressed='true'] { border-color: var(--filter-accent); background: var(--filter-hover); color: var(--filter-strong); }
-.availability-platforms button.selected, .channel-filters .availability-action { border-color: var(--filter-accent); background: var(--filter-accent); color: var(--filter-on-accent); font-weight: 650; }
-.availability-platforms button.selected:hover:not(:disabled), .channel-filters .availability-action:hover { border-color: var(--filter-strong); background: var(--filter-strong); }
-.availability-platforms button:disabled { opacity: .6; }
-.channel-filters :is(button, input):focus-visible,
-.channel-filters :deep(.select-trigger:focus-visible) { outline: 2px solid var(--filter-accent); outline-offset: 2px; }
-.availability-toolbar { min-width: 0; justify-content: space-between; margin-top: .65rem; }
-.availability-search { display: flex; width: min(100%, 26rem); min-width: 0; align-items: center; gap: .5rem; }
-.availability-search input { min-height: 2rem; border-radius: 6px; font-size: .8125rem; }
-.availability-search input::placeholder { color: var(--filter-muted); }
-.availability-status { max-width: 100%; }
-.availability-legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .7rem; font-size: .6875rem; }
-.availability-reset { border-radius: 4px; color: var(--filter-accent); font-weight: 650; text-decoration: underline; text-underline-offset: .2em; }
-.legend-healthy { background: #00976e; }
-.legend-warning { background: #f9c32f; }
-.legend-critical { background: #ef4444; }
-.legend-unknown { background: var(--channel-gap); }
-.availability-notice { display: flex; align-items: flex-start; gap: .75rem; border: 1px solid #fcd34d; border-radius: .75rem; background: #fffbeb; padding: 1rem; color: #92400e; font-size: .8125rem; }
-.dark .availability-notice { border-color: #92400e; background: #451a03; color: #fde68a; }
-.availability-advanced { border: 1px solid var(--channel-border); border-radius: .875rem; background: var(--channel-surface); }
-.availability-page .availability-details { border-color: var(--channel-border); background: var(--channel-surface); }
-.availability-placeholder { background: var(--channel-subtle); }
-@media (prefers-reduced-motion: reduce) { .availability-page :deep(*) { animation: none !important; transition: none !important; } }
-details > summary::-webkit-details-marker {
-  display: none;
+.availability-platforms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+}
+.availability-platforms button {
+  border: 1px solid var(--app-border-subtle);
+  border-radius: 7px;
+  background: var(--app-surface-subtle);
+  padding: .3rem .65rem;
+  color: var(--app-text-secondary);
+  font-size: .75rem;
+  font-weight: 500;
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+.availability-platforms button:hover:not(:disabled):not(.selected) {
+  border-color: var(--app-border-strong);
+  color: var(--app-text-primary);
+}
+.availability-platforms button.selected {
+  border-color: rgb(var(--primary-6));
+  background: rgb(var(--primary-6));
+  color: #ffffff;
+  font-weight: 600;
+}
+.availability-platforms button:disabled { opacity: .55; }
+.monitor-view-modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+.availability-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  min-width: 0;
+  margin-top: .75rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--app-border-subtle);
+}
+.availability-search {
+  display: flex;
+  flex: 0 1 20rem;
+  min-width: 0;
+  align-items: center;
+  gap: .45rem;
+}
+.availability-search-input {
+  flex: 1;
+  min-width: 0;
+  font-size: .8125rem;
+}
+.monitor-secondary-filters {
+  display: flex;
+  flex: 1 1 44rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5rem;
+  min-width: 0;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+.availability-status { width: min(100%, 9.5rem); }
+.monitor-favorites[aria-pressed="true"] {
+  border-color: rgb(var(--primary-6));
+  background: rgba(var(--primary-6), .1);
+}
+.availability-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem 1rem;
+  margin-top: .7rem;
+  padding-top: .65rem;
+  border-top: 1px dashed var(--app-border-subtle);
+  color: var(--app-text-muted);
+  font-size: .72rem;
+}
+.availability-reset {
+  border-radius: 4px;
+  color: rgb(var(--primary-6));
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.legend-healthy { background: #00b42a; }
+.legend-warning { background: #ff9a2e; }
+.legend-critical { background: #f53f3f; }
+.legend-unknown { background: #94a3b8; }
+
+.availability-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  border: 1px solid rgb(255 125 0 / 35%);
+  border-radius: 12px;
+  background: rgb(255 125 0 / 8%);
+  padding: .85rem 1rem;
+  color: #b45309;
+  font-size: .8125rem;
+}
+.dark .availability-notice {
+  border-color: rgb(255 154 46 / 35%);
+  background: rgb(255 125 0 / 14%);
+  color: #fcd34d;
+}
+.availability-notice-error {
+  border-color: rgb(245 63 63 / 35%);
+  background: rgb(245 63 63 / 8%);
+  color: #b91c1c;
+}
+.dark .availability-notice-error {
+  border-color: rgb(245 63 63 / 40%);
+  background: rgb(245 63 63 / 14%);
+  color: #fca5a5;
+}
+.availability-notice-action {
+  border-radius: 6px;
+  padding: .2rem .5rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.monitor-fallback-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 1px dashed var(--app-border-strong);
+  border-radius: 14px;
+  background: var(--app-surface-card);
+  padding: 3rem 1.25rem;
+}
+.availability-placeholder { background: var(--app-surface-subtle); }
+.monitor-mobile-filters-toggle { display: none; }
+
+@media (max-width: 1199px) {
+  .monitor-secondary-filters { justify-content: flex-start; }
+}
+
+@media (max-width: 639px) {
+  .availability-header { padding: .8rem 1rem; }
+  .monitor-header-status,
+  .availability-summary { display: none; }
+  .monitor-kpi-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .5rem;
+  }
+  .monitor-kpi-strip :deep(.monitor-kpi-card) {
+    min-height: 0 !important;
+    padding: .6rem !important;
+    border-radius: 12px !important;
+  }
+  .monitor-kpi-strip :deep(.stat-value) { font-size: 1.125rem; }
+  .monitor-kpi-strip :deep(.stat-label) {
+    padding-right: 0;
+    white-space: normal;
+    line-height: 1.15;
+  }
+  .monitor-mobile-filters-toggle { display: inline-flex; }
+  .availability-search { flex: 1 1 13rem; }
+  .monitor-secondary-filters {
+    display: grid;
+    flex-basis: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-inline-start: 0;
+  }
+  .monitor-secondary-filters > div { width: auto; }
+  .monitor-favorites { justify-self: start; }
+  .monitor-secondary-filters:not(.is-expanded),
+  .channel-filters:not(.mobile-filters-expanded) .monitor-health-modes,
+  .channel-filters:not(.mobile-filters-expanded) .availability-legend:not(.has-reset) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .availability-page :deep(*) { animation: none !important; transition: none !important; }
 }
 </style>

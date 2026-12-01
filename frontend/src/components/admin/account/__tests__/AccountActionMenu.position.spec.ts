@@ -1,152 +1,254 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import AccountActionMenu from '../AccountActionMenu.vue'
 import type { Account } from '@/types'
 
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: (key: string) => key })
+  useI18n: () => ({ t: (key: string) => key }),
 }))
 
-const account = {
+const oauthAccount = {
   id: 1,
+  name: 'test-oauth',
   platform: 'openai',
   type: 'oauth',
   status: 'active',
-  rate_limit_reset_at: '2099-01-01T00:00:00Z'
+  rate_limit_reset_at: '2099-01-01T00:00:00Z',
 } as Account
 
-let menuHeight: number
-let resizeMenu: ResizeObserverCallback
+const quotaApiKeyAccount = {
+  id: 2,
+  name: 'test-apikey-quota',
+  platform: 'anthropic',
+  type: 'apikey',
+  status: 'active',
+  quota_limit: 100,
+} as Account
 
-const getMenu = () => document.body.querySelector<HTMLElement>('.action-menu-content')!
-const getTop = () => Number.parseFloat(getMenu().style.top)
-const getLeft = () => Number.parseFloat(getMenu().style.left)
-
-function setViewport(width: number, height: number) {
-  vi.stubGlobal('innerWidth', width)
-  vi.stubGlobal('innerHeight', height)
-  window.dispatchEvent(new Event('resize'))
+const getDropdown = () => document.body.querySelector<HTMLElement>('.account-action-menu-dropdown')
+const getPopupWrapper = () => getDropdown()?.closest<HTMLElement>('.arco-trigger-popup-wrapper') ?? null
+const isDropdownVisible = () => {
+  const popup = getPopupWrapper()
+  if (!popup) return false
+  if (popup.style.display === 'none') return false
+  if (
+    popup.classList.contains('slide-dynamic-origin-leave-active') ||
+    popup.classList.contains('slide-dynamic-origin-leave-to')
+  ) {
+    return false
+  }
+  return true
 }
-
-async function mountMenu(anchorRect = new DOMRect(950, 720, 32, 24)) {
-  const wrapper = mount(AccountActionMenu, {
-    props: { show: true, account, anchorRect },
-    global: { stubs: { Icon: true } }
-  })
-  await flushPromises()
-  return wrapper
-}
+const getOptions = () =>
+  Array.from(document.body.querySelectorAll<HTMLElement>('.account-action-menu-dropdown .arco-dropdown-option'))
 
 enableAutoUnmount(afterEach)
 
-describe('AccountActionMenu viewport positioning', () => {
-  beforeEach(() => {
-    menuHeight = 305
-    setViewport(1024, 768)
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      if (!this.classList.contains('action-menu-content')) return new DOMRect()
-      return new DOMRect(0, 0, Math.min(208, window.innerWidth - 16), Math.min(menuHeight, window.innerHeight - 16))
+describe('AccountActionMenu Arco ADropdown behavior', () => {
+  it('opens an Arco dropdown when clicking the trigger and stops propagation to parent rows', async () => {
+    const rowClick = vi.fn()
+    const wrapper = mount(
+      {
+        components: { AccountActionMenu },
+        props: ['account'],
+        template: '<div @click="onRowClick"><AccountActionMenu :account="account" /></div>',
+        setup() {
+          return { onRowClick: rowClick }
+        },
+      },
+      {
+        props: { account: oauthAccount },
+        attachTo: document.body,
+        global: { stubs: { Icon: true, transition: false } },
+      }
+    )
+
+    expect(isDropdownVisible()).toBe(false)
+    await wrapper.get('[data-test="account-action-menu-trigger"]').trigger('click')
+    await flushPromises()
+
+    expect(rowClick).not.toHaveBeenCalled()
+    expect(isDropdownVisible()).toBe(true)
+    expect(getDropdown()!.querySelector('.arco-dropdown')).not.toBeNull()
+    expect(getOptions().some(el => el.textContent?.includes('admin.accounts.recoverState'))).toBe(true)
+  })
+
+  it('shows reset-quota option for quota-capable apikey accounts and emits reset-quota on select', async () => {
+    const wrapper = mount(AccountActionMenu, {
+      props: { account: quotaApiKeyAccount },
+      attachTo: document.body,
+      global: { stubs: { Icon: true, transition: false } },
     })
-    vi.stubGlobal('ResizeObserver', class {
-      constructor(callback: ResizeObserverCallback) { resizeMenu = callback }
-      observe = vi.fn()
-      disconnect = vi.fn()
-      unobserve = vi.fn()
-    })
-  })
 
-  afterEach(() => {
-    vi.restoreAllMocks()
-    vi.unstubAllGlobals()
-  })
+    await wrapper.get('[data-test="account-action-menu-trigger"]').trigger('click')
+    await flushPromises()
 
-  it('measures a long OAuth menu and opens above the last row', async () => {
-    await mountMenu()
+    const resetQuotaOption = getOptions().find(el => el.textContent?.includes('admin.accounts.resetQuota'))
+    expect(resetQuotaOption).toBeDefined()
+    resetQuotaOption!.click()
+    await flushPromises()
 
-    expect(getTop()).toBe(720 - 305 - 4)
-    expect(getLeft()).toBe(982 - 208)
-    expect(getTop() + menuHeight).toBeLessThanOrEqual(window.innerHeight - 8)
-    expect(getMenu().textContent).toContain('admin.accounts.recoverState')
-  })
-
-  it('opens below the trigger when the complete menu fits', async () => {
-    await mountMenu(new DOMRect(500, 100, 32, 24))
-
-    expect(getTop()).toBe(128)
-    expect(getLeft()).toBe(324)
-  })
-
-  it('centers a mobile menu on its trigger and flips above the last row', async () => {
-    setViewport(390, 600)
-    await mountMenu(new DOMRect(179, 550, 32, 24))
-
-    expect(getTop()).toBe(241)
-    expect(getLeft()).toBe(91)
-  })
-
-  it.each([0, 370])('keeps mobile menus within the horizontal margins at x=%i', async (x) => {
-    setViewport(390, 600)
-    await mountMenu(new DOMRect(x, 100, 24, 24))
-
-    expect(getLeft()).toBeGreaterThanOrEqual(8)
-    expect(getLeft() + 208).toBeLessThanOrEqual(382)
-  })
-
-  it('constrains an oversized menu and preserves the recover-state action', async () => {
-    setViewport(180, 220)
-    const wrapper = await mountMenu(new DOMRect(150, 180, 24, 24))
-
-    expect(getTop()).toBe(8)
-    expect(getLeft()).toBe(8)
-    expect(getMenu().style.maxHeight).toBe('204px')
-    expect(getMenu().style.maxWidth).toBe('164px')
-    expect(getMenu().classList.contains('overflow-y-auto')).toBe(true)
-    expect(getMenu().classList.contains('overscroll-contain')).toBe(true)
-
-    const recover = Array.from(getMenu().querySelectorAll('button'))
-      .find(button => button.textContent?.includes('admin.accounts.recoverState'))!
-    recover.click()
-    expect(wrapper.emitted('recover-state')).toEqual([[account]])
+    expect(wrapper.emitted('reset-quota')).toEqual([[quotaApiKeyAccount]])
     expect(wrapper.emitted('close')).toHaveLength(1)
+    expect(isDropdownVisible()).toBe(false)
   })
 
-  it('repositions when menu content grows', async () => {
-    await mountMenu()
-    menuHeight = 420
-    resizeMenu([], {} as ResizeObserver)
+  it('selects an Arco option, emits the action event, and closes the dropdown', async () => {
+    const wrapper = mount(AccountActionMenu, {
+      props: { account: oauthAccount },
+      attachTo: document.body,
+      global: { stubs: { Icon: true, transition: false } },
+    })
+
+    const trigger = wrapper.get('[data-test="account-action-menu-trigger"]')
+    await trigger.trigger('click')
+    await flushPromises()
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+
+    const recoverOption = getOptions().find(el => el.textContent?.includes('admin.accounts.recoverState'))
+    expect(recoverOption).toBeDefined()
+    recoverOption!.click()
     await flushPromises()
 
-    expect(getTop()).toBe(296)
+    expect(wrapper.emitted('recover-state')).toEqual([[oauthAccount]])
+    expect(wrapper.emitted('close')).toHaveLength(1)
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    expect(isDropdownVisible()).toBe(false)
   })
 
-  it('repositions and updates size limits after a viewport resize', async () => {
-    await mountMenu()
-    setViewport(320, 240)
+  it('closes on Escape and restores focus to the trigger button', async () => {
+    const wrapper = mount(AccountActionMenu, {
+      props: { account: oauthAccount },
+      attachTo: document.body,
+      global: { stubs: { Icon: true, transition: false } },
+    })
+
+    const trigger = wrapper.get<HTMLButtonElement>('[data-test="account-action-menu-trigger"]')
+    await trigger.trigger('click')
+    await flushPromises()
+    expect(isDropdownVisible()).toBe(true)
+
+    trigger.element.blur()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await flushPromises()
 
-    expect(getTop()).toBe(8)
-    expect(getLeft()).toBe(104)
-    expect(getMenu().style.maxHeight).toBe('224px')
-    expect(getMenu().style.maxWidth).toBe('304px')
+    expect(wrapper.emitted('close')).toHaveLength(1)
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    expect(isDropdownVisible()).toBe(false)
+    expect(document.activeElement).toBe(trigger.element)
   })
 
-  it('remeasures after reopening on another row', async () => {
-    const wrapper = await mountMenu()
-    await wrapper.setProps({ show: false })
-    expect(getMenu()).toBeNull()
-    await wrapper.setProps({ show: true, anchorRect: new DOMRect(400, 100, 32, 24) })
+  it('closes when clicking outside the dropdown', async () => {
+    const wrapper = mount(AccountActionMenu, {
+      props: { account: oauthAccount },
+      attachTo: document.body,
+      global: { stubs: { Icon: true, transition: false } },
+    })
+
+    const trigger = wrapper.get('[data-test="account-action-menu-trigger"]')
+    await trigger.trigger('click')
+    await flushPromises()
+    expect(isDropdownVisible()).toBe(true)
+
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
     await flushPromises()
 
-    expect(getTop()).toBe(128)
-    expect(getLeft()).toBe(224)
+    expect(wrapper.emitted('close')).toHaveLength(1)
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    expect(isDropdownVisible()).toBe(false)
   })
 
-  it('still closes on Escape and backdrop clicks', async () => {
-    const wrapper = await mountMenu()
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-    const backdrop = getMenu().previousElementSibling as HTMLElement
-    backdrop.click()
+  it('supports controlled popupVisible and applies responsive viewport max bounds', async () => {
+    const wrapper = mount(AccountActionMenu, {
+      props: { account: oauthAccount, popupVisible: true },
+      attachTo: document.body,
+      global: { stubs: { Icon: true, transition: false } },
+    })
+    await flushPromises()
 
-    expect(wrapper.emitted('close')).toHaveLength(2)
+    const dropdown = getDropdown()
+    expect(isDropdownVisible()).toBe(true)
+    expect(dropdown!.style.maxWidth).toBe('calc(100vw - 16px)')
+    expect(dropdown!.style.maxHeight).toBe('min(360px, calc(100vh - 16px))')
+
+    const listWrapper = dropdown!.querySelector<HTMLElement>('.arco-dropdown-list-wrapper')
+    expect(listWrapper).not.toBeNull()
+    expect(listWrapper!.style.maxHeight).toBe('360px')
+
+    await wrapper.setProps({ popupVisible: false })
+    await flushPromises()
+    expect(isDropdownVisible()).toBe(false)
+
+    await wrapper.setProps({ popupVisible: true })
+    await flushPromises()
+    expect(isDropdownVisible()).toBe(true)
+  })
+
+  it('exposes menu/menuitem semantics and supports full keyboard navigation and activation', async () => {
+    const wrapper = mount(AccountActionMenu, {
+      props: { account: oauthAccount },
+      attachTo: document.body,
+      global: { stubs: { Icon: true, transition: false } },
+    })
+
+    const trigger = wrapper.get<HTMLButtonElement>('[data-test="account-action-menu-trigger"]')
+    trigger.element.focus()
+
+    // Open with ArrowDown -> focuses first menuitem
+    await trigger.trigger('keydown', { key: 'ArrowDown' })
+    await flushPromises()
+
+    const menuEl = document.body.querySelector<HTMLElement>('.account-action-menu-dropdown [role="menu"]')
+    expect(menuEl).not.toBeNull()
+    expect(trigger.attributes('aria-controls')).toBe(menuEl!.id)
+
+    const items = Array.from(menuEl!.querySelectorAll<HTMLElement>('[role="menuitem"]'))
+    expect(items.length).toBeGreaterThanOrEqual(4)
+    expect(document.activeElement).toBe(items[0])
+    expect(items[0].getAttribute('tabindex')).toBe('0')
+
+    // ArrowDown moves to second item (stats), ArrowUp wraps/moves back
+    items[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    await flushPromises()
+    expect(document.activeElement).toBe(items[1])
+    expect(items[1].getAttribute('tabindex')).toBe('0')
+
+    // Enter activates focused menuitem (stats) and closes
+    items[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await flushPromises()
+    expect(wrapper.emitted('stats')).toEqual([[oauthAccount]])
+    expect(isDropdownVisible()).toBe(false)
+
+    // Reopen with Space -> focuses first item, ArrowUp wraps to last item (recover-state), Space activates it
+    trigger.element.focus()
+    await trigger.trigger('keydown', { key: ' ' })
+    await flushPromises()
+    const reopenedItems = Array.from(
+      document.body.querySelectorAll<HTMLElement>('.account-action-menu-dropdown [role="menuitem"]')
+    )
+    expect(document.activeElement).toBe(reopenedItems[0])
+
+    reopenedItems[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }))
+    await flushPromises()
+    const lastItem = reopenedItems[reopenedItems.length - 1]
+    expect(document.activeElement).toBe(lastItem)
+    expect(lastItem.textContent).toContain('admin.accounts.recoverState')
+
+    lastItem.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+    await flushPromises()
+    expect(wrapper.emitted('recover-state')).toEqual([[oauthAccount]])
+    expect(isDropdownVisible()).toBe(false)
+
+    // Reopen with Enter -> Escape from focused menuitem closes and restores focus to trigger
+    trigger.element.focus()
+    await trigger.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const focusedItem = document.activeElement as HTMLElement
+    expect(focusedItem.getAttribute('role')).toBe('menuitem')
+
+    focusedItem.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await flushPromises()
+    expect(isDropdownVisible()).toBe(false)
+    expect(document.activeElement).toBe(trigger.element)
   })
 })

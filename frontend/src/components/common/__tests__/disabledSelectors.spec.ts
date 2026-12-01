@@ -11,17 +11,20 @@ enableAutoUnmount(afterEach)
 describe('selectors disabled while open', () => {
   it('closes an open Select and can reopen when enabled again', async () => {
     const wrapper = mount(Select, {
+      attachTo: document.body,
       props: { modelValue: 1, options: [{ value: 1, label: 'One' }, { value: 2, label: 'Two' }] },
-      global: { stubs: { Teleport: true, Transition: true } },
+      global: { stubs: { Transition: true } },
     })
-    await wrapper.get('.select-trigger').trigger('click')
-    expect(wrapper.find('[role="listbox"]').exists()).toBe(true)
+    const trigger = wrapper.get('[role="combobox"]')
+    await trigger.trigger('click')
+    expect(document.body.querySelector('.arco-select-dropdown')).not.toBeNull()
+    expect(trigger.attributes('aria-expanded')).toBe('true')
     await wrapper.setProps({ disabled: true })
-    expect(wrapper.find('[role="listbox"]').exists()).toBe(false)
+    expect(trigger.attributes('aria-expanded')).toBe('false')
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     await wrapper.setProps({ disabled: false })
-    await wrapper.get('.select-trigger').trigger('click')
-    expect(wrapper.find('[role="listbox"]').exists()).toBe(true)
+    await trigger.trigger('click')
+    expect(trigger.attributes('aria-expanded')).toBe('true')
   })
 
   it('closes an open proxy picker when the account form becomes disabled', async () => {

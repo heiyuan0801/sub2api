@@ -531,6 +531,10 @@ func (s *OpenAIGatewayService) ProxyLiveSideband(
 				errCh <- readErr
 				return
 			}
+			if err := s.billingCacheService.CheckPaymentConsumption(proxyCtx, record.UserID); err != nil {
+				errCh <- err
+				return
+			}
 			if writeErr := upstream.WriteFrame(proxyCtx, messageType, payload); writeErr != nil {
 				errCh <- writeErr
 				return

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import ClusterHistory from '../ClusterHistory.vue'
+import Select from '@/components/common/Select.vue'
 import type { ClusterNode } from '@/api/admin/cluster'
 const { history } = vi.hoisted(() => ({ history: vi.fn() }))
 vi.mock('@/api/admin/cluster', () => ({ clusterApi: { history } }))
@@ -12,9 +13,9 @@ describe('Cluster history', () => {
     const wrapper = mount(ClusterHistory, { props: { nodes } }); await flushPromises()
     expect(history).toHaveBeenLastCalledWith('a', '24h', expect.any(AbortSignal))
     expect(wrapper.findAll('circle')).toHaveLength(0)
-    await wrapper.findAll('select')[1]!.setValue('7d'); await flushPromises()
+    wrapper.findAllComponents(Select)[1]!.vm.$emit('update:modelValue', '7d'); await flushPromises()
     expect(history).toHaveBeenLastCalledWith('a', '7d', expect.any(AbortSignal))
-    await wrapper.findAll('select')[0]!.setValue('b'); await flushPromises()
+    wrapper.findAllComponents(Select)[0]!.vm.$emit('update:modelValue', 'b'); await flushPromises()
     expect(history).toHaveBeenLastCalledWith('b', '7d', expect.any(AbortSignal))
     wrapper.unmount()
   })
@@ -25,7 +26,7 @@ describe('Cluster history', () => {
       { at: new Date(now).toISOString(), performance: { requests_per_second: 3 } }
     ] })
     const wrapper = mount(ClusterHistory, { props: { nodes } }); await flushPromises()
-    expect(wrapper.findAll('path')).toHaveLength(3)
+    expect(wrapper.findAll('svg[role="img"] path')).toHaveLength(3)
     wrapper.unmount()
   })
   it('shows unavailable history as an error and cancels on unmount', async () => {

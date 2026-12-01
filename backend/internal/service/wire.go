@@ -1042,6 +1042,7 @@ var ProviderSet = wire.NewSet(
 	ProvidePaymentConfigService,
 	ProvidePaymentService,
 	ProvidePaymentOrderExpiryService,
+	ProvideSupportTicketEmailWorker,
 	ProvidePlanPriceWorker,
 	ProvideAnnouncementDeliveryWorker,
 	ProvideBalanceNotifyService,
@@ -1070,8 +1071,10 @@ func ProvideUserPlatformQuotaUsageFlusher(cfg *config.Config, cache BillingCache
 
 // ProvidePaymentConfigService wraps NewPaymentConfigService to accept the named
 // payment.EncryptionKey type instead of raw []byte, avoiding Wire ambiguity.
-func ProvidePaymentConfigService(entClient *dbent.Client, settingRepo SettingRepository, key payment.EncryptionKey) *PaymentConfigService {
-	return NewPaymentConfigService(entClient, settingRepo, []byte(key))
+func ProvidePaymentConfigService(entClient *dbent.Client, settingRepo SettingRepository, key payment.EncryptionKey, settingService *SettingService) *PaymentConfigService {
+	svc := NewPaymentConfigService(entClient, settingRepo, []byte(key))
+	svc.publicSettingsChanged = settingService.notifySettingsUpdated
+	return svc
 }
 
 // ProvideBalanceNotifyService creates BalanceNotifyService
@@ -1096,6 +1099,14 @@ func ProvidePaymentOrderExpiryService(paymentSvc *PaymentService, lockCache Lead
 		svc.Start()
 	}
 	return svc
+}
+
+func ProvideSupportTicketEmailWorker(db *sql.DB, mailer *EmailService, users UserRepository, ops *OpsService, settings *SettingService, locales *NotificationEmailService, cfg *config.Config) *SupportTicketEmailWorker {
+	worker := &SupportTicketEmailWorker{db: db, mailer: mailer, users: users, ops: ops, settings: settings, locales: locales}
+	if cfg.RunsBackgroundJobs() {
+		worker.Start()
+	}
+	return worker
 }
 
 // ProvideChannelMonitorService 创建渠道监控服务（CRUD + RunCheck + 用户视图聚合）。

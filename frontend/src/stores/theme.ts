@@ -135,6 +135,15 @@ function readStoredSidebarVariant(): SidebarVariant {
   return DEFAULT_SIDEBAR_VARIANT
 }
 
+function syncArcoThemeAttribute(shouldUseDark: boolean): void {
+  if (typeof document === 'undefined' || !document.body) return
+  if (shouldUseDark) {
+    document.body.setAttribute('arco-theme', 'dark')
+  } else {
+    document.body.removeAttribute('arco-theme')
+  }
+}
+
 export function applyStoredThemeToDom(): void {
   if (typeof document === 'undefined' || !document.documentElement) return
 
@@ -147,6 +156,7 @@ export function applyStoredThemeToDom(): void {
   root.setAttribute('data-theme-preset', readStoredPreset())
   root.setAttribute('data-theme-radius', readStoredRadius())
   root.setAttribute('data-theme-font', readStoredFont())
+  syncArcoThemeAttribute(shouldUseDark)
 }
 
 export const useThemeStore = defineStore('theme', () => {
@@ -180,6 +190,7 @@ export const useThemeStore = defineStore('theme', () => {
     root.setAttribute('data-theme-preset', preset.value)
     root.setAttribute('data-theme-radius', radius.value)
     root.setAttribute('data-theme-font', font.value)
+    syncArcoThemeAttribute(isDark.value)
   }
 
   function handleSystemSchemeChange(event: MediaQueryListEvent): void {

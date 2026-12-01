@@ -106,7 +106,7 @@ export default defineConfig(({ mode }) => {
       output: {
         // Let Rollup place Vue and its dependent UI libraries together. Splitting
         // them into generic vendor buckets can create cross-chunk initialization
-        // cycles (for example Reka UI -> Vue -> shared vendor dependencies).
+        // cycles (for example Arco Design Vue -> Vue -> shared vendor dependencies).
         manualChunks(id: string) {
           if (id.includes('/node_modules/') && id.includes('/@stripe/stripe-js/')) {
             return 'vendor-stripe'

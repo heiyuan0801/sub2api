@@ -125,6 +125,7 @@ func (s *ModelPlazaService) ListGroups(ctx context.Context) ([]PlazaGroup, error
 
 	byGroup := make(map[int64]*PlazaGroup, len(groups))
 	groupEnt := make(map[int64]*Group, len(groups))
+	groupPlatforms := make(map[int64]string, len(groups))
 	order := make([]int64, 0, len(groups))
 	for i := range groups {
 		g := &groups[i]
@@ -150,6 +151,7 @@ func (s *ModelPlazaService) ListGroups(ctx context.Context) ([]PlazaGroup, error
 			LongContextPricingEnabled: g.LongContextPricingEnabled,
 		}
 		groupEnt[g.ID] = g
+		groupPlatforms[g.ID] = g.Platform
 		order = append(order, g.ID)
 	}
 
@@ -210,6 +212,9 @@ func (s *ModelPlazaService) ListGroups(ctx context.Context) ([]PlazaGroup, error
 		}
 	}
 
+	// Use the channel definitions fetched for this response for both enumeration
+	// and quoting. The gateway cache can still hold the previous revision.
+	pricingSnapshot := populateChannelCache(channels, groupPlatforms)
 	officialMemo := make(map[string]*PlazaOfficialPricing)
 	out := make([]PlazaGroup, 0, len(order))
 	for _, gid := range order {
@@ -225,7 +230,7 @@ func (s *ModelPlazaService) ListGroups(ctx context.Context) ([]PlazaGroup, error
 		})
 		g := groupEnt[gid]
 		for j := range pg.Models {
-			s.fillDisplayPricing(ctx, &pg.Models[j], g)
+			s.fillDisplayPricing(ctx, pricingSnapshot, &pg.Models[j], g)
 			pg.Models[j].OfficialPricing = s.lookupOfficialPricing(ctx, pg.Models[j].Name, officialMemo)
 		}
 		out = append(out, *pg)
@@ -285,34 +290,88 @@ func LatestPlazaModels(visible []PlazaGroup) []PlazaModelListing {
 	return latest
 }
 
-// fillDisplayPricing 把模型的展示定价换成实收口径：
-// token 模型取计费阶梯表（单价与档位均由真实计费函数得出），
-// 图片/按次模型（或阶梯表不可用时）沿用渠道定价与分组图片档位价。
-func (s *ModelPlazaService) fillDisplayPricing(ctx context.Context, m *PlazaModel, g *Group) {
-	if groupPricing := matchGroupModelPricing(g, m.Name); groupPricing != nil {
-		m.Pricing = groupPricing
-		// 分组模型级固定价就是实收价，不能再被分组图片兜底档位覆盖。
-		// 否则模型广场会显示 image_price_1k/2k/4k，而实际按 model_pricing 扣费。
-		if groupPricing.BillingMode == BillingModeImage || groupPricing.BillingMode == BillingModePerRequest {
-			return
-		}
-	}
-	if s.billingService != nil && s.resolver != nil {
-		sched, err := s.billingService.ResolveContextPricingSchedule(ctx, s.resolver, ContextPricingScheduleInput{
-			Model:    m.Name,
-			Group:    g,
-			Platform: m.Platform,
+// resolveDisplayPricing resolves the channel's configured billing name while
+// leaving the public model ID intact. Upstream and response modes use the
+// configured mapping as the quote because the actual response is unavailable.
+func (s *ModelPlazaService) resolveDisplayPricing(snapshot *channelCache, m *PlazaModel, g *Group) (string, *ResolvedPricing) {
+	resolve := func(model string) *ResolvedPricing {
+		return s.resolver.resolve(PricingInput{Model: model, Group: g}, func() *ChannelModelPricing {
+			return lookupNormalizedChannelPricing(model, func(name string) *ChannelModelPricing {
+				return lookupPricingAcrossPlatforms(snapshot, g.ID, m.Platform, name)
+			})
 		})
-		if err == nil && sched != nil && len(sched.Tiers) > 0 {
-			m.Pricing = plazaPricingFromSchedule(m.Pricing, sched)
-			if len(sched.Tiers) > 1 {
-				m.LongContextBasis = sched.Basis
+	}
+	mapped := lookupMappingAcrossPlatforms(snapshot, g.ID, m.Platform, strings.ToLower(m.Name))
+	if _, wildcard := splitWildcardSuffix(mapped); mapped == "" || wildcard || mapped == m.Name {
+		return m.Name, resolve(m.Name)
+	}
+	if snapshot.channelByGroupID[g.ID].BillingModelSource == BillingModelSourceRequested {
+		requested := resolve(m.Name)
+		if requested.channelPricing != nil || (g.Platform != PlatformComposite && requested.BasePricing != nil) {
+			return m.Name, requested
+		}
+		return mapped, resolve(mapped)
+	}
+	target := resolve(mapped)
+	if target.channelPricing == nil && target.BasePricing == nil {
+		requested := resolve(m.Name)
+		if requested.channelPricing != nil || requested.BasePricing != nil {
+			return m.Name, requested
+		}
+	}
+	return mapped, target
+}
+
+// fillDisplayPricing derives the quoted rates from the same configured card and
+// token calculation. A group model card takes priority over group image defaults.
+func (s *ModelPlazaService) fillDisplayPricing(ctx context.Context, snapshot *channelCache, m *PlazaModel, g *Group) {
+	if s.billingService == nil || s.resolver == nil {
+		if groupPricing := matchGroupModelPricing(g, m.Name); groupPricing != nil {
+			m.Pricing = groupPricing
+			if groupPricing.BillingMode == BillingModeImage || groupPricing.BillingMode == BillingModePerRequest {
+				return
 			}
-			m.TimePricing = sched.TimePricing
+		}
+		m.Pricing = plazaImageDisplayPricing(m.Pricing, g)
+		return
+	}
+
+	billingModel, resolved := s.resolveDisplayPricing(snapshot, m, g)
+	m.Pricing = resolved.channelPricing
+	if resolved.channelPricing != nil && resolved.Mode != BillingModeToken {
+		if resolved.Source == PricingSourceChannel {
+			m.Pricing = plazaImageDisplayPricing(m.Pricing, g)
+		}
+		return
+	}
+	sched, err := s.billingService.ResolveContextPricingSchedule(ctx, s.resolver, ContextPricingScheduleInput{
+		Model:    billingModel,
+		Group:    g,
+		Platform: m.Platform,
+		resolved: resolved,
+	})
+	if err == nil && sched != nil && len(sched.Tiers) > 0 {
+		m.Pricing = plazaPricingFromSchedule(m.Pricing, sched)
+		if resolved.BasePricing != nil {
+			if m.Pricing.ImageInputPrice == nil {
+				m.Pricing.ImageInputPrice = nonZeroPtr(resolved.BasePricing.ImageInputPricePerToken)
+			}
+			if m.Pricing.ImageOutputPrice == nil {
+				m.Pricing.ImageOutputPrice = nonZeroPtr(resolved.BasePricing.ImageOutputPricePerToken)
+			}
+		}
+		if len(sched.Tiers) > 1 {
+			m.LongContextBasis = sched.Basis
+		}
+		m.TimePricing = sched.TimePricing
+		return
+	}
+	if s.pricingService != nil && pricingNeedsFallback(m.Pricing) {
+		if lp := s.pricingService.GetModelPricing(billingModel); lp != nil {
+			m.Pricing = plazaImageDisplayPricing(synthesizePricingFromLiteLLM(lp, m.Pricing), g)
 			return
 		}
 	}
-	m.Pricing = plazaImageDisplayPricing(m.Pricing, g)
 }
 
 // plazaPricingFromSchedule 把阶梯表压成展示用的 ChannelModelPricing：

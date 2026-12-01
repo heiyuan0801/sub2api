@@ -3,22 +3,26 @@
     <TablePageLayout>
       <template #filters>
         <div class="flex flex-col gap-3">
-          <div class="flex flex-wrap items-center gap-2.5">
-            <SearchInput
-              v-model="filterSearch"
-              :placeholder="t('keys.searchPlaceholder')"
-              class="w-full sm:w-64"
-              @search="onFilterChange"
-            />
+          <div
+            data-testid="key-filters"
+            class="grid grid-cols-2 items-center gap-2.5 sm:grid-cols-[minmax(0,16rem)_minmax(0,10rem)_minmax(0,10rem)]"
+          >
+            <div class="col-span-2 min-w-0 sm:col-span-1">
+              <SearchInput
+                v-model="filterSearch"
+                :placeholder="t('keys.searchPlaceholder')"
+                @search="onFilterChange"
+              />
+            </div>
             <Select
               :model-value="filterGroupId"
-              class="w-40"
+              class="min-w-0"
               :options="groupFilterOptions"
               @update:model-value="onGroupFilterChange"
             />
             <Select
               :model-value="filterStatus"
-              class="w-40"
+              class="min-w-0"
               :options="statusFilterOptions"
               @update:model-value="onStatusFilterChange"
             />
@@ -36,17 +40,18 @@
               {{ t('keys.bulkEdit.selectedCount', { count: selectedIds.length }) }}
             </span>
             <div class="flex items-center gap-2">
-              <button
-                class="btn btn-primary btn-sm"
+              <AButton
+                type="primary"
+                size="small"
                 :disabled="loading"
                 data-test="bulk-edit-keys"
                 @click="showBulkEditModal = true"
               >
                 {{ t('keys.bulkEdit.title') }}
-              </button>
-              <button class="btn btn-secondary btn-sm" @click="selectedIds = []">
+              </AButton>
+              <AButton type="outline" size="small" @click="selectedIds = []">
                 {{ t('keys.bulkEdit.clearSelection') }}
-              </button>
+              </AButton>
             </div>
           </div>
         </div>
@@ -54,50 +59,43 @@
 
       <template #actions>
         <div class="flex items-center justify-end gap-2">
-          <button
+          <AButton
+            type="outline"
             @click="loadApiKeys"
             :disabled="loading"
-            class="btn btn-secondary btn-icon"
+            :aria-label="t('common.refresh')"
             :title="t('common.refresh')"
           >
-            <Icon name="refresh" size="sm" :class="loading ? 'animate-spin' : ''" />
-          </button>
-          <div class="relative" ref="columnDropdownRef">
-            <button
-              @click="showColumnDropdown = !showColumnDropdown"
-              class="btn btn-secondary h-9 px-2.5 md:px-3"
+            <template #icon><Icon name="refresh" size="sm" :class="loading ? 'animate-spin' : ''" /></template>
+          </AButton>
+          <APopover v-model:popup-visible="showColumnDropdown" trigger="click" position="br">
+            <AButton
+              type="outline"
+              data-testid="keys-column-settings"
+              :aria-label="t('keys.columnSettings')"
               :title="t('keys.columnSettings')"
+              :aria-expanded="showColumnDropdown"
+              @keydown.esc.stop="showColumnDropdown = false"
             >
-              <svg class="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125z" />
-              </svg>
+              <template #icon><Icon name="grid" size="sm" /></template>
               <span class="hidden md:inline">{{ t('keys.columnSettings') }}</span>
-            </button>
-            <div
-              v-if="showColumnDropdown"
-              class="absolute right-0 top-full z-50 mt-1.5 max-h-80 w-48 overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md"
-            >
-              <button
-                v-for="col in toggleableColumns"
-                :key="col.key"
-                @click="toggleColumn(col.key)"
-                class="flex w-full items-center justify-between rounded-sm px-2.5 py-1.5 text-left text-sm text-popover-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-              >
-                <span>{{ col.label }}</span>
-                <Icon
-                  v-if="isColumnVisible(col.key)"
-                  name="check"
-                  size="sm"
-                  class="text-foreground"
-                  :stroke-width="2"
-                />
-              </button>
-            </div>
-          </div>
-          <button @click="showCreateModal = true" class="btn btn-primary h-9" data-tour="keys-create-btn">
-            <Icon name="plus" size="sm" />
+            </AButton>
+            <template #content>
+              <div class="grid max-h-72 w-48 gap-2 overflow-y-auto py-1" @keydown.esc.stop="showColumnDropdown = false">
+                <ACheckbox
+                  v-for="col in toggleableColumns"
+                  :key="col.key"
+                  :data-testid="`keys-column-toggle-${col.key}`"
+                  :model-value="isColumnVisible(col.key)"
+                  @change="toggleColumn(col.key)"
+                >{{ col.label }}</ACheckbox>
+              </div>
+            </template>
+          </APopover>
+          <AButton type="primary" @click="showCreateModal = true" data-tour="keys-create-btn">
+            <template #icon><Icon name="plus" size="sm" /></template>
             <span>{{ t('keys.createKey') }}</span>
-          </button>
+          </AButton>
         </div>
       </template>
 
@@ -1173,7 +1171,7 @@
       <div
         v-if="groupSelectorKeyId !== null && dropdownPosition"
         ref="dropdownRef"
-        class="animate-in fade-in slide-in-from-top-2 fixed z-[100000020] w-max max-w-[calc(100vw-16px)] overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-black/5 duration-200 sm:min-w-[380px] dark:bg-dark-800 dark:ring-white/10"
+        class="animate-fade-in fixed z-[100000020] w-max max-w-[calc(100vw-16px)] overflow-hidden rounded-xl border border-border bg-popover shadow-lg sm:min-w-[380px]"
         style="pointer-events: auto !important;"
         :style="{
           top: dropdownPosition.top !== undefined ? dropdownPosition.top + 'px' : undefined,
@@ -1254,6 +1252,12 @@ const { t } = useI18n()
 import { keysAPI, authAPI, usageAPI, userGroupsAPI } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import TablePageLayout from '@/components/layout/TablePageLayout.vue'
+import AButton from '@arco-design/web-vue/es/button'
+import ACheckbox from '@arco-design/web-vue/es/checkbox'
+import APopover from '@arco-design/web-vue/es/popover'
+import '@arco-design/web-vue/es/button/style/css.js'
+import '@arco-design/web-vue/es/checkbox/style/css.js'
+import '@arco-design/web-vue/es/popover/style/css.js'
 import BulkEditKeysModal from '@/components/keys/BulkEditKeysModal.vue'
 import AggregateKeyGroups from '@/components/keys/AggregateKeyGroups.vue'
 import MagpieImportModal from '@/components/keys/MagpieImportModal.vue'
@@ -1462,7 +1466,6 @@ const copiedKeyId = ref<number | null>(null)
 const groupSelectorKeyId = ref<number | null>(null)
 const publicSettings = ref<PublicSettings | null>(null)
 const dropdownRef = ref<HTMLElement | null>(null)
-const columnDropdownRef = ref<HTMLElement | null>(null)
 const dropdownPosition = ref<{ top?: number; bottom?: number; left: number } | null>(null)
 const groupButtonRefs = ref<Map<number, HTMLElement>>(new Map())
 let abortController: AbortController | null = null
@@ -1854,9 +1857,6 @@ const closeGroupSelector = (event: MouseEvent) => {
   if (!target.closest('.group\\/dropdown') && !dropdownRef.value?.contains(target)) {
     groupSelectorKeyId.value = null
     dropdownPosition.value = null
-  }
-  if (columnDropdownRef.value && !columnDropdownRef.value.contains(target)) {
-    showColumnDropdown.value = false
   }
 }
 

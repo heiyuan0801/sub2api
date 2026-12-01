@@ -22,6 +22,13 @@
           <Select v-model="orderFilters.payment_type" :options="paymentTypeFilterOptions" class="w-full sm:w-40" @change="loadOrders" />
           <Select v-model="orderFilters.order_type" :options="orderTypeFilterOptions" class="w-full sm:w-36" @change="loadOrders" />
           <div class="flex flex-1 flex-wrap items-center justify-end gap-2">
+            <RouterLink
+              to="/admin/orders/disputes"
+              data-testid="admin-orders-disputes-link"
+              class="btn btn-secondary h-9 text-xs"
+            >
+              {{ t('payment.admin.disputesEntry') }}
+            </RouterLink>
             <button
               type="button"
               :disabled="ordersLoading"
@@ -118,7 +125,7 @@
     </div>
 
     <!-- Order Detail Dialog -->
-    <BaseDialog :show="showDetailDialog" :title="t('payment.admin.orderDetail')" width="wide" @close="showDetailDialog = false">
+    <BaseDialog :show="showDetailDialog" :title="t('payment.admin.orderDetail')" width="wide" @close="closeOrderDetail">
       <div v-if="selectedOrder" class="space-y-5">
         <div class="grid grid-cols-2 gap-4">
           <div class="space-y-1">
@@ -188,22 +195,63 @@
             </div>
           </div>
         </div>
+        <!-- Pending Refund Query (including optional Stripe refund_id for historical pending refunds) -->
+        <div
+          v-if="selectedOrder.status === 'REFUND_PENDING'"
+          data-testid="order-detail-refund-query"
+          class="space-y-3 rounded-xl border border-orange-200/80 bg-orange-50/60 p-4 dark:border-orange-800/60 dark:bg-orange-950/30"
+        >
+          <div class="space-y-1">
+            <p class="text-xs font-semibold text-orange-700 dark:text-orange-300">
+              {{ t('payment.admin.stripeRefundQueryTitle') }}
+            </p>
+            <p v-if="selectedOrder.payment_type === 'stripe'" class="text-xs leading-5 text-muted-foreground">
+              {{ t('payment.admin.stripeRefundQueryHint') }}
+            </p>
+          </div>
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
+            <div v-if="selectedOrder.payment_type === 'stripe'" class="flex-1">
+              <label class="input-label text-xs" for="order-detail-stripe-refund-id">
+                {{ t('payment.admin.stripeRefundIdLabel') }}
+              </label>
+              <input
+                id="order-detail-stripe-refund-id"
+                v-model="manualStripeRefundId"
+                data-testid="stripe-manual-refund-id"
+                type="text"
+                class="input h-9 font-mono text-xs"
+                :placeholder="t('payment.admin.stripeRefundIdPlaceholder')"
+              />
+            </div>
+            <button
+              type="button"
+              data-testid="order-detail-query-refund-btn"
+              :disabled="refundQueryingIds.has(selectedOrder.id)"
+              class="btn btn-primary h-9 shrink-0 text-xs"
+              @click="handleQueryRefund(selectedOrder, selectedOrder.payment_type === 'stripe' ? manualStripeRefundId : undefined)"
+            >
+              <Icon name="refresh" size="sm" :class="refundQueryingIds.has(selectedOrder.id) ? 'animate-spin' : ''" />
+              {{ t('payment.admin.queryRefundStatus') }}
+            </button>
+          </div>
+        </div>
         <!-- Audit Logs -->
         <div v-if="orderAuditLogs.length > 0" class="border-t border-border pt-4">
-          <p class="mb-2.5 text-xs font-medium text-muted-foreground">{{ t('payment.admin.auditLogs') }}</p>
-          <div class="max-h-48 space-y-2 overflow-y-auto">
-            <div
-              v-for="log in orderAuditLogs"
-              :key="log.id"
-              class="rounded-xl border border-border/80 bg-muted/30 p-3"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-foreground">{{ log.action }}</span>
-                <span class="text-xs tabular-nums text-muted-foreground">{{ formatDateTime(log.created_at) }}</span>
-              </div>
-              <div v-if="log.detail" class="mt-1 break-all text-xs text-muted-foreground">{{ log.detail }}</div>
-              <div v-if="log.operator" class="mt-1 text-xs text-muted-foreground/80">{{ t('payment.admin.operator') }}: {{ log.operator }}</div>
-            </div>
+          <p class="mb-3 text-xs font-semibold text-muted-foreground">{{ t('payment.admin.auditLogs') }}</p>
+          <div class="max-h-56 overflow-y-auto pr-1">
+            <ATimeline>
+              <ATimelineItem
+                v-for="log in orderAuditLogs"
+                :key="log.id"
+                :label="formatDateTime(log.created_at)"
+              >
+                <div class="rounded-lg border border-border/80 bg-muted/25 p-2.5">
+                  <div class="text-xs font-semibold text-foreground">{{ log.action }}</div>
+                  <div v-if="log.detail" class="mt-1 break-all text-xs text-muted-foreground">{{ log.detail }}</div>
+                  <div v-if="log.operator" class="mt-1 text-[11px] text-muted-foreground/80">{{ t('payment.admin.operator') }}: {{ log.operator }}</div>
+                </div>
+              </ATimelineItem>
+            </ATimeline>
           </div>
         </div>
       </div>
@@ -214,8 +262,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import ATimeline from '@arco-design/web-vue/es/timeline'
+import '@arco-design/web-vue/es/timeline/style/css.js'
+import '@arco-design/web-vue/es/timeline/style/css.js'
 import { useAppStore } from '@/stores/app'
 import { adminPaymentAPI } from '@/api/admin/payment'
 import { extractI18nErrorMessage } from '@/utils/apiError'
@@ -240,6 +292,8 @@ interface AuditLog {
 }
 
 const { t } = useI18n()
+const ATimelineItem = ATimeline.Item
+const route = useRoute()
 const appStore = useAppStore()
 
 const ordersLoading = ref(false)
@@ -249,11 +303,13 @@ const orderFilters = reactive({ status: '', payment_type: '', order_type: '' })
 const orderPagination = reactive({ page: 1, page_size: 20, total: 0 })
 const selectedOrder = ref<PaymentOrder | null>(null)
 const showDetailDialog = ref(false)
+let orderDetailRequest = 0
 const showRefundDialog = ref(false)
 const refundSubmitting = ref(false)
 const refundRequireForce = ref(false)
 const refundWarning = ref('')
 const refundQueryingIds = ref(new Set<number>())
+const manualStripeRefundId = ref('')
 const orderAuditLogs = ref<AuditLog[]>([])
 const creditedAmountSymbol = currencySymbol('USD')
 
@@ -316,14 +372,46 @@ const orderTypeFilterOptions = computed(() => [
 
 async function showOrderDetail(order: PaymentOrder) {
   selectedOrder.value = order
+  manualStripeRefundId.value = ''
   orderAuditLogs.value = []
   showDetailDialog.value = true
+  await refreshOrderDetail(order.id)
+}
+
+async function refreshOrderDetail(orderId: number) {
+  const request = ++orderDetailRequest
   try {
-    const res = await adminPaymentAPI.getOrder(order.id)
+    const res = await adminPaymentAPI.getOrder(orderId)
+    if (request !== orderDetailRequest) return
     const data = res.data as unknown as Record<string, unknown>
-    if (data.order) selectedOrder.value = data.order as PaymentOrder
+    if (data.order) {
+      selectedOrder.value = data.order as PaymentOrder
+    } else if (typeof data.id === 'number') {
+      selectedOrder.value = data as unknown as PaymentOrder
+    }
     orderAuditLogs.value = ((data.auditLogs || data.audit_logs || []) as unknown) as AuditLog[]
-  } catch (_err: unknown) { /* keep cached order data */ }
+    return selectedOrder.value?.id === orderId
+  } catch (err: unknown) {
+    if (request !== orderDetailRequest) return
+    if (!selectedOrder.value) {
+      appStore.showError(extractI18nErrorMessage(err, t, 'payment.errors', t('common.error')))
+    }
+    return false
+  }
+}
+
+async function openOrderById(orderId: number) {
+  if (!Number.isSafeInteger(orderId) || orderId <= 0) return
+  manualStripeRefundId.value = ''
+  orderAuditLogs.value = []
+  selectedOrder.value = null
+  showDetailDialog.value = true
+  if (await refreshOrderDetail(orderId) === false) closeOrderDetail()
+}
+
+function closeOrderDetail() {
+  orderDetailRequest++
+  showDetailDialog.value = false
 }
 
 async function handleCancelOrder(order: PaymentOrder) {
@@ -383,18 +471,22 @@ async function handleRefund(data: { amount: number; reason: string; deduct_balan
   finally { refundSubmitting.value = false }
 }
 
-async function handleQueryRefund(order: PaymentOrder) {
+async function handleQueryRefund(order: PaymentOrder, refundId?: string) {
   refundQueryingIds.value = new Set(refundQueryingIds.value).add(order.id)
   try {
-    const res = await adminPaymentAPI.queryRefund(order.id)
+    const res = await adminPaymentAPI.queryRefund(order.id, refundId)
     if (res.data.success) {
       appStore.showSuccess(t('payment.admin.refundSuccess'))
+      manualStripeRefundId.value = ''
     } else if (isRefundPendingWarning(res.data.warning)) {
       appStore.showSuccess(t('payment.admin.refundPending'))
     } else {
       appStore.showError(res.data.warning || t('common.error'))
     }
     loadOrders()
+    if (showDetailDialog.value && selectedOrder.value?.id === order.id) {
+      await refreshOrderDetail(order.id)
+    }
   } catch (err: unknown) {
     appStore.showError(extractI18nErrorMessage(err, t, 'payment.errors', t('common.error')))
   } finally {
@@ -406,5 +498,28 @@ async function handleQueryRefund(order: PaymentOrder) {
 
 function formatDateTime(dateStr: string): string { return formatOrderDateTime(dateStr) }
 
-onMounted(() => loadOrders())
+function parseOrderIdQuery(raw: unknown): number | null {
+  const value = Array.isArray(raw) ? raw[0] : raw
+  if (typeof value !== 'string' || !/^\d+$/.test(value.trim())) return null
+  const parsed = Number(value.trim())
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null
+}
+
+watch(
+  () => route.query.order_id,
+  (raw) => {
+    const orderId = parseOrderIdQuery(raw)
+    if (orderId) {
+      void openOrderById(orderId)
+    }
+  }
+)
+
+onMounted(() => {
+  void loadOrders()
+  const orderId = parseOrderIdQuery(route.query.order_id)
+  if (orderId) {
+    void openOrderById(orderId)
+  }
+})
 </script>

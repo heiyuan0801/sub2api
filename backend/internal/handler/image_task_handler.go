@@ -76,6 +76,12 @@ func (h *AsyncImageHandler) Submit(c *gin.Context) {
 		imageTaskError(c, service.ErrImageTaskUnavailable)
 		return
 	}
+	if h.openAI != nil {
+		if err := h.openAI.billingCacheService.CheckPaymentConsumption(c.Request.Context(), apiKey.UserID); err != nil {
+			imageTaskError(c, err)
+			return
+		}
+	}
 
 	body, err := pkghttputil.ReadRequestBodyWithPrealloc(c.Request)
 	if err != nil {

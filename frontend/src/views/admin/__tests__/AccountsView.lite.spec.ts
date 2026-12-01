@@ -417,20 +417,21 @@ describe('admin AccountsView lite account list', () => {
     const wrapper = mountView(false)
     await flushPromises()
 
-    const trigger = wrapper.findAll('button').find(button => button.text() === 'common.more')!
+    const trigger = wrapper.get('[data-test="account-action-menu-trigger"]')
     await trigger.trigger('click')
-    const menu = new DOMWrapper(document.body.querySelector('.action-menu-content')!)
+    await flushPromises()
+    const menu = new DOMWrapper(document.body.querySelector('.account-action-menu-dropdown')!)
     menu.element.dispatchEvent(new Event('scroll'))
     await flushPromises()
-    expect(wrapper.findComponent(AccountActionMenu).props('show')).toBe(true)
+    expect(wrapper.findComponent(AccountActionMenu).props('popupVisible')).toBe(true)
 
-    menu.get('button').element.dispatchEvent(new Event('scroll'))
+    menu.get('.arco-dropdown-option').element.dispatchEvent(new Event('scroll'))
     await flushPromises()
-    expect(wrapper.findComponent(AccountActionMenu).props('show')).toBe(true)
+    expect(wrapper.findComponent(AccountActionMenu).props('popupVisible')).toBe(true)
 
     wrapper.getComponent(DataTableStub).element.dispatchEvent(new Event('scroll'))
     await flushPromises()
-    expect(wrapper.findComponent(AccountActionMenu).props('show')).toBe(false)
+    expect(wrapper.findComponent(AccountActionMenu).props('popupVisible')).toBe(false)
     wrapper.unmount()
   })
 

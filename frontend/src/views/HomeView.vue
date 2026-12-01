@@ -373,6 +373,8 @@ function toggleTheme() {
   }
   fallbackIsDark.value = !fallbackIsDark.value
   document.documentElement.classList.toggle('dark', fallbackIsDark.value)
+  if (fallbackIsDark.value) document.body.setAttribute('arco-theme', 'dark')
+  else document.body.removeAttribute('arco-theme')
   localStorage.setItem('theme', fallbackIsDark.value ? 'dark' : 'light')
 }
 function initTheme() {
@@ -384,6 +386,7 @@ function initTheme() {
   if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
     fallbackIsDark.value = true
     document.documentElement.classList.add('dark')
+    document.body.setAttribute('arco-theme', 'dark')
   }
 }
 onMounted(() => {
@@ -414,8 +417,8 @@ onBeforeUnmount(() => {
   --gateway-muted: hsl(var(--muted-foreground));
   --gateway-accent: hsl(var(--primary));
   --gateway-line: hsl(var(--border));
-  --gateway-surface: hsl(var(--background));
-  --gateway-soft: hsl(var(--muted));
+  --gateway-surface: #ffffff;
+  --gateway-soft: hsl(var(--background));
   --gateway-width: 1280px;
   --gateway-gutter: clamp(16px, 3vw, 40px);
   min-height: 100vh;
@@ -429,7 +432,7 @@ onBeforeUnmount(() => {
   --gateway-accent: hsl(var(--primary));
   --gateway-line: hsl(var(--border));
   --gateway-surface: hsl(var(--background));
-  --gateway-soft: hsl(var(--muted));
+  --gateway-soft: hsl(var(--card));
 }
 .public-home main { min-width: 0; }
 .gateway-shell { width: min(calc(100% - 2 * var(--gateway-gutter)), var(--gateway-width)); margin-inline: auto; }

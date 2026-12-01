@@ -27,6 +27,9 @@ export default {
       source: 'V2 passive monitoring · Cache and availability',
       search: 'Search groups or providers',
       emptyFiltered: 'No groups match these filters.',
+      summaryCounts: '{total} groups',
+      emptyNoTrafficTitle: 'No active upstream samples in this window',
+      emptyNoTrafficDesc: 'Passive monitoring aggregates real traffic only and never fabricates health without samples. Send real requests or switch to a wider time window to view metrics.',
       userRate: 'User rate {value}x',
       refreshIn: 'Refresh in {seconds}s',
       timeline: 'Availability timeline for {group}',
@@ -276,6 +279,13 @@ export default {
         'System mode is V1 active probes: manage probe monitors and run checks now; V2 aggregation does not run.',
       descriptionV2:
         'System mode is V2 passive monitoring: configure aggregation dimensions; V1 active probes do not run.',
+      modeLabel: 'Active mode',
+      openUserView: 'Open user monitor',
+      openFeatureSettings: 'System mode settings',
+      v1ActiveNotice:
+        'System mode is V1 active probes. Running an immediate test sends a real probe request to the configured upstream and consumes model quota.',
+      v1InactiveNotice:
+        'System mode is V2 passive monitoring. V1 active probes do not run on schedule and immediate probe tests are disabled. This list is kept for reviewing or editing legacy probe configs.',
       tabAria: 'Monitor management',
       tabV2: 'V2 data monitor config',
       tabV1Active: 'V1 active probes',

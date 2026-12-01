@@ -236,8 +236,22 @@ Sub2API 内置支付系统，支持用户自助充值，无需部署独立的支
 1. 登录 [Stripe Dashboard](https://dashboard.stripe.com/)
 2. 进入 **Developers → Webhooks**
 3. 添加端点，填写回调地址
-4. 订阅事件：`payment_intent.succeeded`、`payment_intent.payment_failed`
+4. 订阅 `payment_intent.succeeded`、`payment_intent.payment_failed`、`charge.dispute.created`、`charge.dispute.updated`、`charge.dispute.closed`、`charge.dispute.funds_withdrawn` 和 `charge.dispute.funds_reinstated`。
 5. 将生成的 Webhook Secret（`whsec_...`）填入服务商配置
+
+### Stripe 拒付处置
+
+在 Stripe Dashboard 查看拒付详情和答辩截止时间。在 Sub2API 的支付拒付页面查看关联订单、事件历史、消费限制和告警送达状态。未匹配的争议会保留在列表中供排查。试运营期间，在 Stripe Dashboard 提交证据或接受争议。[Stripe 拒付处理文档](https://docs.stripe.com/disputes)
+
+已关联订单且状态为 `needs_response`、`under_review` 或 `lost` 的争议会限制账户发起新的 API 消费。争议胜诉后会自动解除该条限制，管理员手动设置的限制继续生效。管理员也可以在核对案情后填写理由，单独解除某条争议的限制。
+
+在运行支付对账的节点上设置 `PAYMENT_DISPUTE_ALERT_EMAIL` 指定收件人，多个地址以逗号分隔，并在管理后台配置 SMTP。缺省使用已配置的 Ops 告警收件人，或首位管理员的邮箱。发送失败会自动重试，也可在争议详情手动重试。
+
+当通过签名校验的 Stripe 支付与本地订单不一致时，从支付异常列表核对服务商实例、PaymentIntent、币种、金额和订单引用，再进行对账。
+
+Stripe 余额充值的用户退款申请按当前账户可用余额和该订单入账额度的较小值计算，原路退款金额按该订单实付金额的比例折算。管理员批准时会按批准金额重新检查并预扣余额，退款失败后归还。
+
+管理员主动发起 Stripe 退款并选择回收额度时，系统会先预扣余额或订阅天数，再向 Stripe 发起退款。待确认期间保留预扣，Stripe 确认失败后归还。订阅部分退款按比例回收，天数向上取整。历史待确认退款缺少本地退款标识时，可以在 Stripe Dashboard 核对 `re_…` 标识后，带该标识查询对应订单的退款状态。
 
 ### 注意事项
 

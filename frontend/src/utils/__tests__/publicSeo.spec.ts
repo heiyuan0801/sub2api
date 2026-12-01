@@ -22,7 +22,9 @@ describe('public page SEO', () => {
     })
     expect(canonical()).toBe('https://gateway.example/portal/model-plaza?lang=ja')
     const alternates = [...document.querySelectorAll<HTMLLinkElement>('link[hreflang]')]
-    expect(alternates.map(link => link.hreflang)).toEqual(['en', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'x-default'])
+    expect(alternates.map(link => link.hreflang)).toEqual([
+      'en', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'es', 'fr', 'de', 'pt-BR', 'x-default',
+    ])
     expect(alternates.find(link => link.hreflang === 'zh-Hant')?.href).toBe('https://gateway.example/portal/model-plaza?lang=zh-TW')
     const script = document.getElementById('public-seo-jsonld')
     expect(script?.getAttribute('type')).toBe('application/ld+json')

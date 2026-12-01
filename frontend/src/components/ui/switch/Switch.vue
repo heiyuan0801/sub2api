@@ -1,38 +1,51 @@
 <script setup lang="ts">
-import type { SwitchRootEmits, SwitchRootProps } from "reka-ui"
-import type { HTMLAttributes } from "vue"
-import { reactiveOmit } from "@vueuse/core"
-import { cn } from "@/lib/utils"
-import {
-  SwitchRoot,
-  SwitchThumb,
-  useForwardPropsEmits,
-} from "reka-ui"
+import { computed, useAttrs, type HTMLAttributes } from 'vue'
+import ASwitch from '@arco-design/web-vue/es/switch'
+import '@arco-design/web-vue/es/switch/style/css.js'
+import { cn } from '@/lib/utils'
 
-const props = defineProps<SwitchRootProps & { class?: HTMLAttributes["class"] }>()
+defineOptions({ inheritAttrs: false })
 
-const emits = defineEmits<SwitchRootEmits>()
+const props = defineProps<{
+  modelValue?: boolean
+  defaultValue?: boolean
+  disabled?: boolean
+  class?: HTMLAttributes['class']
+}>()
 
-const delegatedProps = reactiveOmit(props, "class")
+const emits = defineEmits<{
+  (e: 'update:modelValue', payload: boolean): void
+}>()
 
-const forwarded = useForwardPropsEmits(delegatedProps, emits)
+const attrs = useAttrs()
+
+const isDisabled = computed(() => {
+  if (props.disabled !== undefined) return props.disabled
+  return Boolean(attrs.disabled) && attrs.disabled !== 'false'
+})
+
+const forwardedAttrs = computed<Record<string, unknown>>(() => {
+  const out: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key !== 'disabled') out[key] = value
+  }
+  return out
+})
+
+function handleChange(value: string | number | boolean) {
+  emits('update:modelValue', Boolean(value))
+}
 </script>
 
 <template>
-  <SwitchRoot
-    v-slot="slotProps"
+  <ASwitch
     data-slot="switch"
-    v-bind="forwarded"
-    :class="cn(
-      'peer data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:border-ring focus-visible:ring-ring/50 dark:data-[state=unchecked]:bg-input/80 inline-flex h-[1.15rem] w-8 shrink-0 items-center rounded-full border border-transparent shadow-sm transition-all outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50',
-      props.class,
-    )"
-  >
-    <SwitchThumb
-      data-slot="switch-thumb"
-      :class="cn('bg-background dark:data-[state=unchecked]:bg-foreground dark:data-[state=checked]:bg-primary-foreground pointer-events-none block size-4 rounded-full ring-0 transition-transform data-[state=checked]:translate-x-[calc(100%-2px)] data-[state=unchecked]:translate-x-0')"
-    >
-      <slot name="thumb" v-bind="slotProps" />
-    </SwitchThumb>
-  </SwitchRoot>
+    v-bind="forwardedAttrs"
+    :model-value="Boolean(modelValue)"
+    :default-checked="Boolean(defaultValue)"
+    :disabled="isDisabled"
+    size="small"
+    :class="cn('arco-ui-switch', props.class)"
+    @update:model-value="handleChange"
+  />
 </template>

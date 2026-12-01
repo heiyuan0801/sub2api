@@ -1,18 +1,23 @@
 <template>
   <AppLayout>
-    <div class="w-full min-w-0 space-y-6 pb-8">
+    <div class="w-full min-w-0 space-y-5 pb-8">
       <header
-        class="page-header mb-0 rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-6"
+        class="page-header mb-0 rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] p-5 shadow-sm sm:p-6"
       >
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div class="min-w-0 space-y-1.5">
-            <h1 class="page-title flex items-center gap-2.5 text-xl font-semibold tracking-tight text-foreground">
-              <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted text-foreground">
-                <Icon name="chart" size="sm" />
-              </span>
-              {{ t('admin.channelMonitor.title') }}
-            </h1>
-            <p class="page-description text-sm text-muted-foreground">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div class="min-w-0 space-y-2">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 class="page-title flex items-center gap-2.5 text-xl font-semibold tracking-tight text-[var(--app-text-primary)]">
+                <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] text-[rgb(var(--primary-6))]">
+                  <Icon name="chart" size="sm" />
+                </span>
+                {{ t('admin.channelMonitor.title') }}
+              </h1>
+              <ATag size="small" :color="isV1Mode ? 'orangered' : 'arcoblue'">
+                {{ t('channelMonitorV2.admin.modeLabel') }}: {{ isV1Mode ? t('channelMonitorV2.settings.modeV1') : t('channelMonitorV2.settings.modeV2') }}
+              </ATag>
+            </div>
+            <p class="page-description max-w-3xl text-sm leading-6 text-[var(--app-text-secondary)]">
               {{
                 isV1Mode
                   ? t('channelMonitorV2.admin.descriptionV1')
@@ -20,38 +25,63 @@
               }}
             </p>
           </div>
-          <div
-            class="tabs w-full shrink-0 sm:w-auto"
-            role="tablist"
-            :aria-label="t('channelMonitorV2.admin.tabAria')"
-          >
-            <button
-              type="button"
-              role="tab"
-              class="tab flex-1 sm:flex-none"
-              :class="adminMonitorTab === 'v2' ? 'tab-active' : ''"
-              :aria-selected="adminMonitorTab === 'v2'"
-              @click="adminMonitorTab = 'v2'"
+
+          <div class="flex flex-col items-stretch gap-2.5 sm:items-end">
+            <div class="flex flex-wrap items-center gap-2">
+              <router-link
+                to="/monitor"
+                class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-3 text-xs font-medium text-[var(--app-text-secondary)] transition-colors hover:border-[var(--app-border-strong)] hover:text-[var(--app-text-primary)]"
+              >
+                <Icon name="externalLink" size="xs" />
+                {{ t('channelMonitorV2.admin.openUserView') }}
+              </router-link>
+              <router-link
+                to="/admin/settings"
+                class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-3 text-xs font-medium text-[var(--app-text-secondary)] transition-colors hover:border-[var(--app-border-strong)] hover:text-[var(--app-text-primary)]"
+              >
+                <Icon name="cog" size="xs" />
+                {{ t('channelMonitorV2.admin.openFeatureSettings') }}
+              </router-link>
+            </div>
+
+            <div
+              class="tabs w-full shrink-0 sm:w-auto"
+              role="tablist"
+              :aria-label="t('channelMonitorV2.admin.tabAria')"
             >
-              {{ t('channelMonitorV2.admin.tabV2') }}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              class="tab flex-1 sm:flex-none"
-              :class="adminMonitorTab === 'legacy' ? 'tab-active' : ''"
-              :aria-selected="adminMonitorTab === 'legacy'"
-              @click="adminMonitorTab = 'legacy'"
-            >
-              {{ isV1Mode ? t('channelMonitorV2.admin.tabV1Active') : t('channelMonitorV2.admin.tabV1History') }}
-            </button>
+              <button
+                type="button"
+                role="tab"
+                class="tab flex-1 sm:flex-none"
+                :class="adminMonitorTab === 'v2' ? 'tab-active' : ''"
+                :aria-selected="adminMonitorTab === 'v2'"
+                @click="selectAdminMonitorTab('v2')"
+              >
+                {{ t('channelMonitorV2.admin.tabV2') }}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="tab flex-1 sm:flex-none"
+                :class="adminMonitorTab === 'legacy' ? 'tab-active' : ''"
+                :aria-selected="adminMonitorTab === 'legacy'"
+                @click="selectAdminMonitorTab('legacy')"
+              >
+                {{ isV1Mode ? t('channelMonitorV2.admin.tabV1Active') : t('channelMonitorV2.admin.tabV1History') }}
+              </button>
+            </div>
           </div>
         </div>
       </header>
 
       <MonitorSettingsPanel v-if="adminMonitorTab === 'v2'" />
 
-      <TablePageLayout v-else>
+      <div v-else class="space-y-4">
+        <AAlert :type="isV1Mode ? 'info' : 'warning'" show-icon>
+          {{ isV1Mode ? t('channelMonitorV2.admin.v1ActiveNotice') : t('channelMonitorV2.admin.v1InactiveNotice') }}
+        </AAlert>
+
+        <TablePageLayout>
       <template #filters>
         <MonitorFiltersBar
           v-model:search="searchQuery"
@@ -136,6 +166,7 @@
         />
       </template>
       </TablePageLayout>
+      </div>
     </div>
 
     <MonitorFormDialog
@@ -173,6 +204,10 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AAlert from '@arco-design/web-vue/es/alert'
+import ATag from '@arco-design/web-vue/es/tag'
+import '@arco-design/web-vue/es/alert/style/css.js'
+import '@arco-design/web-vue/es/tag/style/css.js'
 import { useAppStore } from '@/stores/app'
 import { extractApiErrorMessage } from '@/utils/apiError'
 import { adminAPI } from '@/api/admin'
@@ -206,7 +241,19 @@ import { isChannelMonitorV1Mode } from '@/utils/featureFlags'
 const { t } = useI18n()
 const appStore = useAppStore()
 const isV1Mode = computed(() => isChannelMonitorV1Mode())
+const userSelectedTab = ref(false)
 const adminMonitorTab = ref<'v2' | 'legacy'>(isChannelMonitorV1Mode() ? 'legacy' : 'v2')
+
+function selectAdminMonitorTab(tab: 'v2' | 'legacy') {
+  userSelectedTab.value = true
+  adminMonitorTab.value = tab
+}
+
+watch(isV1Mode, (v1) => {
+  if (!userSelectedTab.value) {
+    adminMonitorTab.value = v1 ? 'legacy' : 'v2'
+  }
+})
 const {
   providerLabel,
   providerBadgeClass,

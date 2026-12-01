@@ -111,6 +111,7 @@ let unmountWrapper: (() => void) | undefined
 
 function mountDialog(monitor: ChannelMonitor | null = null) {
   const wrapper = mount(MonitorFormDialog, {
+    attachTo: document.body,
     props: { show: true, monitor },
     global: {
       stubs: {
@@ -127,31 +128,31 @@ function mountDialog(monitor: ChannelMonitor | null = null) {
 }
 
 const accountTrigger = (wrapper: VueWrapper) =>
-  wrapper.get('[data-testid="monitor-linked-account"] button')
+  wrapper.get<HTMLInputElement>('[data-testid="monitor-linked-account"] input[role="combobox"]')
+
+const accountLabel = (wrapper: VueWrapper) => {
+  const input = accountTrigger(wrapper)
+  return input.element.closest('.arco-select')?.querySelector('.arco-select-view-value')?.textContent ||
+    input.element.placeholder
+}
 
 const openAccountDropdown = async (wrapper: VueWrapper) => {
   await accountTrigger(wrapper).trigger('click')
   await nextTick()
-  const dropdown = document.body.querySelector<HTMLElement>('.select-dropdown-portal')
+  const dropdown = document.body.querySelector<HTMLElement>('.arco-select-dropdown')
   expect(dropdown).not.toBeNull()
   return dropdown as HTMLElement
 }
 
 const clickOption = (dropdown: HTMLElement, text: string) => {
-  const option = [...dropdown.querySelectorAll('.select-option')].find((el) =>
+  const option = [...dropdown.querySelectorAll<HTMLElement>('.arco-select-option')].find((el) =>
     el.textContent?.includes(text),
   )
   expect(option, `option containing "${text}" not found`).toBeDefined()
-  ;(option as HTMLElement).click()
+  option!.click()
 }
 
-const typeAccountSearch = async (dropdown: HTMLElement, query: string) => {
-  const input = dropdown.querySelector<HTMLInputElement>('.select-search-input')
-  expect(input).not.toBeNull()
-  input!.value = query
-  input!.dispatchEvent(new Event('input'))
-  await nextTick()
-}
+const typeAccountSearch = (wrapper: VueWrapper, query: string) => accountTrigger(wrapper).setValue(query)
 
 afterEach(() => {
   unmountWrapper?.()
@@ -194,8 +195,8 @@ describe('MonitorFormDialog linked account selector', () => {
     await wrapper.get('[data-testid="monitor-check-mode-quota"]').trigger('click')
     await vi.advanceTimersByTimeAsync(0)
 
-    const dropdown = await openAccountDropdown(wrapper)
-    await typeAccountSearch(dropdown, 'hidden')
+    await openAccountDropdown(wrapper)
+    await typeAccountSearch(wrapper, 'hidden')
     expect(accountsList).toHaveBeenCalledTimes(1, 'debounce window must not fire a request')
 
     await vi.advanceTimersByTimeAsync(300)
@@ -220,7 +221,7 @@ describe('MonitorFormDialog linked account selector', () => {
     await flushPromises()
 
     expect(accountsGetById).toHaveBeenCalledWith(999)
-    expect(accountTrigger(wrapper).text()).toContain('hidden gem (#999)')
+    expect(accountLabel(wrapper)).toContain('hidden gem (#999)')
 
     await wrapper.get('#channel-monitor-form').trigger('submit')
     await flushPromises()
@@ -239,7 +240,7 @@ describe('MonitorFormDialog linked account selector', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('admin.channelMonitor.form.linkedAccountMissing')
-    expect(accountTrigger(wrapper).text()).not.toContain('hidden gem')
+    expect(accountLabel(wrapper)).not.toContain('hidden gem')
 
     await wrapper.get('#channel-monitor-form').trigger('submit')
     await flushPromises()
@@ -276,14 +277,15 @@ describe('MonitorFormDialog linked account selector', () => {
     const dropdown = await openAccountDropdown(wrapper)
     clickOption(dropdown, 'alpha (#1)')
     await nextTick()
-    expect(accountTrigger(wrapper).text()).toContain('alpha (#1)')
+    expect(accountLabel(wrapper)).toContain('alpha (#1)')
 
     // 搜索 beta：结果页只剩 beta，但已选中的 alpha 仍固定展示、提交仍保留绑定。
-    const reopened = await openAccountDropdown(wrapper)
-    await typeAccountSearch(reopened, 'beta')
+    await openAccountDropdown(wrapper)
+    await typeAccountSearch(wrapper, 'beta')
     await vi.advanceTimersByTimeAsync(300)
+    await accountTrigger(wrapper).trigger('keydown', { key: 'Escape' })
 
-    expect(accountTrigger(wrapper).text()).toContain('alpha (#1)')
+    expect(accountLabel(wrapper)).toContain('alpha (#1)')
 
     await wrapper.findAll('input[type="text"]')[0].setValue('my monitor')
     await wrapper.get('#channel-monitor-form').trigger('submit')
@@ -300,13 +302,13 @@ describe('MonitorFormDialog linked account selector', () => {
     const dropdown = await openAccountDropdown(wrapper)
     clickOption(dropdown, 'alpha (#1)')
     await nextTick()
-    expect(accountTrigger(wrapper).text()).toContain('alpha (#1)')
+    expect(accountLabel(wrapper)).toContain('alpha (#1)')
 
     await wrapper.get('[data-testid="monitor-provider-openai"]').trigger('click')
     await flushPromises()
 
-    expect(accountTrigger(wrapper).text()).not.toContain('alpha')
-    expect(accountTrigger(wrapper).text()).toContain('linkedAccountPlaceholder')
+    expect(accountLabel(wrapper)).not.toContain('alpha')
+    expect(accountLabel(wrapper)).toContain('linkedAccountPlaceholder')
   })
 
   // P2-7(b)：antigravity 强制的 quota 在切走时要对称还原，占位模型一并清掉。

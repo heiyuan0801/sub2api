@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import UserOrdersView from '../UserOrdersView.vue'
 import Select from '@/components/common/Select.vue'
 import Pagination from '@/components/common/Pagination.vue'
@@ -22,9 +22,10 @@ beforeEach(() => {
 
 async function openOrders() {
   const wrapper = mount(UserOrdersView, {
+    attachTo: document.body,
     global: { stubs: {
       AppLayout: { template: '<div><slot /></div>' },
-      OrderTable: true, BaseDialog: true, Icon: true, Pagination: true, teleport: true
+      OrderTable: true, BaseDialog: true, Icon: true, Pagination: true
     } }
   })
   await flushPromises()
@@ -37,8 +38,9 @@ describe('order status filtering', () => {
   it('loads the first page with the selected status', async () => {
     const wrapper = await openOrders()
     const select = wrapper.getComponent(Select)
-    await select.get('button').trigger('click')
-    await select.findAll('[role="option"]').find(option => option.text() === 'payment.status.pending')!.trigger('click')
+    await select.get('[role="combobox"]').trigger('click')
+    const options = new DOMWrapper(document.body).findAll('.arco-select-dropdown .arco-select-option')
+    await options.find(option => option.text() === 'payment.status.pending')!.trigger('click')
     await flushPromises()
     expect(api.getMyOrders).toHaveBeenLastCalledWith({ page: 1, page_size: 20, status: 'PENDING' })
     expect(wrapper.getComponent(Pagination).props('page')).toBe(1)

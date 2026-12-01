@@ -9,6 +9,9 @@
 
 /* Anthropic: warm parchment light + warm espresso dark */
 :root[data-theme-preset='anthropic'] {
+  --brand-primary-rgb: 166, 77, 38;
+  --brand-primary-hover-rgb: 194, 98, 56;
+  --brand-primary-active-rgb: 138, 61, 28;
   --background: 42 29% 96%;
   --foreground: 28 14% 15%;
   --card: 40 25% 98%;
@@ -68,6 +71,9 @@
 
 /* Rose Garden: rose crimson */
 :root[data-theme-preset='rose-garden'] {
+  --brand-primary-rgb: 208, 27, 70;
+  --brand-primary-hover-rgb: 229, 58, 99;
+  --brand-primary-active-rgb: 173, 20, 56;
   --primary: 346 77% 46%;
   --primary-foreground: 0 0% 100%;
   --ring: 346 77% 46%;
@@ -93,6 +99,9 @@
 
 /* Lake View: emerald teal */
 :root[data-theme-preset='lake-view'] {
+  --brand-primary-rgb: 18, 114, 85;
+  --brand-primary-hover-rgb: 28, 146, 110;
+  --brand-primary-active-rgb: 13, 92, 68;
   --primary: 162 72% 26%;
   --primary-foreground: 0 0% 100%;
   --ring: 162 72% 26%;
@@ -118,6 +127,9 @@
 
 /* Sunset Glow: warm coral orange */
 :root[data-theme-preset='sunset-glow'] {
+  --brand-primary-rgb: 181, 69, 18;
+  --brand-primary-hover-rgb: 214, 92, 34;
+  --brand-primary-active-rgb: 148, 53, 11;
   --primary: 18 82% 39%;
   --primary-foreground: 0 0% 100%;
   --ring: 18 82% 39%;
@@ -143,6 +155,9 @@
 
 /* Forest Whisper: forest green */
 :root[data-theme-preset='forest-whisper'] {
+  --brand-primary-rgb: 33, 115, 67;
+  --brand-primary-hover-rgb: 46, 145, 86;
+  --brand-primary-active-rgb: 24, 89, 51;
   --primary: 145 55% 29%;
   --primary-foreground: 0 0% 100%;
   --ring: 145 55% 29%;
@@ -168,6 +183,9 @@
 
 /* Ocean Breeze: deep azure */
 :root[data-theme-preset='ocean-breeze'] {
+  --brand-primary-rgb: 26, 98, 234;
+  --brand-primary-hover-rgb: 59, 126, 246;
+  --brand-primary-active-rgb: 19, 77, 194;
   --primary: 221 83% 51%;
   --primary-foreground: 0 0% 100%;
   --ring: 221 83% 51%;
@@ -193,6 +211,9 @@
 
 /* Lavender Dream: soft violet */
 :root[data-theme-preset='lavender-dream'] {
+  --brand-primary-rgb: 118, 56, 219;
+  --brand-primary-hover-rgb: 144, 88, 236;
+  --brand-primary-active-rgb: 94, 41, 184;
   --primary: 263 70% 54%;
   --primary-foreground: 0 0% 100%;
   --ring: 263 70% 54%;
@@ -218,6 +239,9 @@
 
 /* Neutral: soft slate-zinc neutral surface with subtle sidebar contrast */
 :root[data-theme-preset='neutral'] {
+  --brand-primary-rgb: 30, 32, 38;
+  --brand-primary-hover-rgb: 54, 58, 68;
+  --brand-primary-active-rgb: 18, 20, 24;
   --background: 240 5% 98.5%;
   --card: 0 0% 100%;
   --popover: 0 0% 100%;

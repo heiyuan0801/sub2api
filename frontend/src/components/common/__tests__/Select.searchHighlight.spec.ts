@@ -20,17 +20,18 @@ async function open(props: Record<string, unknown> = {}) {
       ...props,
     },
   })
-  await wrapper.get('button').trigger('click')
+  await wrapper.get('.select-trigger').trigger('click')
   await nextTick()
 }
 
 async function search(query: string) {
-  const input = document.querySelector<HTMLInputElement>('.select-search-input')!
+  const input = wrapper.get<HTMLInputElement>('.arco-select-view-input').element
   await new DOMWrapper(input).setValue(query)
+  await nextTick()
 }
 
-async function enter() {
-  document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+async function pressKey(key: string) {
+  document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
   await nextTick()
 }
 
@@ -38,17 +39,17 @@ describe('Select highlight after result changes', () => {
   it('selects a filtered result when the previous highlight index is no longer valid', async () => {
     await open()
     await search('alpha')
-    await enter()
+    await pressKey('Enter')
     expect(wrapper.emitted('update:modelValue')).toEqual([['alpha']])
   })
 
   it('restores keyboard selection after a search with no matches', async () => {
     await open()
     await search('no matches')
-    await enter()
+    await pressKey('Enter')
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     await search('beta')
-    await enter()
+    await pressKey('Enter')
     expect(wrapper.emitted('update:modelValue')).toEqual([['beta']])
   })
 
@@ -58,7 +59,8 @@ describe('Select highlight after result changes', () => {
       { value: 'group', label: 'Group', kind: 'group', disabled: true },
       { value: 'result', label: 'Result' },
     ] })
-    await enter()
+    await nextTick()
+    await pressKey('Enter')
     expect(wrapper.emitted('update:modelValue')).toEqual([['result']])
   })
 
@@ -69,17 +71,22 @@ describe('Select highlight after result changes', () => {
       { value: 'other', label: 'Other' },
       { value: 'disabled', label: 'Disabled', disabled: true },
     ] })
-    await enter()
+    await nextTick()
+    await pressKey('Enter')
     expect(wrapper.emitted('update:modelValue')).toEqual([['result']])
   })
 
   it('preserves the selected highlight when reopening after clearing a search', async () => {
     await open()
     await search('alpha')
-    await wrapper.get('button').trigger('click')
-    await wrapper.get('button').trigger('click')
+    await pressKey('Escape')
+    await wrapper.get('.select-trigger').trigger('click')
     await nextTick()
-    await enter()
-    expect(wrapper.emitted('update:modelValue')).toEqual([['gamma']])
+    const activeOption = document.body.querySelector<HTMLElement>('.arco-select-option-active')
+    expect(activeOption?.textContent).toContain('Gamma')
+    // Moving one step up from Gamma selects Beta, proving active focus returned to Gamma.
+    await pressKey('ArrowUp')
+    await pressKey('Enter')
+    expect(wrapper.emitted('update:modelValue')).toEqual([['beta']])
   })
 })

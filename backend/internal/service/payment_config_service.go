@@ -212,9 +212,10 @@ type UpdatePlanRequest struct {
 // PaymentConfigService manages payment configuration and CRUD for
 // provider instances, channels, and subscription plans.
 type PaymentConfigService struct {
-	entClient     *dbent.Client
-	settingRepo   SettingRepository
-	encryptionKey []byte
+	entClient             *dbent.Client
+	settingRepo           SettingRepository
+	encryptionKey         []byte
+	publicSettingsChanged func()
 }
 
 // NewPaymentConfigService creates a new PaymentConfigService.
@@ -470,7 +471,13 @@ func (s *PaymentConfigService) UpdatePaymentConfig(ctx context.Context, req Upda
 	if req.VisibleMethodWxpayEnabled != nil {
 		m[SettingPaymentVisibleMethodWxpayEnabled] = formatBoolOrEmpty(req.VisibleMethodWxpayEnabled)
 	}
-	return s.settingRepo.SetMultiple(ctx, m)
+	if err := s.settingRepo.SetMultiple(ctx, m); err != nil {
+		return err
+	}
+	if s.publicSettingsChanged != nil && (req.Enabled != nil || req.BalanceDisabled != nil) {
+		s.publicSettingsChanged()
+	}
+	return nil
 }
 
 func formatBoolOrEmpty(v *bool) string {

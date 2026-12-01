@@ -1,33 +1,91 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from "vue"
-import { useVModel } from "@vueuse/core"
-import { cn } from "@/lib/utils"
+import { computed, useAttrs, type HTMLAttributes } from 'vue'
+import AInput from '@arco-design/web-vue/es/input'
+import { cn } from '@/lib/utils'
+
+defineOptions({ inheritAttrs: false })
 
 const props = defineProps<{
   defaultValue?: string | number
   modelValue?: string | number
-  class?: HTMLAttributes["class"]
+  disabled?: boolean
+  readonly?: boolean
+  placeholder?: string
+  class?: HTMLAttributes['class']
 }>()
 
 const emits = defineEmits<{
-  (e: "update:modelValue", payload: string | number): void
+  (e: 'update:modelValue', payload: string | number): void
 }>()
 
-const modelValue = useVModel(props, "modelValue", emits, {
-  passive: true,
-  defaultValue: props.defaultValue,
+const attrs = useAttrs()
+
+const stringValue = computed(() => props.modelValue == null ? undefined : String(props.modelValue))
+const showError = computed(() =>
+  attrs['aria-invalid'] === true ||
+  attrs['aria-invalid'] === 'true' ||
+  cn(props.class).split(/\s+/).includes('input-error'),
+)
+
+const NATIVE_INPUT_ATTRS = new Set([
+  'id',
+  'name',
+  'type',
+  'required',
+  'autocomplete',
+  'autofocus',
+  'min',
+  'max',
+  'step',
+  'minlength',
+  'maxlength',
+  'pattern',
+  'inputmode',
+  'spellcheck',
+  'aria-label',
+  'aria-labelledby',
+  'aria-describedby',
+  'aria-invalid',
+  'data-testid',
+])
+
+const forwardedInputAttrs = computed<Record<string, unknown>>(() => {
+  const result: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(attrs)) {
+    if (NATIVE_INPUT_ATTRS.has(key)) {
+      result[key] = value
+    }
+  }
+  return result
 })
+
+const wrapperAttrs = computed<Record<string, unknown>>(() => {
+  const result: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(attrs)) {
+    if (!NATIVE_INPUT_ATTRS.has(key)) {
+      result[key] = value
+    }
+  }
+  return result
+})
+
+function handleUpdate(value: string) {
+  emits('update:modelValue', value)
+}
 </script>
 
 <template>
-  <input
-    v-model="modelValue"
+  <AInput
     data-slot="input"
-    :class="cn(
-      'file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-sm transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',
-      'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
-      'aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
-      props.class,
-    )"
-  >
+    v-bind="wrapperAttrs"
+    :model-value="stringValue"
+    :default-value="defaultValue == null ? undefined : String(defaultValue)"
+    :disabled="disabled"
+    :readonly="readonly"
+    :placeholder="placeholder"
+    :error="showError"
+    :input-attrs="forwardedInputAttrs"
+    :class="cn('arco-ui-input w-full', props.class)"
+    @update:model-value="handleUpdate"
+  />
 </template>

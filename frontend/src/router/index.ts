@@ -66,6 +66,46 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: false, title: 'Documentation', titleKey: 'docs.title' }
   },
   {
+    path: '/quickstart',
+    name: 'Quickstart',
+    component: () => import('@/views/public/QuickstartView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Quickstart',
+      titleKey: 'publicPortal.quickstart.documentTitle'
+    }
+  },
+  {
+    path: '/status',
+    name: 'ServiceStatus',
+    component: () => import('@/views/public/ServiceStatusView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Service Status',
+      titleKey: 'publicPortal.status.documentTitle'
+    }
+  },
+  {
+    path: '/support',
+    name: 'Support',
+    component: () => import('@/views/public/SupportView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Support',
+      titleKey: 'publicPortal.support.documentTitle'
+    }
+  },
+  {
+    path: '/terms',
+    name: 'CustomerTerms',
+    component: () => import('@/views/public/TermsView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Customer Terms',
+      titleKey: 'publicPortal.terms.documentTitle'
+    }
+  },
+  {
     path: '/login',
     name: 'Login',
     component: () => import('@/views/auth/LoginView.vue'),
@@ -234,6 +274,18 @@ const routes: RouteRecordRaw[] = [
     name: 'Notifications',
     component: () => import('@/views/user/NotificationsView.vue'),
     meta: { requiresAuth: true, requiresAdmin: false, title: 'Notification center', titleKey: 'operations.notifications' }
+  },
+  {
+    path: '/tickets',
+    name: 'Tickets',
+    component: () => import('@/views/user/TicketsView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: false,
+      title: 'Support Tickets',
+      titleKey: 'tickets.title',
+      descriptionKey: 'tickets.description'
+    }
   },
   {
     path: '/keys',
@@ -628,6 +680,18 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/admin/tickets',
+    name: 'AdminTickets',
+    component: () => import('@/views/admin/AdminTicketsView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: 'Ticket Management',
+      titleKey: 'tickets.adminTitle',
+      descriptionKey: 'tickets.adminDescription'
+    }
+  },
+  {
     path: '/admin/proxies',
     name: 'AdminProxies',
     component: () => import('@/views/admin/ProxiesView.vue'),
@@ -794,6 +858,18 @@ const routes: RouteRecordRaw[] = [
       requiresAdmin: true,
       title: 'Order Management',
       titleKey: 'nav.orderManagement',
+      requiresPayment: true
+    }
+  },
+  {
+    path: '/admin/orders/disputes',
+    name: 'AdminPaymentDisputes',
+    component: () => import('@/views/admin/orders/AdminPaymentDisputesView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: 'Stripe Disputes',
+      titleKey: 'nav.stripeDisputes',
       requiresPayment: true
     }
   },

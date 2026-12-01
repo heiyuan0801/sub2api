@@ -187,6 +187,7 @@ func ProvideHandlers(
 	userHandler *UserHandler,
 	rewardActivityHandler *RewardActivityHandler,
 	docsHandler *DocsHandler,
+	supportTicketHandler *SupportTicketHandler,
 	mcpOAuthHandler *MCPOAuthHandler,
 	apiKeyHandler *APIKeyHandler,
 	usageHandler *UsageHandler,
@@ -220,6 +221,7 @@ func ProvideHandlers(
 		User:             userHandler,
 		RewardActivity:   rewardActivityHandler,
 		Docs:             docsHandler,
+		SupportTicket:    supportTicketHandler,
 		MCPOAuth:         mcpOAuthHandler,
 		APIKey:           apiKeyHandler,
 		Usage:            usageHandler,
@@ -247,6 +249,7 @@ func ProvideHandlers(
 var ProviderSet = wire.NewSet(
 	NewRewardActivityHandler,
 	NewDocsHandler,
+	NewSupportTicketHandler,
 	// Top-level handlers
 	NewAuthHandler,
 	NewUserHandler,
@@ -273,7 +276,7 @@ var ProviderSet = wire.NewSet(
 	// Admin handlers
 	admin.NewDashboardHandler,
 	admin.NewUserHandler,
-	admin.NewGroupHandlerWithConfig,
+	admin.ProvideGroupHandler,
 	admin.ProvideAccountHandler,
 	admin.NewAnnouncementHandler,
 	admin.NewDataManagementHandler,

@@ -321,14 +321,14 @@
             <div class="flex flex-wrap items-center gap-2.5">
               <label class="inline-flex items-center gap-2 text-xs text-muted-foreground">
                 {{ t('pagination.perPage') }}
-                <select
+                <Select
                   v-model="historyPageSize"
-                  class="h-9 w-20 rounded-lg border border-border bg-background px-2.5 text-sm tabular-nums text-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50"
+                  :aria-label="t('pagination.perPage')"
+                  :options="[20, 50, 100].map(value => ({ value, label: String(value) }))"
+                  class="w-20 tabular-nums"
                   :disabled="loadingHistory || submitting"
                   @change="fetchHistory(1)"
-                >
-                  <option v-for="size in [20, 50, 100]" :key="size" :value="size">{{ size }}</option>
-                </select>
+                />
               </label>
               <button
                 type="button"
@@ -360,6 +360,7 @@ import { redeemAPI, authAPI, type RedeemHistoryItem } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import Icon from '@/components/icons/Icon.vue'
+import Select from '@/components/common/Select.vue'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDateTime } from '@/utils/format'
 

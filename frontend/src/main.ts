@@ -8,7 +8,9 @@ import { useAppStore } from '@/stores/app'
 import { applyStoredThemeToDom } from '@/stores/theme'
 import { updateFavicon } from '@/utils/branding'
 import { isIOSDevice } from '@/utils/device'
+import './plugins/arco'
 import './style.css'
+import './styles/arco-theme.css'
 import './styles/theme-presets.css'
 
 function initIOSViewportZoomFix() {

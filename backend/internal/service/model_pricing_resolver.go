@@ -67,9 +67,17 @@ type PricingInput struct {
 }
 
 // Resolve 解析模型定价。
-// 1. 获取基础定价（LiteLLM → Fallback）
-// 2. 如果指定了 GroupID，查找渠道定价并覆盖
+// 优先匹配分组价卡，再按渠道定价覆盖基础价（LiteLLM → Fallback）。
 func (r *ModelPricingResolver) Resolve(ctx context.Context, input PricingInput) *ResolvedPricing {
+	return r.resolve(input, func() *ChannelModelPricing {
+		if input.GroupID == nil {
+			return nil
+		}
+		return r.lookupChannelPricingNormalized(ctx, *input.GroupID, input.Model)
+	})
+}
+
+func (r *ModelPricingResolver) resolve(input PricingInput, lookupChannelPricing func() *ChannelModelPricing) *ResolvedPricing {
 	longContextPricingEnabled := input.Group == nil || input.Group.LongContextPricingEnabled
 	if groupPricing := matchGroupModelPricing(input.Group, input.Model); groupPricing != nil {
 		// Group token cards only override the first-tier / flat rates.
@@ -84,48 +92,20 @@ func (r *ModelPricingResolver) Resolve(ctx context.Context, input PricingInput) 
 		return resolved
 	}
 
-	var chPricing *ChannelModelPricing
-	if input.GroupID != nil && r.channelService != nil {
-		chPricing = r.lookupChannelPricingNormalized(ctx, *input.GroupID, input.Model)
-		if chPricing != nil {
-			mode := chPricing.BillingMode
-			if mode == "" {
-				mode = BillingModeToken
-			}
-			if mode == BillingModePerRequest || mode == BillingModeImage || mode == BillingModeVideo {
-				resolved := &ResolvedPricing{
-					Mode:           mode,
-					Source:         PricingSourceChannel,
-					channelPricing: chPricing,
-				}
-				resolved.longContextPricingEnabled = longContextPricingEnabled
-				r.applyRequestTierOverrides(chPricing, resolved)
-				return resolved
-			}
-		}
+	if chPricing := lookupChannelPricing(); chPricing != nil {
+		resolved := r.resolveConfiguredPricing(chPricing, input.Model, PricingSourceChannel)
+		resolved.longContextPricingEnabled = longContextPricingEnabled
+		return resolved
 	}
 
-	// 1. 获取基础定价
 	basePricing, source := r.resolveBasePricing(input.Model)
-
-	resolved := &ResolvedPricing{
-		Mode:                   BillingModeToken,
-		BasePricing:            basePricing,
-		Source:                 source,
-		SupportsCacheBreakdown: basePricing != nil && basePricing.SupportsCacheBreakdown,
+	return &ResolvedPricing{
+		Mode:                      BillingModeToken,
+		BasePricing:               basePricing,
+		Source:                    source,
+		SupportsCacheBreakdown:    basePricing != nil && basePricing.SupportsCacheBreakdown,
+		longContextPricingEnabled: longContextPricingEnabled,
 	}
-	resolved.longContextPricingEnabled = longContextPricingEnabled
-
-	// 2. 如果有 GroupID，尝试渠道覆盖
-	if chPricing != nil {
-		resolved.Source = PricingSourceChannel
-		resolved.channelPricing = chPricing
-		r.applyTokenOverrides(chPricing, resolved)
-	} else if input.GroupID != nil && r.channelService != nil {
-		r.applyChannelOverrides(ctx, *input.GroupID, input.Model, resolved)
-	}
-
-	return resolved
 }
 
 func (r *ModelPricingResolver) resolveConfiguredPricing(config *ChannelModelPricing, model, source string) *ResolvedPricing {
@@ -192,36 +172,20 @@ func (r *ModelPricingResolver) lookupChannelPricingNormalized(ctx context.Contex
 	if r.channelService == nil {
 		return nil
 	}
-	if pricing := r.channelService.GetChannelModelPricing(ctx, groupID, model); pricing != nil {
+	return lookupNormalizedChannelPricing(model, func(name string) *ChannelModelPricing {
+		return r.channelService.GetChannelModelPricing(ctx, groupID, name)
+	})
+}
+
+func lookupNormalizedChannelPricing(model string, lookup func(string) *ChannelModelPricing) *ChannelModelPricing {
+	if pricing := lookup(model); pricing != nil {
 		return pricing
 	}
 	normalized := normalizeKnownOpenAICodexModel(model)
 	if normalized == "" || strings.EqualFold(normalized, strings.TrimSpace(model)) {
 		return nil
 	}
-	return r.channelService.GetChannelModelPricing(ctx, groupID, normalized)
-}
-
-// applyChannelOverrides 应用渠道定价覆盖
-func (r *ModelPricingResolver) applyChannelOverrides(ctx context.Context, groupID int64, model string, resolved *ResolvedPricing) {
-	chPricing := r.lookupChannelPricingNormalized(ctx, groupID, model)
-	if chPricing == nil {
-		return
-	}
-
-	resolved.Source = PricingSourceChannel
-	resolved.channelPricing = chPricing
-	resolved.Mode = chPricing.BillingMode
-	if resolved.Mode == "" {
-		resolved.Mode = BillingModeToken
-	}
-
-	switch resolved.Mode {
-	case BillingModeToken:
-		r.applyTokenOverrides(chPricing, resolved)
-	case BillingModePerRequest, BillingModeImage, BillingModeVideo:
-		r.applyRequestTierOverrides(chPricing, resolved)
-	}
+	return lookup(normalized)
 }
 
 // applyTokenOverrides 应用 token 模式的渠道覆盖

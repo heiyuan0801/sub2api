@@ -205,7 +205,7 @@ describe('Tencent captcha action gate', () => {
     const wrapper = mountLogin()
     await flushPromises()
 
-    await wrapper.get('[role="tab"][data-state="inactive"]').trigger('mousedown', { button: 0, ctrlKey: false })
+    await wrapper.get('[role="tab"][data-state="inactive"]').trigger('click')
     await wrapper.get('button.auth-passkey').trigger('click')
     await flushPromises()
 
@@ -222,7 +222,7 @@ describe('Tencent captcha action gate', () => {
     const wrapper = mountLogin()
     await flushPromises()
 
-    await wrapper.get('[role="tab"][data-state="inactive"]').trigger('mousedown', { button: 0, ctrlKey: false })
+    await wrapper.get('[role="tab"][data-state="inactive"]').trigger('click')
     await wrapper.get('button.auth-passkey').trigger('click')
     await flushPromises()
 

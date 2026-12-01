@@ -11,7 +11,11 @@ import type {
   SubscriptionPlan,
   PlanPriceChange,
   PlanPriceChangeRequest,
-  ProviderInstance
+  ProviderInstance,
+  StripeDisputeDetailResponse,
+  StripeDisputeRecord,
+  StripeDisputeResolveAction,
+  StripePaymentException
 } from '@/types/payment'
 import type { BasePaginationResponse } from '@/types'
 
@@ -122,9 +126,49 @@ export const adminPaymentAPI = {
     return apiClient.post<RefundResult>(`/admin/payment/orders/${id}/refund`, data)
   },
 
-  /** Query and finalize a pending refund */
-  queryRefund(id: number) {
-    return apiClient.post<RefundResult>(`/admin/payment/orders/${id}/refund/query`)
+  /** Query and finalize a pending refund (optional refund_id for historical Stripe refunds missing local ID) */
+  queryRefund(id: number, refundId?: string) {
+    const trimmed = refundId?.trim()
+    return apiClient.post<RefundResult>(`/admin/payment/orders/${id}/refund/query`, undefined, {
+      params: trimmed ? { refund_id: trimmed } : undefined,
+    })
+  },
+
+  // ==================== Stripe Disputes & Exceptions ====================
+
+  /** List Stripe disputes (paginated, with filters) */
+  getDisputes(params?: {
+    page?: number
+    page_size?: number
+    status?: string
+    match_status?: string
+    restricted?: string | boolean
+  }) {
+    return apiClient.get<BasePaginationResponse<StripeDisputeRecord>>('/admin/payment/disputes', {
+      params,
+    })
+  },
+
+  /** Get Stripe dispute detail with events and admin actions */
+  getDispute(id: number) {
+    return apiClient.get<StripeDisputeDetailResponse>(`/admin/payment/disputes/${id}`)
+  },
+
+  /** Resolve/act on a Stripe dispute */
+  resolveDispute(id: number, data: { action: StripeDisputeResolveAction; reason: string }) {
+    return apiClient.post<StripeDisputeDetailResponse>(`/admin/payment/disputes/${id}/resolve`, data)
+  },
+
+  /** List Stripe payment webhook/reconciliation exceptions (paginated) */
+  getPaymentExceptions(params?: {
+    page?: number
+    page_size?: number
+    reason?: string
+    order_id?: number | string
+  }) {
+    return apiClient.get<BasePaginationResponse<StripePaymentException>>('/admin/payment/exceptions', {
+      params,
+    })
   },
 
   // ==================== Channels ====================

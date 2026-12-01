@@ -1,24 +1,57 @@
 <script setup lang="ts">
-import type { TabsListProps } from "reka-ui"
-import type { HTMLAttributes } from "vue"
-import { reactiveOmit } from "@vueuse/core"
-import { cn } from "@/lib/utils"
-import { TabsList } from "reka-ui"
+import { ref, type HTMLAttributes } from 'vue'
+import { cn } from '@/lib/utils'
 
-const props = defineProps<TabsListProps & { class?: HTMLAttributes["class"] }>()
+const props = defineProps<{
+  class?: HTMLAttributes['class']
+}>()
 
-const delegatedProps = reactiveOmit(props, "class")
+const listRef = ref<HTMLElement | null>(null)
+
+function handleKeydown(event: KeyboardEvent) {
+  const container = listRef.value
+  if (!container) return
+  const triggers = Array.from(
+    container.querySelectorAll<HTMLButtonElement>('[role="tab"]:not([disabled])'),
+  )
+  if (!triggers.length) return
+  const currentIndex = triggers.indexOf(document.activeElement as HTMLButtonElement)
+  if (currentIndex < 0) return
+
+  let nextIndex = -1
+  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+    nextIndex = (currentIndex + 1) % triggers.length
+  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+    nextIndex = (currentIndex - 1 + triggers.length) % triggers.length
+  } else if (event.key === 'Home') {
+    nextIndex = 0
+  } else if (event.key === 'End') {
+    nextIndex = triggers.length - 1
+  }
+
+  if (nextIndex >= 0) {
+    event.preventDefault()
+    triggers[nextIndex]?.focus()
+    if (triggers[nextIndex]?.dataset.activationMode !== 'manual') {
+      triggers[nextIndex]?.click()
+    }
+  }
+}
 </script>
 
 <template>
-  <TabsList
+  <div
+    ref="listRef"
+    role="tablist"
     data-slot="tabs-list"
-    v-bind="delegatedProps"
-    :class="cn(
-      'bg-muted text-muted-foreground inline-flex h-9 w-fit items-center justify-center rounded-lg p-0.75',
-      props.class,
-    )"
+    :class="
+      cn(
+        'arco-tabs-nav-tab inline-flex h-9 w-fit items-center justify-center rounded-lg border border-border/80 bg-muted/70 p-1 text-muted-foreground',
+        props.class,
+      )
+    "
+    @keydown="handleKeydown"
   >
     <slot />
-  </TabsList>
+  </div>
 </template>

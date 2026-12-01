@@ -1,26 +1,51 @@
 <script setup lang="ts">
-import type { PrimitiveProps } from "reka-ui"
-import type { HTMLAttributes } from "vue"
-import type { BadgeVariants } from "."
-import { reactiveOmit } from "@vueuse/core"
-import { cn } from "@/lib/utils"
-import { Primitive } from "reka-ui"
-import { badgeVariants } from "."
+import { computed, type HTMLAttributes } from 'vue'
+import ATag from '@arco-design/web-vue/es/tag'
+import '@arco-design/web-vue/es/tag/style/css.js'
+import { cn } from '@/lib/utils'
+import type { BadgeVariant } from '.'
 
-const props = defineProps<PrimitiveProps & {
-  variant?: BadgeVariants["variant"]
-  class?: HTMLAttributes["class"]
-}>()
+const props = withDefaults(
+  defineProps<{
+    variant?: BadgeVariant
+    class?: HTMLAttributes['class']
+  }>(),
+  {
+    variant: 'default',
+  },
+)
 
-const delegatedProps = reactiveOmit(props, "class")
+const tagColor = computed(() => {
+  switch (props.variant) {
+    case 'default':
+      return 'arcoblue'
+    case 'destructive':
+      return 'red'
+    default:
+      return undefined
+  }
+})
+
+const variantClass = computed(() => {
+  switch (props.variant) {
+    case 'secondary':
+      return '!bg-secondary !text-secondary-foreground !border-border/70'
+    case 'outline':
+      return '!bg-transparent !text-foreground !border-border'
+    default:
+      return ''
+  }
+})
 </script>
 
 <template>
-  <Primitive
+  <ATag
     data-slot="badge"
-    :class="cn(badgeVariants({ variant }), props.class)"
-    v-bind="delegatedProps"
+    :color="tagColor"
+    :bordered="variant === 'outline' || variant === 'secondary'"
+    size="small"
+    :class="cn('inline-flex items-center gap-1 rounded-md font-medium', variantClass, props.class)"
   >
     <slot />
-  </Primitive>
+  </ATag>
 </template>

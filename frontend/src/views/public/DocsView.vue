@@ -8,6 +8,15 @@
         </RouterLink>
         <span class="text-muted-foreground" aria-hidden="true">/</span>
         <RouterLink to="/docs" class="shrink-0 text-sm font-semibold">{{ t('docs.title') }}</RouterLink>
+        <RouterLink :to="localizedPublicPath('/quickstart', locale)" class="hidden shrink-0 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground md:inline">
+          {{ t('publicPortal.nav.quickstart') }}
+        </RouterLink>
+        <RouterLink :to="localizedPublicPath('/status', locale)" class="hidden shrink-0 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground md:inline">
+          {{ t('publicPortal.nav.serviceStatus') }}
+        </RouterLink>
+        <RouterLink :to="localizedPublicPath('/support', locale)" class="hidden shrink-0 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground md:inline">
+          {{ t('publicPortal.nav.support') }}
+        </RouterLink>
         <div class="ml-auto flex items-center gap-1 sm:gap-2">
           <Button variant="outline" size="sm" class="sm:w-52 sm:justify-start" @click="searchOpen = true" :aria-label="t('docs.search')">
             <Search />
@@ -46,6 +55,7 @@
           <h1 class="text-xl font-semibold">{{ t(problem || 'docs.empty') }}</h1>
           <div class="mt-5 flex flex-wrap gap-2">
             <Button v-if="problem === 'docs.loadFailed'" variant="outline" @click="reload">{{ t('docs.retry') }}</Button>
+            <Button as-child variant="outline"><RouterLink :to="localizedPublicPath('/quickstart', locale)">{{ t('publicPortal.nav.quickstart') }}</RouterLink></Button>
             <Button v-if="!auth.isAuthenticated" as-child><RouterLink :to="loginPath">{{ t('home.login') }}</RouterLink></Button>
             <Button v-if="slug" as-child variant="outline"><RouterLink to="/docs">{{ t('docs.back') }}</RouterLink></Button>
           </div>
@@ -85,30 +95,48 @@
       </aside>
     </div>
 
-    <BaseDialog :show="navigationOpen" :title="t('docs.categories')" close-on-click-outside @close="navigationOpen = false">
+    <ADrawer
+      v-model:visible="navigationOpen"
+      placement="left"
+      :width="300"
+      :title="t('docs.categories')"
+      :footer="false"
+      :unmount-on-close="true"
+    >
       <DocsNavigation :navigation="navigation" :active="article?.slug" @navigate="navigationOpen = false" />
-    </BaseDialog>
-    <BaseDialog :show="outlineOpen" :title="t('docs.onThisPage')" close-on-click-outside @close="outlineOpen = false">
+    </ADrawer>
+    <ADrawer
+      v-model:visible="outlineOpen"
+      placement="right"
+      :width="280"
+      :title="t('docs.onThisPage')"
+      :footer="false"
+      :unmount-on-close="true"
+    >
       <nav>
         <a v-for="heading in headings" :key="heading.id" :href="headingHref(heading.id)" class="docs-heading-link"
           :style="{ paddingInlineStart: `${Math.max(0, heading.level - 2) * 12}px` }" @click.prevent="jumpTo(heading.id)">{{ heading.text }}</a>
       </nav>
-    </BaseDialog>
+    </ADrawer>
     <DocsSearch :open="searchOpen" @close="searchOpen = false" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { getActivePinia } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import ADrawer from '@arco-design/web-vue/es/drawer'
+import '@arco-design/web-vue/es/drawer/style/css.js'
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ListTree, LockKeyhole, Menu, Moon, Search, Sun } from '@lucide/vue'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
+import { useThemeStore } from '@/stores/theme'
 import { Button } from '@/components/ui/button'
-import BaseDialog from '@/components/common/BaseDialog.vue'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import { indexablePublicQuery, writePageHead } from '@/utils/publicSeo'
+import { localizedPublicPath } from '@/i18n/localeConfig'
 import { docsAPI, type DocNavigation, type DocPublication } from '@/api/docs'
 import { sanitizeUrl } from '@/utils/url'
 import DocsMarkdown from '@/components/docs/DocsMarkdown.vue'
@@ -131,7 +159,9 @@ const refresh = ref(0)
 const navigationOpen = ref(false)
 const outlineOpen = ref(false)
 const searchOpen = ref(false)
-const isDark = ref(document.documentElement.classList.contains('dark'))
+const themeStore = getActivePinia() ? useThemeStore() : null
+const fallbackDark = ref(document.documentElement.classList.contains('dark'))
+const isDark = computed(() => (themeStore ? themeStore.isDark : fallbackDark.value))
 const slug = computed(() => typeof route.params.slug === 'string' ? route.params.slug : '')
 const logo = computed(() => sanitizeUrl(app.siteLogo, { allowRelative: true, allowDataUrl: true }) || '/logo.svg')
 const loginPath = computed(() => ({ path: '/login', query: { redirect: route.fullPath } }))
@@ -205,9 +235,15 @@ function trackHeading() {
 }
 
 function toggleTheme() {
-  isDark.value = !isDark.value
-  document.documentElement.classList.toggle('dark', isDark.value)
-  localStorage.setItem('theme', isDark.value ? 'dark' : 'light')
+  if (themeStore) {
+    themeStore.toggleDark()
+    return
+  }
+  fallbackDark.value = !fallbackDark.value
+  document.documentElement.classList.toggle('dark', fallbackDark.value)
+  if (fallbackDark.value) document.body.setAttribute('arco-theme', 'dark')
+  else document.body.removeAttribute('arco-theme')
+  localStorage.setItem('theme', fallbackDark.value ? 'dark' : 'light')
 }
 
 watch([article, loading, locale, () => app.siteName, () => app.siteLogo, () => app.backendModeEnabled, () => route.fullPath], ([item, busy]) => {
@@ -255,7 +291,7 @@ onUnmounted(() => {
 .docs-left { min-height: calc(100dvh - 4rem); }
 .docs-heading-link { display: block; padding: .36rem .4rem; font-size: .81rem; color: hsl(var(--muted-foreground)); overflow-wrap: anywhere; }
 .docs-heading-link:hover, .docs-heading-link.is-active { color: hsl(var(--foreground)); }
-.docs-heading-link.is-active { font-weight: 600; box-shadow: -2px 0 hsl(var(--foreground)); }
+.docs-heading-link.is-active { font-weight: 600; color: hsl(var(--primary)); box-shadow: -2px 0 hsl(var(--primary)); }
 .docs-neighbor { display: flex; min-width: 0; flex-direction: column; gap: .4rem; border: 1px solid hsl(var(--border)); border-radius: .75rem; padding: .85rem 1rem; transition: background .15s; }
 .docs-neighbor:hover { background: hsl(var(--muted)); }
 .docs-neighbor span { display: flex; align-items: center; gap: .35rem; font-size: .75rem; color: hsl(var(--muted-foreground)); }

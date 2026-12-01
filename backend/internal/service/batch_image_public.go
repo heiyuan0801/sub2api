@@ -201,6 +201,12 @@ func (s *BatchImagePublicService) Submit(ctx context.Context, owner BatchImageOw
 	if !s.enabled() {
 		return nil, ErrBatchImageDisabled
 	}
+	checker, checkConsumption := s.BillingRepo.(PaymentConsumptionChecker)
+	if checkConsumption {
+		if err := checker.CheckPaymentConsumption(ctx, owner.UserID); err != nil {
+			return nil, err
+		}
+	}
 	normalized, err := s.validateSubmitRequest(req)
 	if err != nil {
 		return nil, err
@@ -346,6 +352,17 @@ func (s *BatchImagePublicService) Submit(ctx context.Context, owner BatchImageOw
 		return nil, err
 	}
 	job.Status = BatchImageJobStatusUploading
+
+	if checkConsumption {
+		if err := checker.CheckPaymentConsumption(ctx, owner.UserID); err != nil {
+			if releaseErr := s.releaseFailedSubmitHold(ctx, job, requestHash); releaseErr != nil {
+				return nil, releaseErr
+			}
+			_ = s.Repo.RecordBatchImageJobSubmitFailure(ctx, job.BatchID, "PAYMENT_ADMISSION_REJECTED", sanitizeBatchImagePublicMessage(err.Error()), true)
+			s.hidePreUpstreamSubmitFailure(ctx, owner, job)
+			return nil, err
+		}
+	}
 
 	hbCtx, hbCancel := context.WithCancel(ctx)
 	hbDone := make(chan struct{})

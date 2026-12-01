@@ -34,7 +34,7 @@ describe('Cluster controls', () => {
  it('explains historical events and keeps raw text in collapsed details without rendering HTML', async () => {
   mocks.snapshot.mockResolvedValue({ ...snapshot, events: [{ id: 1, node_id: 'hk', kind: 'control_changed', message: 'maintenance=false capacity=100 weight=50: <script>alert(1)</script>', created_at: snapshot.now }] })
   const wrapper = render(); await flushPromises()
-  await wrapper.findAll('button').find(b => b.text() === 'cluster.events')!.trigger('mousedown', { button: 0, ctrlKey: false })
+  await wrapper.findAll('[role="tab"]').find(b => b.text() === 'cluster.events')!.trigger('click')
   await flushPromises()
   expect(wrapper.text()).toContain('cluster.log.kinds.control_changed')
   expect(wrapper.text()).toContain('cluster.log.messages.controlChanged')
@@ -46,7 +46,7 @@ describe('Cluster controls', () => {
  it('renders deployment check labels and manual status without claiming success', async () => {
   mocks.preflight.mockResolvedValue({ checks: [{ code: 'independent_witness', status: 'manual', detail: 'verify the third quorum member is in an independent fault domain' }] })
   const wrapper = render(); await flushPromises()
-  await wrapper.findAll('button').find(b => b.text() === 'cluster.preflight')!.trigger('mousedown', { button: 0, ctrlKey: false })
+  await wrapper.findAll('[role="tab"]').find(b => b.text() === 'cluster.preflight')!.trigger('click')
   await flushPromises()
   expect(wrapper.text()).toContain('cluster.log.checks.independent_witness')
   expect(wrapper.text()).toContain('cluster.log.statuses.manual')

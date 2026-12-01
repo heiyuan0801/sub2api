@@ -213,6 +213,11 @@ func (h *OpenAIGatewayHandler) LiveSideband(c *gin.Context) {
 		h.errorResponse(c, http.StatusForbidden, "permission_error", "Live is not enabled for this group")
 		return
 	}
+	if err := h.billingCacheService.CheckPaymentConsumption(c.Request.Context(), subject.UserID); err != nil {
+		status, code, message, _ := billingErrorDetails(err)
+		h.errorResponse(c, status, code, message)
+		return
+	}
 	identity := service.LiveCallIdentity{
 		APIKeyID: apiKey.ID,
 		UserID:   subject.UserID,

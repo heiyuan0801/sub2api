@@ -6,6 +6,10 @@ import zh from '../locales/zh'
 import zhTW from '../locales/zh-TW'
 import ja from '../locales/ja'
 import ko from '../locales/ko'
+import es from '../locales/es'
+import fr from '../locales/fr'
+import de from '../locales/de'
+import ptBR from '../locales/pt-BR'
 
 // vue-i18n 在运行时才编译消息：文案里未转义的花括号（如内嵌 JSON 示例
 // "{\"user-agent\": ...}"）会在渲染时抛 "Invalid token in placeholder"，
@@ -38,7 +42,11 @@ describe('locale messages compile', () => {
     ['en', en],
     ['zh-TW', zhTW],
     ['ja', ja],
-    ['ko', ko]
+    ['ko', ko],
+    ['es', es],
+    ['fr', fr],
+    ['de', de],
+    ['pt-BR', ptBR]
   ] as const)('%s messages all compile without placeholder errors', (locale, messages) => {
     const errors: string[] = []
     collectCompileErrors(messages, locale, errors)

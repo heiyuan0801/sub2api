@@ -521,6 +521,119 @@ func TestListGroups_GroupTokenCardOverridesChannelPricing(t *testing.T) {
 	require.Empty(t, m.Pricing.Intervals)
 }
 
+func TestListGroups_ChannelBillingSourceControlsAliasQuote(t *testing.T) {
+	const alias = "gpt-5.4"
+	const target = "gpt-5.5"
+	groups := []Group{{ID: 10, Name: "g", Platform: PlatformOpenAI, RateMultiplier: 1, LongContextPricingEnabled: true}}
+	for _, tc := range []struct {
+		name, source string
+		wantMode     BillingMode
+	}{
+		{"mapped default", "", BillingModePerRequest},
+		{"requested", BillingModelSourceRequested, BillingModeToken},
+		{"upstream baseline", BillingModelSourceUpstream, BillingModePerRequest},
+		{"response baseline", BillingModelSourceResponse, BillingModePerRequest},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ch := Channel{
+				ID: 1, Name: "ch", Status: StatusActive, GroupIDs: []int64{10}, BillingModelSource: tc.source,
+				ModelMapping: map[string]map[string]string{PlatformOpenAI: {alias: target}},
+				ModelPricing: []ChannelModelPricing{
+					{Platform: PlatformOpenAI, Models: []string{alias}, BillingMode: BillingModeToken, InputPrice: testPtrFloat64(0)},
+					{Platform: PlatformOpenAI, Models: []string{target}, BillingMode: BillingModePerRequest, PerRequestPrice: testPtrFloat64(0.35)},
+				},
+			}
+			svc := newPlazaServiceWithBilling([]Channel{ch}, groups, map[int64]string{10: PlatformOpenAI},
+				newStubPricingServiceFromJSON(t, openAILadderCatalogJSON))
+			out, err := svc.ListGroups(context.Background())
+			require.NoError(t, err)
+			m := plazaModelsByName(out[0].Models)[alias]
+			require.Equal(t, alias, m.Name)
+			require.Equal(t, tc.wantMode, m.Pricing.BillingMode)
+			require.InDelta(t, 2.5e-6, *m.OfficialPricing.InputPrice, 1e-15)
+			if tc.wantMode == BillingModePerRequest {
+				require.InDelta(t, 0.35, *m.Pricing.PerRequestPrice, 1e-12)
+				require.Nil(t, m.Pricing.InputPrice)
+			} else {
+				require.Equal(t, 0.0, *m.Pricing.InputPrice, "the requested model's configured free input must not fall back")
+			}
+		})
+	}
+}
+
+func TestListGroups_UsesCurrentChannelPricesAcrossCompositePlatforms(t *testing.T) {
+	ctx := context.Background()
+	const alias = "custom-alias"
+	channels := []Channel{{
+		ID: 1, Name: "ch", Status: StatusActive, GroupIDs: []int64{10},
+		ModelMapping: map[string]map[string]string{
+			PlatformOpenAI:    {alias: "target-a"},
+			PlatformAnthropic: {alias: "target-b"},
+		},
+		ModelPricing: []ChannelModelPricing{
+			{Platform: PlatformOpenAI, Models: []string{"target-*"}, InputPrice: testPtrFloat64(8e-6), CacheReadPrice: testPtrFloat64(0)},
+			{Platform: PlatformAnthropic, Models: []string{"target-*"}, InputPrice: testPtrFloat64(3e-6)},
+		},
+	}}
+	groups := []Group{{ID: 10, Name: "g", Platform: PlatformComposite, RateMultiplier: 1}}
+	svc := newPlazaServiceWithBilling(channels, groups, map[int64]string{10: PlatformComposite}, nil)
+	channelService := svc.resolver.channelService
+	cached := channelService.GetChannelModelPricing(WithResolvedTargetPlatform(ctx, PlatformOpenAI), 10, "target-a")
+	require.InDelta(t, 8e-6, *cached.InputPrice, 1e-15)
+	// Simulate a saved channel revision while the gateway still has the old index.
+	channels[0].ModelPricing = []ChannelModelPricing{
+		{Platform: PlatformOpenAI, Models: []string{"target-*"}, InputPrice: testPtrFloat64(9e-6), CacheReadPrice: testPtrFloat64(0)},
+		channels[0].ModelPricing[1],
+	}
+	out, err := svc.ListGroups(ctx)
+	require.NoError(t, err)
+	require.Len(t, out, 1)
+	require.Len(t, out[0].Models, 2)
+	require.Equal(t, alias, out[0].Models[0].Name)
+	require.Equal(t, PlatformAnthropic, out[0].Models[0].Platform)
+	require.InDelta(t, 3e-6, *out[0].Models[0].Pricing.InputPrice, 1e-15)
+	require.Equal(t, alias, out[0].Models[1].Name)
+	require.Equal(t, PlatformOpenAI, out[0].Models[1].Platform)
+	require.InDelta(t, 9e-6, *out[0].Models[1].Pricing.InputPrice, 1e-15)
+	require.Equal(t, 0.0, *out[0].Models[1].Pricing.CacheReadPrice)
+}
+
+func TestListGroups_AliasKeepsRequestedPriceWhenMappedModelHasNoPrice(t *testing.T) {
+	const alias = "gpt-5.4"
+	ch := plazaPricedChannel(1, "ch", []int64{10}, PlatformOpenAI, alias)
+	ch.ModelMapping = map[string]map[string]string{PlatformOpenAI: {alias: "private-upstream-model"}}
+	groups := []Group{{ID: 10, Name: "g", Platform: PlatformOpenAI, RateMultiplier: 1}}
+	svc := newPlazaServiceWithBilling([]Channel{ch}, groups, map[int64]string{10: PlatformOpenAI}, nil)
+	out, err := svc.ListGroups(context.Background())
+	require.NoError(t, err)
+	m := plazaModelsByName(out[0].Models)[alias]
+	require.NotNil(t, m.Pricing)
+	require.InDelta(t, 3e-6, *m.Pricing.InputPrice, 1e-15)
+}
+
+func TestListGroups_KeepsImageTokenPriceFromCatalogOrChannel(t *testing.T) {
+	const model = "mixed-image-token-model"
+	ch := Channel{
+		ID: 1, Name: "ch", Status: StatusActive, GroupIDs: []int64{10},
+		ModelMapping: map[string]map[string]string{PlatformOpenAI: {model: model}},
+	}
+	groups := []Group{{ID: 10, Name: "g", Platform: PlatformOpenAI, RateMultiplier: 1}}
+	catalog := newStubPricingServiceFromMap(map[string]*LiteLLMModelPricing{
+		model: {InputCostPerToken: 2e-6, OutputCostPerToken: 4e-6, OutputCostPerImageToken: 8e-6},
+	})
+	channels := []Channel{ch}
+	svc := newPlazaServiceWithBilling(channels, groups, map[int64]string{10: PlatformOpenAI}, catalog)
+	out, err := svc.ListGroups(context.Background())
+	require.NoError(t, err)
+	require.InDelta(t, 8e-6, *out[0].Models[0].Pricing.ImageOutputPrice, 1e-15)
+	channels[0].ModelPricing = []ChannelModelPricing{{
+		Platform: PlatformOpenAI, Models: []string{model}, BillingMode: BillingModeToken, ImageOutputPrice: testPtrFloat64(0),
+	}}
+	out, err = svc.ListGroups(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, 0.0, *out[0].Models[0].Pricing.ImageOutputPrice)
+}
+
 func TestListGroups_ImageModelKeepsTierSynthesisWithBilling(t *testing.T) {
 	channels := []Channel{{
 		ID: 1, Name: "ch", Status: StatusActive, GroupIDs: []int64{10},

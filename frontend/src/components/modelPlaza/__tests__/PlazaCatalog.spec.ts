@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import type { UserSupportedModelPricing } from '@/api/channels'
+import Select from '@/components/common/Select.vue'
 import PlazaCatalog from '../PlazaCatalog.vue'
 import PlazaModelOverview from '../PlazaModelOverview.vue'
 import type { ModelPlazaGroup } from '@/api/modelPlaza'
@@ -50,7 +52,7 @@ describe('PlazaCatalog provider navigation', () => {
       ])
       const overview = wrapper.getComponent(PlazaModelOverview)
       expect(overview.props('groups').map(item => item.id)).toEqual([1, 2])
-      expect(overview.get('[aria-pressed="true"]').text()).toBe('Group 2')
+      expect(overview.getComponent(Select).props('modelValue')).toBe(2)
       await dialog.get('.model-close').trigger('click')
       expect(wrapper.find('.model-detail').exists()).toBe(false)
     } finally {
@@ -99,13 +101,47 @@ describe('PlazaCatalog provider navigation', () => {
     expect(wrapper.get('.catalog-totals').findAll('dd').map(node => node.text())).toEqual(['1', '1', '1'])
   })
 
-  it('shows load failures without displaying stale provider controls', async () => {
+  it('offers a retry without displaying stale catalog controls', async () => {
     const wrapper = catalog()
     await wrapper.setProps({ error: true })
     expect(wrapper.get('[role="alert"]').text()).toContain('modelPlaza.loadFailed')
     expect(wrapper.find('nav').exists()).toBe(false)
     expect(wrapper.find('.catalog-card').exists()).toBe(false)
-    expect(wrapper.get('.filter-button').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-testid="market-filters"]').exists()).toBe(false)
+    await wrapper.get('[role="alert"] button').trigger('click')
+    expect(wrapper.emitted('retry')).toHaveLength(1)
+  })
+
+  it('matches search terms across provider, group and model in the embedded catalog', async () => {
+    const wrapper = catalog()
+    await wrapper.setProps({ embedded: true })
+    await wrapper.get('input[type="search"]').setValue('OpenAI Group GPT-test')
+    expect(wrapper.findAll('.offer-detail').map(node => node.text())).toEqual(['gpt-test'])
+    await wrapper.get('input[type="search"]').setValue('OpenAI Gemini-test')
+    expect(wrapper.findAll('.offer-detail')).toHaveLength(0)
+  })
+
+  it('uses independent media multipliers in the rate filter', async () => {
+    const media = { ...group(1, 'openai', 'gpt-image'), rate_multiplier: 2, image_rate_independent: true, image_rate_multiplier: 0.25 }
+    media.models[0].pricing = {
+      billing_mode: 'image', input_price: null, output_price: null, cache_read_price: null,
+      cache_write_price: null, image_input_price: null, image_output_price: null, per_request_price: 0.04, intervals: [],
+    }
+    const wrapper = catalog()
+    await wrapper.setProps({ response: { description: '', groups: [media, group(2, 'gemini', 'gemini-text')] } })
+    const mode = wrapper.findAllComponents(Select).find(select => select.props('ariaLabel') === 'publicSite.market.type')!
+    const rate = wrapper.findAllComponents(Select).find(select => select.props('ariaLabel') === 'publicSite.models.rate')!
+    mode.vm.$emit('update:modelValue', 'image')
+    await nextTick()
+    expect(rate.props('options')).toContainEqual({ value: 0.25, label: '0.25x' })
+    rate.vm.$emit('update:modelValue', 0.25)
+    await nextTick()
+    expect(wrapper.findAll('.offer-detail').map(node => node.text())).toEqual(['gpt-image'])
+    expect(wrapper.get('.offer-unit').text()).toContain('$0.01')
+    await wrapper.findAll('nav button').find(button => button.text() === 'Gemini')!.trigger('click')
+    expect(mode.props('modelValue')).toBe('all')
+    expect(rate.props('modelValue')).toBe('all')
+    expect(wrapper.findAll('.offer-detail').map(node => node.text())).toEqual(['gemini-text'])
   })
 
   it('shows one effective price per group offer and labels non-token units', async () => {
@@ -130,7 +166,41 @@ describe('PlazaCatalog provider navigation', () => {
     expect(rows[0].findAll('.offer-price').map(node => node.text())).toEqual(['$0.50', '$1.00', '$0.00'])
     expect(rows[1].get('.offer-unit').text()).toContain('$0.01')
     expect(rows[1].get('.offer-unit small').text()).toBe('modelPlaza.table.perUnitImage')
+    expect(rows[1].findAll('.offer-price').map(node => node.text())).toEqual(['—', '—', '—'])
+    expect(wrapper.get('thead').text()).toContain('publicSite.market.unitPrice')
     expect(rows[2].findAll('.offer-price').map(node => node.text())).toEqual(['$2.00', '$4.00', '$0.00'])
+  })
+
+  it('identifies the per-second video tier used in market and detail summaries', async () => {
+    const video = { ...group(1, 'openai', 'video-test'), video_rate_independent: true, video_rate_multiplier: 0.5 }
+    const model = video.models[0]
+    model.pricing = {
+      billing_mode: 'video',
+      input_price: null, output_price: null, cache_read_price: null, cache_write_price: null,
+      image_input_price: null, image_output_price: null, per_request_price: 0.3,
+      intervals: [{
+        min_tokens: 0, max_tokens: null, tier_label: '720p',
+        input_price: null, output_price: null, cache_read_price: null, cache_write_price: null,
+        per_request_price: 0.2,
+      }],
+    }
+    const wrapper = catalog()
+    await wrapper.setProps({ response: { description: '', groups: [video] } })
+    const offer = wrapper.get('.offer-unit')
+    expect(offer.text()).toContain('$0.10')
+    expect(offer.get('small').text()).toBe('availableChannels.pricing.unitPerSecond · 720p')
+
+    await wrapper.get('[aria-label="publicSite.models.cardView"]').trigger('click')
+    expect(wrapper.get('.market-metrics dt').text()).toContain('720p')
+    expect(wrapper.get('.market-metrics dd').text()).toContain('availableChannels.pricing.unitPerSecond')
+
+    const overview = mount(PlazaModelOverview, {
+      props: { model, groups: [video] },
+      global: { stubs: { PlazaGroupSection: true } },
+    })
+    expect(overview.get('.price-item dt').text()).toContain('720p')
+    expect(overview.get('.price-item dd').text()).toContain('$0.10')
+    expect(overview.get('.price-item dd span').text()).toBe('availableChannels.pricing.unitPerSecond')
   })
 
   it('paginates group offers and resets to the first page after refining search', async () => {

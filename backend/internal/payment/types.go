@@ -180,23 +180,48 @@ type PaymentNotification struct {
 	Status   string // "success" or "failed"
 	RawData  string // Raw notification body for audit
 	Metadata map[string]string
+	Stripe   *StripeNotification
+}
+
+// StripeNotification contains identifiers from the verified Stripe snapshot.
+type StripeNotification struct {
+	ProviderInstanceID  string
+	VerifiedProviderIDs []int64
+	EventID             string
+	EventType           string
+	Created             int64
+	Account             string
+	Livemode            bool
+	ChargeID            string
+	PaymentIntentID     string
+	Dispute             *StripeDispute
+}
+
+type StripeDispute struct {
+	ID       string
+	Status   string
+	Reason   string
+	Amount   int64
+	Currency string
 }
 
 // RefundRequest contains the parameters for requesting a refund.
 type RefundRequest struct {
-	TradeNo string
-	OrderID string
-	Amount  string // Refund amount formatted to 2 decimal places
-	Reason  string
+	TradeNo   string
+	OrderID   string
+	Amount    string // Refund amount formatted to 2 decimal places
+	Reason    string
+	AttemptID string
 }
 
 // RefundQueryRequest contains identifiers needed to query a previously
 // requested refund.
 type RefundQueryRequest struct {
-	TradeNo  string
-	OrderID  string
-	RefundID string
-	Amount   string
+	TradeNo   string
+	OrderID   string
+	RefundID  string
+	Amount    string
+	AttemptID string
 	// RequestedAt 为退款进入 pending 的时间；零值表示未知。
 	RequestedAt time.Time
 }

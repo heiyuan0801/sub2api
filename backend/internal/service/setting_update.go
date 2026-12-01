@@ -809,9 +809,7 @@ func (s *SettingService) refreshCachedSettings(settings *SystemSettings) {
 	allowlistedUsers, _ := ParseCyberPolicyUserAllowlist(settings.CyberPolicyUserAllowlist)
 	s.cyberSessionBlockRuntimeCache.Store(&cachedCyberSessionBlockRuntime{allowlistedUsers: allowlistedUsers})
 	s.cyberSessionBlockRuntimeMu.Unlock()
-	if s.onUpdate != nil {
-		s.onUpdate() // Invalidate cache after settings update
-	}
+	s.notifySettingsUpdated()
 	s.notifyChannelMonitorRuntimeListeners()
 }
 

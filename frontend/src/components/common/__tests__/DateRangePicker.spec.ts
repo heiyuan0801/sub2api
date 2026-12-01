@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 
 import DateRangePicker from '../DateRangePicker.vue'
 
@@ -33,12 +33,21 @@ const formatLocalDate = (date: Date): string => {
   return `${year}-${month}-${day}`
 }
 
+let unmountWrapper: (() => void) | undefined
+
+afterEach(() => {
+  unmountWrapper?.()
+  unmountWrapper = undefined
+  document.body.innerHTML = ''
+})
+
 describe('DateRangePicker', () => {
   it('uses last 24 hours as the default recognized preset', () => {
     const now = new Date()
     const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000)
 
     const wrapper = mount(DateRangePicker, {
+      attachTo: document.body,
       props: {
         startDate: formatLocalDate(yesterday),
         endDate: formatLocalDate(now)
@@ -49,15 +58,17 @@ describe('DateRangePicker', () => {
         }
       }
     })
+    unmountWrapper = () => wrapper.unmount()
 
     expect(wrapper.text()).toContain('Last 24 Hours')
   })
 
-  it('emits range updates with last24Hours preset when applied', async () => {
+  it('applies a shortcut only when the Arco confirmation is clicked', async () => {
     const now = new Date()
     const today = formatLocalDate(now)
 
     const wrapper = mount(DateRangePicker, {
+      attachTo: document.body,
       props: {
         startDate: today,
         endDate: today
@@ -68,15 +79,22 @@ describe('DateRangePicker', () => {
         }
       }
     })
+    unmountWrapper = () => wrapper.unmount()
 
     await wrapper.find('.date-picker-trigger').trigger('click')
-    const presetButton = wrapper.findAll('.date-picker-preset').find((node) =>
-      node.text().includes('Last 24 Hours')
-    )
+    await nextTick()
+
+    const shortcuts = [...document.body.querySelectorAll<HTMLButtonElement>('.arco-picker-shortcuts button')]
+    expect(document.body.querySelector('.arco-picker-range-container')).not.toBeNull()
+    const presetButton = shortcuts.find((node) => node.textContent?.includes('Last 24 Hours'))
     expect(presetButton).toBeDefined()
 
-    await presetButton!.trigger('click')
-    await wrapper.find('.date-picker-apply').trigger('click')
+    presetButton!.click()
+    await nextTick()
+    expect(wrapper.emitted('change')).toBeUndefined()
+    expect(wrapper.get('.date-picker-trigger').attributes('aria-expanded')).toBe('true')
+    document.body.querySelector<HTMLButtonElement>('.arco-picker-btn-confirm')!.click()
+    await nextTick()
 
     const nowAfterClick = new Date()
     const yesterdayAfterClick = new Date(nowAfterClick.getTime() - 24 * 60 * 60 * 1000)
@@ -85,12 +103,12 @@ describe('DateRangePicker', () => {
 
     expect(wrapper.emitted('update:startDate')?.[0]).toEqual([expectedStart])
     expect(wrapper.emitted('update:endDate')?.[0]).toEqual([expectedEnd])
-    expect(wrapper.emitted('change')?.[0]).toEqual([
+    expect(wrapper.emitted('change')).toEqual([[
       {
         startDate: expectedStart,
         endDate: expectedEnd,
         preset: 'last24Hours'
       }
-    ])
+    ]])
   })
 })

@@ -63,36 +63,13 @@ func newNodeRuntime(cfg config.ClusterConfig, checks ...func(context.Context) er
 
 func (n *NodeRuntime) BeginDrain() { n.draining.Store(true) }
 
+const publicStatusPath = "/api/v1/status"
+
 func (n *NodeRuntime) Ready(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
-	if n.operations.Enabled() && (!n.operations.Fresh() || n.operations.Control().Maintenance) {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "not_ready"})
-		return
-	}
-	if n.draining.Load() || (c.Query("node") != "" && (!n.cfg.Enabled || c.Query("node") != n.cfg.NodeID)) ||
-		(c.Query("role") != "" && (!n.cfg.Enabled || c.Query("role") != n.cfg.Role)) {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "not_ready"})
-		return
-	}
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
-	defer cancel()
-	results := make(chan error, len(n.checks))
-	for _, check := range n.checks {
-		go func(check func(context.Context) error) { results <- check(ctx) }(check)
-	}
-	for range n.checks {
-		select {
-		case err := <-results:
-			if err != nil {
-				c.JSON(http.StatusServiceUnavailable, gin.H{"status": "not_ready"})
-				return
-			}
-		case <-ctx.Done():
-			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "not_ready"})
-			return
-		}
-	}
-	if n.draining.Load() {
+	if (c.Query("node") != "" && (!n.cfg.Enabled || c.Query("node") != n.cfg.NodeID)) ||
+		(c.Query("role") != "" && (!n.cfg.Enabled || c.Query("role") != n.cfg.Role)) ||
+		!n.ready(c.Request.Context()) {
 		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "not_ready"})
 		return
 	}
@@ -108,8 +85,45 @@ func (n *NodeRuntime) Ready(c *gin.Context) {
 	c.JSON(http.StatusOK, result)
 }
 
+// PublicReady exposes only availability, without accepting internal selectors.
+func (n *NodeRuntime) PublicReady(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	if !n.ready(c.Request.Context()) {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "not_ready"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"status": "ready"})
+}
+
+func (n *NodeRuntime) ready(ctx context.Context) bool {
+	if n.draining.Load() || (n.operations.Enabled() && (!n.operations.Fresh() || n.operations.Control().Maintenance)) {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	results := make(chan error, len(n.checks))
+	for _, check := range n.checks {
+		go func(check func(context.Context) error) { results <- check(ctx) }(check)
+	}
+	for range n.checks {
+		select {
+		case err := <-results:
+			if err != nil {
+				return false
+			}
+		case <-ctx.Done():
+			return false
+		}
+	}
+	return !n.draining.Load()
+}
+
 func (n *NodeRuntime) Middleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		if c.Request.URL.Path == publicStatusPath && c.Request.Method == http.MethodGet {
+			c.Next()
+			return
+		}
 		if n.cfg.HAEnabled && n.checkProof() != nil {
 			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"error": gin.H{"type": "ha_lease_unavailable", "message": "Node is waiting for cluster ownership"}})
 			return

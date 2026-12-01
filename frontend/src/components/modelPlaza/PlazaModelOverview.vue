@@ -6,20 +6,17 @@
     </header>
 
     <div v-if="availableGroups.length" class="group-picker">
-      <p class="section-label">{{ t('publicSite.modelDetail.availableGroups') }}</p>
-      <div class="group-options" role="group" :aria-label="t('publicSite.modelDetail.availableGroups')">
-        <button
-          v-for="group in availableGroups"
-          :key="group.id"
-          type="button"
-          class="group-option"
-          :aria-pressed="selectedGroup?.id === group.id"
-          @click="selectedGroupId = group.id"
-        >
-          <span class="selection-dot" aria-hidden="true" />
-          {{ group.name }}
-          <GroupDisplayTags :tags="group.display_tags" :custom-tags="group.custom_display_tags" />
-        </button>
+      <label :for="groupInputId" class="section-label">{{ t('publicSite.modelDetail.availableGroups') }}</label>
+      <div class="group-field">
+        <Select
+          :id="groupInputId"
+          :model-value="selectedGroup?.id"
+          :options="groupOptions"
+          :popup-container="popupContainer"
+          data-testid="plaza-pricing-group"
+          @update:model-value="selectGroup"
+        />
+        <GroupDisplayTags :tags="selectedGroup?.display_tags" :custom-tags="selectedGroup?.custom_display_tags" />
       </div>
     </div>
 
@@ -40,10 +37,12 @@
             </div>
           </template>
           <div v-else class="price-item">
-            <dt>{{ t('publicSite.modelDetail.requestUnitPrice') }}</dt>
+            <dt>
+              {{ t(prices.mode === BILLING_MODE_VIDEO ? 'availableChannels.pricing.videoPrice' : 'publicSite.modelDetail.requestUnitPrice') }}<template v-if="prices.requestTierLabel"> · {{ prices.requestTierLabel }}</template>
+            </dt>
             <dd>
               <strong>{{ formatCatalogPrice(prices.request) }}</strong>
-              <span>{{ t(prices.mode === BILLING_MODE_IMAGE ? 'modelPlaza.table.perUnitImage' : 'modelPlaza.table.perUnitRequest') }}</span>
+              <span v-if="prices.request != null">{{ t(unitPriceSuffixKey(prices.mode)) }}</span>
             </dd>
           </div>
         </dl>
@@ -61,10 +60,10 @@
       </section>
 
       <section class="full-pricing" :class="{ 'is-open': fullPricingOpen }">
-        <button type="button" class="pricing-toggle" :aria-expanded="fullPricingOpen" :aria-controls="pricingPanelId" @click="fullPricingOpen = !fullPricingOpen">
+        <AButton type="text" class="pricing-toggle" :aria-expanded="fullPricingOpen" :aria-controls="pricingPanelId" @click="fullPricingOpen = !fullPricingOpen">
           <span><ListFilter :size="17" aria-hidden="true" />{{ t('publicSite.modelDetail.fullPricing') }}</span>
           <span class="expand-icon"><ChevronDown :size="17" class="details-chevron" aria-hidden="true" /></span>
-        </button>
+        </AButton>
         <Transition name="pricing-expand">
           <div v-show="fullPricingOpen" :id="pricingPanelId" class="pricing-panel" :inert="!fullPricingOpen">
             <div class="pricing-panel-inner">
@@ -83,21 +82,31 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AButton from '@arco-design/web-vue/es/button'
+import '@arco-design/web-vue/es/button/style/css.js'
 import GroupDisplayTags from '@/components/common/GroupDisplayTags.vue'
+import Select, { type SelectRawValue } from '@/components/common/Select.vue'
 import { ChevronDown, ListFilter, LockKeyhole, Ticket } from '@lucide/vue'
 import type { ModelPlazaGroup, PlazaModel } from '@/api/modelPlaza'
 import { BILLING_MODE_IMAGE, BILLING_MODE_TOKEN, BILLING_MODE_VIDEO } from '@/constants/channel'
 import PlazaGroupSection from './PlazaGroupSection.vue'
-import { catalogPrices, formatCatalogPrice, groupsForPlazaModel } from './catalogPricing'
+import { catalogPrices, formatCatalogPrice, groupsForPlazaModel, unitPriceSuffixKey } from './catalogPricing'
 
-const props = defineProps<{ model: PlazaModel; groups: ModelPlazaGroup[]; initialGroupId?: number }>()
+const props = defineProps<{ model: PlazaModel; groups: ModelPlazaGroup[]; popupContainer?: HTMLElement }>()
 const { t } = useI18n()
+const groupId = defineModel<number>('groupId')
 const pricingPanelId = useId()
+const groupInputId = useId()
 const fullPricingOpen = ref(false)
-const selectedGroupId = ref(props.initialGroupId)
 const availableGroups = computed(() => groupsForPlazaModel(props.groups, props.model))
-const selectedGroup = computed(() => availableGroups.value.find(group => group.id === selectedGroupId.value) ?? availableGroups.value[0])
+const groupOptions = computed(() => availableGroups.value.map(group => ({ value: group.id, label: group.name })))
+const selectedGroup = computed(() => availableGroups.value.find(group => group.id === groupId.value) ?? availableGroups.value[0])
 watch(() => selectedGroup.value?.id, () => { fullPricingOpen.value = false })
+
+function selectGroup(value: SelectRawValue) {
+  if (typeof value === 'number') groupId.value = value
+}
+
 // Each group's matching model carries its own price, intervals and timed rules.
 const selectedModel = computed(() => selectedGroup.value?.models[0])
 const prices = computed(() => selectedGroup.value && selectedModel.value ? catalogPrices(selectedModel.value, selectedGroup.value) : null)
@@ -121,15 +130,10 @@ const billingLabel = computed(() => {
 .overview-heading { margin-bottom: 25px; }
 .overview-heading h3 { margin: 0; font-size: 1.5rem; line-height: 1.25; font-weight: 650; letter-spacing: -.045em; }
 .overview-heading p { margin-top: 8px; color: var(--detail-muted); font-size: .82rem; line-height: 1.7; }
-.group-picker { margin-bottom: 27px; }
-.section-label { margin-bottom: 11px; color: var(--detail-muted); font-size: .73rem; font-weight: 500; }
-.group-options { display: flex; flex-wrap: wrap; gap: 7px; }
-.group-option { display: flex; align-items: center; gap: 7px; min-height: 40px; max-width: 100%; padding: 8px 15px; border: 1px solid var(--detail-border); border-radius: 24px; background: var(--detail-card); font-size: .76rem; line-height: 1.5; text-align: left; overflow-wrap: anywhere; transition: background-color 200ms, color 200ms, border-color 200ms, transform 200ms; }
-.group-option:hover { background: var(--detail-accent-soft); transform: translateY(-1px); }
-.group-option:active { transform: translateY(0); }
-.group-option[aria-pressed='true'] { border-color: var(--detail-ink); background: var(--detail-ink); color: var(--detail-bg); font-weight: 550; }
-.selection-dot { flex: none; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .35; }
-.group-option[aria-pressed='true'] .selection-dot { opacity: 1; }
+.group-picker { display: grid; gap: 6px; margin-bottom: 22px; }
+.section-label { color: var(--detail-muted); font-size: .78rem; font-weight: 550; }
+.group-field { display: grid; justify-items: start; gap: 8px; width: min(100%, 26rem); }
+.group-field :deep(.arco-select-view-single) { min-height: 40px; }
 .price-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
 .price-heading h4, .group-information h4 { font-size: .83rem; font-weight: 600; }
 .billing-label { padding: 3px 8px; border-radius: 7px; background: var(--detail-accent-soft); color: var(--detail-muted); font-size: .67rem; }
@@ -150,8 +154,8 @@ const billingLabel = computed(() => {
 .group-flags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .group-flags span { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 20px; background: var(--detail-card); font-size: .69rem; }
 .full-pricing { margin-top: 16px; border: 1px solid var(--detail-border); border-radius: 20px; background: var(--detail-card); }
-.pricing-toggle { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 68px; padding: 14px 20px; border-radius: inherit; cursor: pointer; font-size: .8rem; font-weight: 550; text-align: left; }
-.pricing-toggle > span { display: flex; align-items: center; gap: 9px; }
+.pricing-toggle { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; height: auto; min-height: 56px; padding: 10px 20px; border-radius: inherit; color: var(--detail-ink); font-weight: 550; text-align: left; }
+.pricing-toggle > span { display: flex; align-items: center; gap: 9px; min-width: 0; white-space: normal; }
 .expand-icon { flex: none; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--detail-subtle); transition: background-color 180ms; }
 .pricing-toggle:hover .expand-icon { background: var(--detail-accent-soft); }
 .details-chevron { transition: transform 260ms cubic-bezier(.22, 1, .36, 1); }
@@ -164,21 +168,19 @@ const billingLabel = computed(() => {
 .full-pricing-content :deep(section) { border-radius: 13px; border-color: var(--detail-border); background: var(--detail-card); box-shadow: none; }
 .full-pricing-content :deep(.plaza-pricing-table) { --plaza-accent: var(--detail-ink) !important; --pz-bg: transparent; --pz-bg-hover: var(--detail-subtle); }
 .empty-overview { padding: 36px 22px; border-radius: 22px; background: var(--detail-accent-soft); color: var(--detail-muted); font-size: .86rem; }
-.group-option:focus-visible, .pricing-toggle:focus-visible { outline: 2px solid var(--detail-ink); outline-offset: 3px; }
+.pricing-toggle:focus-visible { outline: 2px solid var(--detail-ink); outline-offset: 3px; }
 @media (max-width: 600px) {
   .overview-heading h3 { font-size: 1.4rem; }
-  .group-option { min-height: 44px; }
   .price-columns { gap: 9px; grid-template-columns: minmax(0, 1fr); }
-  .price-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; padding: 20px; border-radius: 18px; }
+  .price-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; align-items: center; padding: 14px; border-radius: 14px; }
   .price-item dt { margin-bottom: 0; }
-  .price-item dd { text-align: right; }
-  .price-item strong { font-size: 1.9rem; }
+  .price-item dd { gap: 4px; text-align: right; }
+  .price-item strong { font-size: clamp(1.2rem, 5vw, 1.7rem); }
   .group-information { padding: 18px; }
   .pricing-toggle { padding-inline: 17px; }
   .full-pricing-content { padding: 0 8px 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .group-option, .details-chevron, .expand-icon, .pricing-expand-enter-active, .pricing-expand-leave-active { transition: none; }
-  .group-option:hover { transform: none; }
+  .details-chevron, .expand-icon, .pricing-expand-enter-active, .pricing-expand-leave-active { transition: none; }
 }
 </style>

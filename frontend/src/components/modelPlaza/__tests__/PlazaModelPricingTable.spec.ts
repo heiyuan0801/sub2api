@@ -138,9 +138,14 @@ describe('PlazaModelPricingTable', () => {
     }
   })
 
-  it('applies video independent rates to resolution tiers', () => {
+  it.each([
+    { basePrice: 4, formatted: '$2.00' },
+    { basePrice: 0, formatted: '$0.00' },
+    { basePrice: null, formatted: null }
+  ])('shows video resolution and default prices per second with default $basePrice', ({ basePrice, formatted }) => {
     const model = tokenModel({ name: 'video-tier-test', official_pricing: null })
     model.pricing!.billing_mode = 'video'
+    model.pricing!.per_request_price = basePrice
     model.pricing!.intervals = [{
       min_tokens: 0, max_tokens: null, tier_label: '720p',
       input_price: null, output_price: null, cache_write_price: null,
@@ -149,8 +154,19 @@ describe('PlazaModelPricingTable', () => {
     const wrapper = mountTable([model], 0.15, 0.05, {
       videoRateIndependent: true, videoRateMultiplier: 0.5
     })
-    expect(wrapper.text()).toContain('720p')
-    expect(wrapper.text()).toContain('$1.00')
+    const unitCell = wrapper.get('tbody td[colspan="3"]')
+    const prices = unitCell.findAll(':scope > div > span')
+    expect(prices[0].text()).toContain('720p')
+    expect(prices[0].text()).toContain('$1.00')
+    expect(prices[0].text()).toContain('availableChannels.pricing.unitPerSecond')
+    expect(unitCell.text()).not.toContain('modelPlaza.table.perUnitRequest')
+    if (formatted === null) {
+      expect(prices).toHaveLength(1)
+    } else {
+      expect(prices[1].text()).toContain('admin.channels.form.defaultPrices')
+      expect(prices[1].text()).toContain(formatted)
+      expect(prices[1].text()).toContain('availableChannels.pricing.unitPerSecond')
+    }
     wrapper.unmount()
   })
 
@@ -731,6 +747,18 @@ describe('PlazaModelPricingTable 分时计价', () => {
       }
     })
   }
+
+  it('preserves a time-based rate below the previous rounding threshold', () => {
+    const model = timePricedModel()
+    model.time_pricing!.periods[0].multiplier = 0.25
+    const wrapper = mountTable([model], 0.001)
+    const [base, night] = wrapper.findAll('tbody tr')
+    expect(base.findAll('td')[1].text()).toBe('$0.003')
+    expect(night.findAll('td')[1].text()).toBe('$0.00075')
+    expect(night.findAll('td')[7].text()).toBe('0.00025x')
+    expect(night.findAll('td')[4].text()).toBe('$3.00')
+    wrapper.unmount()
+  })
 
   it('有分时倍率的模型展开为标准行 + 每时段一行,时段行价格按倍率折算且倍率列显示生效倍率', () => {
     const wrapper = mountTable([timePricedModel()], 0.8)

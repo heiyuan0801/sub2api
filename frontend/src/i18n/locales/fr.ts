@@ -1,0 +1,992 @@
+// Public-facing French. Untranslated admin screens fall back to English.
+export default {
+  publicSite: {
+    nav: {
+      homeLabel: 'Accueil {siteName}',
+      mainNavigation: 'Navigation principale',
+      console: 'Console',
+      models: 'Modèles',
+      quickStart: 'Démarrage rapide',
+      helpCenter: 'Centre d’aide',
+      apiDocs: 'Documentation API',
+      enterConsole: 'Ouvrir la console',
+      login: 'Se connecter',
+      register: 'S’inscrire',
+      lightMode: 'Passer en mode clair',
+      darkMode: 'Passer en mode sombre',
+      openNavigation: 'Ouvrir la navigation',
+      closeNavigation: 'Fermer la navigation',
+      switchLanguage: 'Changer de langue : {language}'
+    },
+    footer: {
+      subtitle: 'Connectez vos modèles d’IA via une API unifiée avec gestion des clés et suivi d’utilisation pour développeurs et équipes.',
+      help: 'Aide',
+      platform: 'Plateforme',
+      agreements: 'Mentions légales',
+      contact: 'Contact',
+      usage: 'Suivi d’utilisation',
+      copyright: '© {year} {siteName}. Tous droits réservés.',
+      notice: 'Utilisez les services d’IA de manière responsable et conformément aux lois locales et aux conditions d’utilisation.'
+    },
+    auth: {
+      thirdPartyTitle: 'Continuer avec un autre compte',
+      thirdPartyHint: 'Autorisation sécurisée via votre fournisseur',
+      welcomeDescription: 'Un seul compte pour votre espace IA. Gérez vos clés, suivez votre consommation et accédez à plusieurs modèles.',
+      recoveryTitle: 'Retrouvez l’accès à votre compte',
+      recoveryDescription: 'Vérifiez votre identité avec votre e-mail associé puis définissez un nouveau mot de passe.',
+      passwordTab: 'Mot de passe',
+      passkeyTab: 'Clé d’accès',
+      loginMethod: 'Choisissez une méthode de connexion',
+      passkeyDescription: 'Connectez-vous avec une clé d’accès enregistrée via empreinte digitale, reconnaissance faciale ou verrouillage d’écran.',
+      registrationClosed: 'Inscriptions fermées',
+      securityHint: 'Protégez votre compte et vos identifiants de connexion',
+      loginEyebrow: 'CONNEXION',
+      registerEyebrow: 'INSCRIPTION',
+      recoveryEyebrow: 'RÉINITIALISATION',
+      or: 'ou',
+      hidePassword: 'Masquer le mot de passe',
+      showPassword: 'Afficher le mot de passe',
+      loginHeading: 'Accédez à votre compte',
+      loginSocialSubtitle: 'Choisissez un compte tiers ou continuez avec votre e-mail et votre mot de passe.',
+      loginEmailSubtitle: 'Connectez-vous avec votre e-mail et votre mot de passe.',
+      loginSubmit: 'Se connecter',
+      registerHeading: 'Créez votre compte',
+      registerSocialSubtitle: 'Choisissez un compte tiers ou inscrivez-vous par e-mail.',
+      registerEmailSubtitle: 'Créez votre compte avec votre adresse e-mail.',
+      registerSubmit: 'Créer un compte',
+      forgotHeading: 'Récupérer votre mot de passe',
+      forgotSubtitle: 'Utilisez l’adresse e-mail associée à votre compte pour réinitialiser le mot de passe.',
+      forgotSubmit: 'Envoyer l’e-mail de réinitialisation'
+    },
+    market: {
+      home: 'Accueil',
+      heading: 'Catalogue des modèles',
+      homeTitle: 'Une API pour de nombreux modèles d’IA',
+      explore: 'Explorer les modèles',
+      featured: 'Modèles mis en avant',
+      featuredDescription: 'Comparez les modèles et les tarifs selon les groupes disponibles.',
+      overview: 'Modèles par fournisseur',
+      overviewDescription: 'Parcourez les fournisseurs présents dans le catalogue.',
+      availableModels: 'Modèles disponibles',
+      providers: 'Fournisseurs',
+      groups: 'Groupes disponibles',
+      search: 'Rechercher modèles, fournisseurs ou groupes',
+      type: 'Type de facturation',
+      allTypes: 'Tous les types',
+      text: 'Jeton',
+      images: 'Image',
+      video: 'Vidéo',
+      sort: 'Trier par',
+      defaultSort: 'Tarif du groupe',
+      latest: 'Ajoutés récemment',
+      byName: 'Nom du modèle',
+      input: 'Prix d’entrée',
+      output: 'Prix de sortie',
+      cache: 'Prix lecture cache',
+      billing: 'Mode de facturation',
+      details: 'Voir les détails',
+      priceNote: 'Les cartes affichent les tarifs de base du groupe indiqué. Ouvrez les détails pour voir tous les groupes et règles.',
+      offerCount: '{count} offres de groupe',
+      comparisonPriceNote: 'Tarifs affichés pour les heures standard. Sélectionnez un modèle pour les règles complètes.',
+      unitPrice: 'Prix unitaire',
+      scrollPrices: 'Faites défiler pour voir tous les tarifs'
+    },
+    modelDetail: {
+      provider: 'Fournisseur',
+      availableGroups: 'Groupes disponibles',
+      apiDescription: 'Copiez l’identifiant du modèle et le point de terminaison pour configurer votre client.',
+      overviewTitle: 'Présentation du modèle',
+      overviewIntro: 'Choisissez un groupe pour afficher ses tarifs et règles de facturation.',
+      pricingSummary: 'Tarifs de base',
+      pricingSummaryHint: 'Tarifs de base du groupe sélectionné en heures standard. Règles complètes ci-dessous.',
+      fullPricing: 'Règles de facturation complètes',
+      pricingUnavailable: 'Tarifs indisponibles',
+      perMillionTokens: '/ 1M jetons',
+      requestUnitPrice: 'Prix par requête',
+      groupInformation: 'Informations du groupe',
+      overview: 'Aperçu',
+      performance: 'Performances',
+      api: 'API',
+      apiBase: 'URL de base API',
+      modelId: 'ID du modèle',
+      dynamicBilling: 'Tarification dynamique',
+      copy: 'Copier {item}'
+    },
+    performance: {
+      range: 'Période',
+      ranges: {
+        '24h': 'Dernières 24 heures',
+        '7d': '7 derniers jours',
+        '30d': '30 derniers jours'
+      },
+      autoRefresh: 'Actualisation auto',
+      refresh: 'Actualiser',
+      updatedAt: 'Mis à jour à {time}',
+      allGroups: 'Tous les groupes',
+      group: 'Groupe',
+      tps: 'TPS',
+      tpsHint: 'Jetons de sortie par seconde',
+      averageLatency: 'Latence moyenne',
+      latencyHint: 'Du début de la requête à la fin de la réponse',
+      successRate: 'Taux de succès',
+      successRateHint: 'Sur la période et le groupe sélectionnés',
+      averageTtft: 'Temps moyen au premier jeton',
+      groupTitle: 'Performances par groupe',
+      groupDescription: 'Latence moyenne, TTFT, TPS et taux de succès',
+      latencyTitle: 'Tendance de latence ({range})',
+      latencyDescription: 'Temps moyen au premier jeton',
+      availabilityTitle: 'Disponibilité ({range})',
+      availabilityDescription: 'Le taux de succès exclut les erreurs ignorées par le moniteur et inclut la tranche en cours.',
+      incidents: '{count} tranches affectées',
+      failures: '{count} requêtes en échec',
+      abnormal: 'Tranche affectée',
+      noData: 'Aucune donnée',
+      loading: 'Chargement des performances…',
+      loadError: 'Impossible de charger les performances',
+      retry: 'Réessayer'
+    },
+    models: {
+      filter: 'Filtrer',
+      searchLabel: 'Rechercher des modèles',
+      searchPlaceholder: 'Rechercher des modèles...',
+      title: 'Modèles',
+      subtitle: 'Découvrez, comparez et choisissez le modèle d’IA adapté à vos besoins',
+      priceDescription: 'Notes tarifaires',
+      allProviders: 'Tous les fournisseurs',
+      modelCount: '{count} modèles',
+      groupCount: '{count} groupes',
+      exportCsv: 'Exporter CSV',
+      exportCsvLabel: 'Exporter les modèles actuels en CSV',
+      rate: 'Tarif',
+      viewMode: 'Affichage des modèles',
+      cardView: 'Vue cartes',
+      tableView: 'Vue tableau',
+      clearFilters: 'Effacer les filtres',
+      copyName: 'Copier le nom du modèle',
+      copyNameLabel: 'Copier le nom du modèle {model}',
+      priceDetails: 'Voir les tarifs',
+      priceDetailsLabel: 'Voir les détails tarifaires de {model}',
+      mediaPriceLabel: 'Prix unitaire en période standard',
+      tokenPriceLabel: 'Prix d’entrée et de sortie par million de jetons en période standard',
+      tieredPricing: 'Tarification par paliers',
+      timePricing: 'Tarification horaire',
+      subscription: 'Abonnement',
+      exclusive: 'Exclusif',
+      priceNote: 'Les cartes affichent les tarifs de base. Sélectionnez un modèle pour le cache, les paliers et les plages horaires.',
+      filterModels: 'Filtrer les modèles',
+      closeFilters: 'Fermer les filtres',
+      provider: 'Fournisseur',
+      group: 'Groupe',
+      allGroups: 'Tous les groupes',
+      baseContextPrice: 'Ce groupe utilise la tarification de contexte de base.',
+      allRates: 'Tous les tarifs',
+      resetFilters: 'Réinitialiser les filtres',
+      showModels: 'Voir {count} modèles',
+      modelDetails: 'Détails du modèle',
+      closeDetails: 'Fermer les détails du modèle',
+      imageBilling: 'Par image',
+      videoBilling: 'Facturation vidéo',
+      requestBilling: 'Par requête',
+      tokenBilling: 'À l’usage',
+      inputLabel: 'Entrée ',
+      outputLabel: 'Sortie ',
+      csv: {
+        provider: 'Fournisseur',
+        model: 'Modèle',
+        group: 'Groupe',
+        billingMode: 'Mode de facturation',
+        effectiveRate: 'Tarif effectif',
+        inputPrice: 'Prix entrée canal USD/jeton',
+        outputPrice: 'Prix sortie canal USD/jeton',
+        cacheWritePrice: 'Prix écriture cache canal USD/jeton',
+        cacheReadPrice: 'Prix lecture cache canal USD/jeton',
+        requestPrice: 'Prix par requête canal USD',
+        pricing: 'JSON tarifaire complet du canal',
+        longContextBasis: 'Base tarifaire contexte long',
+        timePricing: 'JSON tarification horaire',
+        peakPricing: 'JSON tarification heures de pointe',
+        officialPricing: 'JSON tarifaire officiel de référence'
+      }
+    }
+  },
+  publicHome: {
+    documentTitle: 'Accueil',
+    siteSubtitle: 'Passerelle API d’IA',
+    announcement: {
+      newModel: 'Nouveau modèle',
+      label: 'Découvrir le nouveau modèle {model}',
+      unifiedApi: 'Une seule API',
+      simplifyDevelopment: 'Créez des applications d’IA simplement'
+    },
+    hero: {
+      title: 'Une seule API',
+      subtitle: 'Connectez-vous aux meilleurs modèles du monde',
+      description: 'Accédez aux principaux modèles d’IA via une seule API. Passez moins de temps sur l’intégration et plus sur vos produits.'
+    },
+    actions: {
+      dashboard: 'Ouvrir la console',
+      getStarted: 'Commencer',
+      documentation: 'Documentation'
+    },
+    getStarted: {
+      title: 'Démarrez avec {siteName}',
+      description: 'Créez une clé API pour appeler vos modèles depuis votre application.'
+    },
+    services: {
+      eyebrow: 'Conçu pour les développeurs',
+      title: 'Tout ce qu’il faut pour construire',
+      description: 'De l’accès aux modèles au suivi d’usage pour chaque projet',
+      unifiedApi: {
+        title: 'Accès API unifié',
+        description: 'Connectez vos fournisseurs via une passerelle unique avec des formats API familiers.'
+      },
+      modelSelection: {
+        title: 'Choix flexible de modèles',
+        description: 'Sélectionnez les modèles disponibles pour le chat, le code et la création.'
+      },
+      usage: {
+        title: 'Suivi clair de l’usage',
+        description: 'Consultez requêtes, jetons consommés et coûts détaillés dans la console.'
+      },
+      costs: {
+        title: 'Coûts lisibles et maîtrisés',
+        description: 'Planifiez vos appels selon les tarifs des modèles, l’usage réel et vos quotas.'
+      },
+      keys: {
+        title: 'Clés API dédiées',
+        description: 'Créez et gérez des clés API avec permissions et quotas par application.'
+      },
+      multimodal: {
+        title: 'Expériences multimodales',
+        description: 'Intégrez texte, images et autres capacités prises en charge dans vos produits.'
+      }
+    },
+    quickstart: {
+      eyebrow: 'Démarrage rapide',
+      title: 'Connectez-vous en quelques lignes',
+      description: 'Gardez vos outils habituels et ajoutez l’IA en trois étapes',
+      dashboard: {
+        title: 'Ouvrez votre console',
+        description: 'Consultez votre compte et gérez vos services d’IA.'
+      },
+      register: {
+        title: 'Créez votre compte',
+        description: 'Inscrivez-vous pour gérer vos modèles et requêtes dans la console.'
+      },
+      login: {
+        title: 'Connectez-vous',
+        description: 'Connectez-vous pour gérer vos modèles et requêtes dans la console.'
+      },
+      createKey: {
+        title: 'Créez une clé API',
+        description: 'Générez une clé dédiée et configurez ses permissions et son quota.'
+      },
+      connectApp: {
+        title: 'Connectez votre application',
+        description: 'Définissez le point de terminaison et la clé, puis choisissez un modèle disponible.'
+      },
+      apiEndpoint: 'Point de terminaison API',
+      copyEndpoint: 'Copier le point de terminaison'
+    },
+    examples: {
+      protocolsLabel: 'Exemples de protocoles API',
+      protocols: {
+        chat: 'Chat',
+        responses: 'Responses',
+        claude: 'Claude',
+        gemini: 'Gemini'
+      },
+      request: 'REQUÊTE',
+      response: 'RÉPONSE',
+      copy: 'Copier',
+      copied: 'Copié',
+      copyRequest: 'Copier l’exemple de requête',
+      requestCopied: 'Exemple de requête copié',
+      requestLabel: 'Format de requête d’exemple',
+      responseLabel: 'Format de réponse d’exemple',
+      example: 'Exemple',
+      note: 'Exemple de format uniquement. Remplacez la clé et l’ID du modèle par les vôtres.',
+      prompt: 'Bonjour !',
+      reply: 'Bonjour ! Comment puis-je vous aider aujourd’hui ?'
+    },
+    applications: {
+      eyebrow: 'Pensé pour vos idées',
+      title: 'Une plateforme, des possibilités infinies',
+      description: 'Des tâches quotidiennes jusqu’à votre prochain produit',
+      chat: {
+        title: 'Conversations IA',
+        description: 'Créez des assistants, du support client et des outils de connaissance.'
+      },
+      coding: {
+        title: 'Développement logiciel',
+        description: 'Générez, comprenez et déboguez du code plus rapidement.'
+      },
+      writing: {
+        title: 'Création de contenu',
+        description: 'Rédigez, traduisez et structurez vos textes en partant d’une idée.'
+      },
+      images: {
+        title: 'Création d’images',
+        description: 'Transformez vos idées en visuels avec les modèles d’image disponibles.'
+      },
+      analysis: {
+        title: 'Analyse de données',
+        description: 'Résumez des informations complexes et extrayez les points essentiels.'
+      }
+    },
+    capabilities: {
+      label: 'Capacités de la plateforme',
+      unifiedApi: {
+        title: 'Une connexion',
+        description: 'Compatible avec les principaux protocoles API'
+      },
+      models: {
+        title: 'Votre choix',
+        description: 'Choisissez les modèles adaptés à vos besoins'
+      },
+      usage: {
+        title: 'Usage transparent',
+        description: 'Consultez vos requêtes et vos coûts'
+      },
+      control: {
+        title: 'Votre contrôle',
+        description: 'Gérez clés et quotas au même endroit'
+      }
+    }
+  },
+  modelPlaza: {
+    title: 'Place des modèles',
+    description: 'Parcourez les modèles disponibles et tarifs par groupe',
+    loading: 'Chargement...',
+    empty: 'Aucun groupe à afficher',
+    loadFailed: 'Échec du chargement de la place des modèles',
+    noSearchResult: 'Aucun modèle correspondant',
+    anonymousHint: 'Connectez-vous pour voir vos groupes exclusifs et tarifs personnels',
+    filters: {
+      platformLabel: 'Plateforme',
+      groupLabel: 'Groupe',
+      rateLabel: 'Tarif',
+      modelLabel: 'Modèle',
+      searchPlaceholder: 'Rechercher des modèles',
+      all: 'Tous'
+    },
+    badges: {
+      exclusive: 'Exclusif',
+      subscription: 'Abonnement'
+    },
+    detail: {
+      noModels: 'Aucun modèle configuré pour ce groupe',
+      noPricing: 'Tarification non configurée',
+      peakNote: 'Heures de pointe {window} : multiplicateur ×{multiplier}',
+      longContextDisabledNote: 'La tarification par paliers de long contexte est désactivée pour ce groupe : les requêtes au-delà du seuil sont facturées au tarif de base'
+    },
+    table: {
+      model: 'Modèle',
+      input: 'Entrée',
+      output: 'Sortie',
+      cache: 'Cache',
+      cacheWrite: 'Écriture',
+      cacheRead: 'Lecture',
+      cacheWriteShort: 'É',
+      cacheReadShort: 'L',
+      tierHint: 'Toute la requête est facturée au palier correspondant au contexte total (entrée + écriture cache + lecture cache)',
+      tierHintMarginal: 'Seule la part au-dessus du seuil est facturée à ce palier ; la sortie reste inchangée',
+      reasoningMultiplierBadge: '{effort} ×{multiplier}',
+      reasoningMultiplierHint: 'Lorsque l’effort de raisonnement transmis est {effort}, la facturation et le quota sont multipliés par {multiplier}. Les niveaux non configurés utilisent 1×',
+      marginalBadge: 'paliers sur excédent',
+      timePricingRowHint: 'Les requêtes sur cette plage ({timezone}) sont facturées aux tarifs de cette ligne',
+      timePricingRowHintWeekdays: 'Uniquement en semaine (lun–ven), cette plage ({timezone}) utilise ces tarifs ; le week-end utilise les tarifs standard',
+      timePricingRowHintPeak: ' ; ces tarifs excluent les heures de pointe — en cas de chevauchement avec {window}, la part concernée est multipliée par ×{multiplier}',
+      timePricingWeekdays: 'Semaine',
+      timePricingRateHint: 'Tarif effectif {rate} × multiplicateur de plage {multiplier}',
+      paidPrice: 'Votre tarif (remisé)',
+      officialPrice: 'Tarif officiel',
+      rate: 'Tarif',
+      unitPerMillion: '$ / 1M jetons',
+      perUnitRequest: '/ requête',
+      perUnitImage: '/ image',
+      perRequest: 'Par requête',
+      perImage: 'Par image'
+    },
+    nav: {
+      login: 'Se connecter',
+      backToDashboard: 'Retour à la console'
+    }
+  },
+  pagination: {
+    previous: 'Précédent',
+    next: 'Suivant'
+  },
+  common: {
+    loading: 'Chargement...',
+    submitting: 'Envoi...',
+    justNow: 'à l’instant',
+    peakRateTooltip: 'Tarif pointe : {window}',
+    peakRateImageNote: ' ; les jetons d’image facturés au jeton sont aussi concernés, la facturation par image reste inchangée',
+    save: 'Enregistrer',
+    saved: 'Enregistré',
+    deleted: 'Supprimé',
+    cancel: 'Annuler',
+    delete: 'Supprimer',
+    edit: 'Modifier',
+    create: 'Créer',
+    apply: 'Appliquer',
+    clear: 'Effacer',
+    creating: 'Création...',
+    required: 'Obligatoire',
+    sending: 'Envoi...',
+    tryAgain: 'Veuillez réessayer',
+    update: 'Mettre à jour',
+    confirm: 'Confirmer',
+    reset: 'Réinitialiser',
+    search: 'Rechercher',
+    filter: 'Filtrer',
+    export: 'Exporter',
+    import: 'Importer',
+    actions: 'Actions',
+    status: 'Statut',
+    name: 'Nom',
+    email: 'E-mail',
+    password: 'Mot de passe',
+    submit: 'Valider',
+    back: 'Retour',
+    next: 'Suivant',
+    yes: 'Oui',
+    no: 'Non',
+    all: 'Tous',
+    none: 'Aucun',
+    selectAll: 'Tout sélectionner',
+    noData: 'Aucune donnée',
+    expand: 'Développer',
+    collapse: 'Réduire',
+    success: 'Succès',
+    error: 'Erreur',
+    critical: 'Critique',
+    warning: 'Avertissement',
+    info: 'Information',
+    active: 'Actif',
+    inactive: 'Inactif',
+    more: 'Plus',
+    close: 'Fermer',
+    toggleMenu: 'Afficher/masquer le menu',
+    userMenu: 'Menu utilisateur',
+    pageNotFound: 'Page introuvable',
+    enabled: 'Activé',
+    disabled: 'Désactivé',
+    total: 'Total',
+    balance: 'Solde',
+    availableBalance: 'Solde disponible',
+    frozenBalance: 'Solde gelé',
+    totalBalance: 'Solde total',
+    available: 'Disponible',
+    copiedToClipboard: 'Copié dans le presse-papiers',
+    copied: 'Copié',
+    copyFailed: 'Échec de la copie',
+    verifying: 'Vérification...',
+    processing: 'Traitement...',
+    contactSupport: 'Contacter le support',
+    add: 'Ajouter',
+    invalidEmail: 'Veuillez saisir une adresse e-mail valide',
+    optional: 'facultatif',
+    selectOption: 'Sélectionner une option',
+    searchPlaceholder: 'Rechercher...',
+    noOptionsFound: 'Aucune option trouvée',
+    noGroupsAvailable: 'Aucun groupe disponible',
+    unknownError: 'Une erreur inconnue est survenue',
+    saving: 'Enregistrement...',
+    selectedCount: '({count} sélectionnés)',
+    refresh: 'Actualiser',
+    autoRefresh: {
+      title: 'Actualisation auto',
+      enable: 'Activer l’actualisation auto',
+      countdown: 'Actualisation auto : {seconds}s',
+      seconds: '{n} secondes'
+    },
+    view: 'Voir',
+    settings: 'Paramètres',
+    chooseFile: 'Choisir un fichier',
+    upload: 'Téléverser',
+    remove: 'Retirer',
+    noFileSelected: 'Aucun fichier sélectionné',
+    selectedFile: 'Sélectionné : {name}',
+    fileReadFailed: 'Échec de lecture du fichier',
+    selectImageFile: 'Veuillez sélectionner une image',
+    fileTooLargeKb: 'Fichier trop volumineux ({size} Ko), maximum {max} Ko',
+    copy: 'Copier',
+    notAvailable: 'N/D',
+    now: 'Maintenant',
+    today: 'Aujourd’hui',
+    tomorrow: 'Demain',
+    unknown: 'Inconnu',
+    minutes: 'min',
+    time: {
+      never: 'Jamais',
+      justNow: 'À l’instant',
+      minutesAgo: 'il y a {n} min',
+      hoursAgo: 'il y a {n} h',
+      daysAgo: 'il y a {n} j',
+      countdown: {
+        daysHours: '{d}j {h}h',
+        hoursMinutes: '{h}h {m}m',
+        minutes: '{m}m',
+        withSuffix: '{time} restant'
+      }
+    }
+  },
+  docs: {
+    title: 'Documentation',
+    adminTitle: 'Gestion de la documentation',
+    console: 'Console',
+    categories: 'Catégories',
+    onThisPage: 'Sur cette page',
+    search: 'Rechercher',
+    searchPlaceholder: 'Rechercher dans toute la documentation',
+    searchHint: 'Recherchez des titres, du texte et des exemples de code.',
+    noResults: 'Aucun document correspondant',
+    notFound: 'Ce document est indisponible',
+    empty: 'Aucun document disponible pour le moment',
+    unavailable: 'Ce mode du site restreint l’accès à la documentation',
+    loadFailed: 'Impossible de charger la documentation',
+    retry: 'Réessayer',
+    back: 'Retour à la documentation',
+    public: 'Public',
+    authenticated: 'Utilisateurs connectés',
+    previous: 'Précédent',
+    next: 'Suivant',
+    more: 'Continuer la lecture',
+    copy: 'Copier',
+    copied: 'Copié',
+    copyFailed: 'Échec de la copie',
+    note: 'Note',
+    tip: 'Astuce',
+    important: 'Important',
+    warning: 'Avertissement',
+    caution: 'Attention',
+    articles: 'Articles'
+  },
+  home: {
+    viewOnGithub: 'Voir sur GitHub',
+    viewDocs: 'Voir la documentation',
+    docs: 'Docs',
+    switchToLight: 'Mode clair',
+    switchToDark: 'Mode sombre',
+    dashboard: 'Tableau de bord',
+    login: 'Connexion',
+    getStarted: 'Commencer',
+    goToDashboard: 'Aller au tableau de bord'
+  },
+  operations: {
+    sourceQuestion: 'Comment nous avez-vous connus ?',
+    optional: 'Facultatif',
+    noSourceSelected: 'Je préfère ne pas répondre',
+    sourceNote: 'Dites-nous où vous avez entendu parler de nous',
+    sourceLabels: {
+      google: 'Recherche Google',
+      bing: 'Recherche Bing',
+      friend: 'Recommandation d’un ami',
+      blog_forum: 'Blog ou forum technique',
+      other: 'Autre',
+      unknown: 'Non renseigné'
+    },
+    notifications: 'Centre de notifications',
+    notificationHistory: 'Toutes les notifications',
+    notificationPreferences: 'Notifications de groupes',
+    notificationPreferencesHint: 'Choisissez les groupes dont vous souhaitez recevoir les annonces de lancement, retrait ou changement tarifaire.',
+    subscribed: 'Abonné',
+    unsubscribed: 'Désabonné',
+    noAvailableGroups: 'Aucun groupe disponible.',
+    subscriptionGroup: 'Groupe d’abonnement',
+    standardBalanceGroup: 'Groupe de solde standard',
+    notificationGroup: 'Groupe',
+    groupPreferencesPartial: 'Certains groupes n’ont pas pu être chargés.',
+    clearGroupFilter: 'Effacer le filtre de groupe',
+    kind: {
+      price_increase: 'Hausse de tarif',
+      price_decrease: 'Baisse de tarif',
+      new_plan: 'Nouveau forfait',
+      plan_unlisted: 'Forfait retiré',
+      new_group: 'Nouveau groupe',
+      group_unlisted: 'Groupe retiré',
+      system: 'Annonce système',
+      activity: 'Événement'
+    },
+    unreadOnly: 'Non lues uniquement',
+    audienceModes: {
+      all: 'Tous les utilisateurs',
+      groups: 'Groupes sélectionnés',
+      users: 'Utilisateurs sélectionnés'
+    },
+    selectGroups: 'Sélectionnez un ou plusieurs groupes',
+    invalidAudience: 'Sélectionnez au moins un groupe ou saisissez des IDs utilisateur valides.',
+    linkedTarget: 'Groupe ou forfait lié',
+    linkedPlan: 'Forfaits d’abonnement',
+    noLinkedTarget: 'Aucun groupe ou forfait lié',
+    selectStandardGroup: 'Sélectionnez un groupe de solde standard',
+    openPlan: 'Voir le forfait',
+    openGroup: 'Voir le groupe',
+    groupUnavailable: 'Ce groupe est actuellement indisponible.',
+    standardRateMultiplier: 'Multiplicateur de tarif de base',
+    noNotifications: 'Aucune notification',
+    planUnavailable: 'Ce forfait d’abonnement est actuellement indisponible.',
+    unreadCount: 'Non lues'
+  },
+  channelStatus: {
+    websiteStatus: 'État du site',
+    uptime: {
+      up: 'Opérationnel',
+      down: 'Erreur',
+      maintenance: 'Maintenance',
+      unknown: 'Inconnu'
+    },
+    opensInNewTab: '(s’ouvre dans un nouvel onglet)'
+  },
+  nav: {
+    dashboard: 'Tableau de bord',
+    apiKeys: 'Clés API',
+    usage: 'Utilisation',
+    profile: 'Profil',
+    modelPlaza: 'Place des modèles',
+    lightMode: 'Mode clair',
+    darkMode: 'Mode sombre',
+    collapse: 'Réduire',
+    expand: 'Développer',
+    logout: 'Déconnexion',
+    docs: 'Docs',
+    channelStatus: 'État des canaux',
+    recharge: 'Recharger',
+    mySubscriptions: 'Mes abonnements',
+    sections: {
+      overview: 'Vue d’ensemble',
+      resources: 'Ressources',
+      operations: 'Opérations',
+      system: 'Système',
+      workspace: 'Espace de travail',
+      services: 'Services',
+      billing: 'Facturation et récompenses',
+      account: 'Compte'
+    }
+  },
+  seo: {
+    home: {
+      title: 'Passerelle API de modèles d’IA',
+      description: 'Accédez aux modèles d’IA via une API unifiée et consultez les tarifs et guides d’intégration.'
+    },
+    market: {
+      title: 'Catalogue des modèles',
+      description: 'Comparez les modèles d’IA et consultez les prix d’entrée, de sortie et de cache par groupe.'
+    },
+    docs: {
+      title: 'Documentation API',
+      description: 'Apprenez à vous connecter à l’API d’IA, configurer vos clients et gérer vos clés API.'
+    }
+  },
+  themeConfig: {
+    title: 'Paramètres du thème',
+    description: 'Personnalisez l’apparence, les couleurs, les bordures, la police et la disposition.',
+    openSettings: 'Paramètres du thème',
+    theme: 'Thème',
+    appearance: 'Apparence',
+    modes: {
+      system: 'Système',
+      light: 'Clair',
+      dark: 'Sombre'
+    },
+    colorPreset: 'Palette de couleurs',
+    presets: {
+      default: 'Par défaut',
+      anthropic: 'Anthropic',
+      roseGarden: 'Jardin de roses',
+      lakeView: 'Vue sur le lac',
+      sunsetGlow: 'Coucher de soleil',
+      forestWhisper: 'Forêt',
+      oceanBreeze: 'Brise océane',
+      lavenderDream: 'Lavande',
+      neutral: 'Neutre'
+    },
+    radius: 'Rayon de bordure',
+    radiusOptions: {
+      none: '0',
+      sm: 'SM',
+      md: 'MD',
+      lg: 'LG'
+    },
+    font: 'Police',
+    fontOptions: {
+      system: 'Système',
+      sans: 'Sans',
+      serif: 'Serif'
+    },
+    sidebarStyle: 'Style de barre latérale',
+    sidebarVariants: {
+      inset: 'Encastré',
+      floating: 'Flottant',
+      sidebar: 'Classique'
+    },
+    reset: 'Réinitialiser'
+  },
+  commandMenu: {
+    title: 'Menu de commandes',
+    placeholder: 'Rechercher une page ou une commande...',
+    empty: 'Aucun résultat trouvé.',
+    groups: {
+      navigation: 'Navigation',
+      theme: 'Thème'
+    },
+    actions: {
+      switchToLight: 'Passer en mode clair',
+      switchToDark: 'Passer en mode sombre',
+      switchToSystem: 'Suivre le thème du système',
+      openThemeSettings: 'Ouvrir les paramètres du thème'
+    },
+    hints: {
+      navigate: 'Naviguer',
+      select: 'Sélectionner',
+      close: 'Fermer'
+    }
+  },
+  publicPortal: {
+    nav: {
+      quickstart: 'Démarrage rapide',
+      serviceStatus: 'État du service',
+      support: 'Support',
+      terms: 'Conditions client'
+    },
+    quickstart: {
+      documentTitle: 'Guide de démarrage rapide',
+      eyebrow: 'Guide d’intégration',
+      title: 'Des tarifs des modèles à votre première requête en streaming',
+      subtitle: 'Suivez ces six étapes pour consulter les modèles et tarifs, créditer votre compte, créer une clé API, envoyer une requête en streaming et vérifier votre consommation avec un Request ID.',
+      primaryCtaAuthenticated: 'Ouvrir la console',
+      primaryCtaRegister: 'Créer un compte',
+      primaryCtaLogin: 'Se connecter',
+      secondaryCtaModels: 'Parcourir les modèles',
+      secondaryCtaDocs: 'Lire la documentation',
+      copyBaseUrl: 'Copier l’URL de base',
+      baseUrlCopied: 'URL de base copiée',
+      firstRequestTitle: 'Première requête en streaming',
+      placeholdersHint: 'Variables : remplacez YOUR_API_KEY par votre clé console et MODEL_ID par un modèle disponible dans le catalogue. Aucun modèle ni tarif fictif n’est affiché.',
+      stepsOutlineTitle: 'Étapes de démarrage',
+      jumpToSnippet: 'Aller à l’exemple de requête',
+      endpointsSummary: 'Points de terminaison compatibles : {openai} · {anthropic}',
+      registrationDisabledBadge: 'Inscription fermée',
+      paymentDisabledBadge: 'Code d’échange uniquement',
+      stepShort: {
+        pricing: 'Modèles et tarifs',
+        account: 'Compte',
+        payment: 'Solde et code',
+        apiKey: 'Clé API',
+        stream: 'Premier flux',
+        usage: 'Usage et Request ID',
+      },
+      stepLabel: 'Étape {step}',
+      steps: {
+        pricing: {
+          title: '1. Consulter les tarifs et le catalogue de modèles',
+          description: 'Vérifiez les groupes disponibles, les modes de facturation (jeton, requête, image ou vidéo) et les prix avant d’envoyer du trafic.',
+          actionModels: 'Ouvrir le catalogue',
+          actionLoginModels: 'Se connecter pour voir les modèles',
+          actionDocs: 'Ouvrir la doc',
+          noteProtected: 'L’accès au catalogue de modèles nécessite une connexion sur cette instance.'
+        },
+        account: {
+          title: '2. Créer un compte ou se connecter',
+          description: 'Créez votre compte ou connectez-vous pour gérer clés, paiements et journaux d’utilisation. Consultez les accords configurés avant de continuer.',
+          actionRegister: 'Créer un compte',
+          actionLogin: 'Se connecter',
+          actionConsole: 'Aller au tableau de bord',
+          actionTerms: 'Conditions client',
+          registrationClosedNote: 'L’inscription libre est actuellement fermée sur cette instance ; connectez-vous avec un compte existant.'
+        },
+        payment: {
+          title: '3. Ajouter du solde ou activer un forfait',
+          description: 'Rechargez votre solde ou souscrivez un forfait via les moyens de paiement configurés sur ce site.',
+          actionPayment: 'Aller au paiement',
+          actionRedeem: 'Utiliser un code',
+          actionOrders: 'Voir mes commandes',
+          noteRedeemOnly: 'Le paiement en ligne n’est pas activé sur cette instance. Utilisez un code ou contactez le support.'
+        },
+        apiKey: {
+          title: '4. Créer une clé API',
+          description: 'Générez une clé API dans votre console et sélectionnez le groupe incluant le modèle souhaité.',
+          actionKeys: 'Créer une clé API',
+          tip: 'Gardez vos clés API secrètes côté serveur ou localement. Créez des clés distinctes par application pour gérer quotas et révocations séparément.'
+        },
+        stream: {
+          title: '5. Envoyer votre première requête en streaming',
+          description: 'Configurez votre client compatible OpenAI ou Anthropic sur l’URL de base de la passerelle avec stream activé. Ajoutez -i à curl pour inspecter l’en-tête X-Client-Request-ID.',
+          baseUrlLabel: 'URL de base de la passerelle',
+          copySnippet: 'Copier l’exemple',
+          copied: 'Copié',
+          openaiTab: 'OpenAI Chat (Streaming)',
+          anthropicTab: 'Anthropic Messages (Streaming)',
+          curlNote: 'Remplacez YOUR_API_KEY par votre clé et MODEL_ID par un modèle disponible dans le catalogue.'
+        },
+        usage: {
+          title: '6. Vérifier l’utilisation et copier votre Request ID',
+          description: 'Ouvrez Utilisation dans la console pour vérifier jetons, latence et coût facturé. Copiez le Request ID enregistré sur n’importe quelle ligne pour le support.',
+          actionUsage: 'Ouvrir les journaux d’utilisation',
+          actionKeyUsage: 'Consultation publique de clé',
+          actionSupport: 'Besoin d’aide ? Contacter le support',
+          requestIdNote: 'Les requêtes HTTP standard renvoient X-Client-Request-ID et l’enregistrent dans Utilisation sous client:<X-Client-Request-ID>. Les sessions WebSocket ou tâches asynchrones peuvent enregistrer un identifiant dédié.'
+        }
+      },
+      resourcesTitle: 'Ressources associées',
+      resourcesSubtitle: 'Vérifiez l’état en direct de la passerelle, consultez les conditions configurées ou contactez le support avec un Request ID.'
+    },
+    status: {
+      documentTitle: 'État du service',
+      eyebrow: 'Sonde de disponibilité en direct',
+      title: 'État du service',
+      subtitle: 'Disponibilité en temps réel via /ingress-ready (HA) ou /api/v1/status (nœud d’entrée). Les éléments non observés figurent ci-dessous.',
+      refresh: 'Vérifier maintenant',
+      checking: 'Vérification...',
+      probeTarget: 'Point de contrôle',
+      httpStatus: 'Statut HTTP',
+      latency: 'Latence de sonde',
+      lastChecked: 'Dernière vérification',
+      notAvailable: 'N/D',
+      scopeBadges: {
+        haIngress: 'Ingress HA',
+        nodeStatus: 'Nœud d’entrée seul'
+      },
+      states: {
+        checking: {
+          badge: 'Vérification',
+          title: 'Vérification de la disponibilité en direct...',
+          description: 'Test prioritaire sur /ingress-ready puis repli sur /api/v1/status.'
+        },
+        ready: {
+          badge: 'Prêt'
+        },
+        readyIngress: {
+          title: 'L’ingress HA est prêt',
+          description: 'La passerelle HA a renvoyé HTTP 200 ("ready") sur /ingress-ready pour Admin, inférence standard et Responses.'
+        },
+        readyNode: {
+          title: 'Le nœud d’entrée est prêt',
+          description: 'Le nœud d’entrée a renvoyé HTTP 200 ("ready") sur /api/v1/status (dépendances locales du nœud uniquement).'
+        },
+        notReady: {
+          badge: 'Indisponible'
+        },
+        notReadyIngress: {
+          title: 'L’ingress HA est indisponible',
+          description: 'La passerelle HA a renvoyé HTTP 503 ("unavailable") sur /ingress-ready.'
+        },
+        notReadyNode: {
+          title: 'Le nœud d’entrée n’est pas prêt',
+          description: 'Le nœud a renvoyé HTTP 503 ("not_ready") sur /api/v1/status (dépendances, maintenance ou drainage).'
+        },
+        unobserved: {
+          badge: 'Non observé',
+          title: 'Signal de disponibilité non observable publiquement',
+          description: 'Ni /ingress-ready ni /api/v1/status n’a renvoyé un statut reconnu (dernier HTTP {status}).'
+        },
+        timeout: {
+          badge: 'Délai dépassé',
+          title: 'La vérification de disponibilité a expiré',
+          description: 'Le navigateur n’a pas reçu de réponse à temps de /ingress-ready ou /api/v1/status. Vérifiez votre réseau ou réessayez.',
+        },
+        unreachable: {
+          badge: 'Injoignable',
+          title: 'Impossible de joindre les points d’état',
+          description: 'La requête navigateur a échoué ou expiré (coupure réseau, blocage proxy ou panne).'
+        }
+      },
+      fallbackTrace: '/ingress-ready vérifié (HTTP {ingressStatus}), bascule sur /api/v1/status',
+      fallbackTraceError: '/ingress-ready inaccessible, bascule sur /api/v1/status',
+      probeBreakdownTitle: 'Détail des sondes en direct',
+      probeRows: {
+        haIngressName: 'Disponibilité de la passerelle HA',
+        nodeStatusName: 'État du nœud d’entrée actuel',
+        notConfiguredFallback: 'Non configuré (HTTP {status}), bascule nœud',
+        skippedCovered: 'Couvert par la passerelle HA',
+        timeout: 'Délai dépassé',
+        failed: 'Échec de connexion',
+        unexpected: 'Réponse inattendue (HTTP {status})',
+      },
+      notObservedTag: 'Non observé',
+      monitorAuthNote: 'Connexion requise pour ouvrir le moniteur de canaux',
+      nextStepsTitle: 'Liens utiles',
+      scopeTitle: 'Périmètre observé et non observé',
+      observedTitle: 'Observé en temps réel',
+      observedItems: {
+        haIngress: 'Ingress HA (/ingress-ready) : contrôle sans cache couvrant Admin, inférence standard et Responses.',
+        nodeStatus: 'État du nœud (/api/v1/status) : contrôle sans cache de la base de données, Redis et état du nœud d’entrée uniquement.'
+      },
+      unobservedTitle: 'Non observé sur cette page',
+      unobservedItems: {
+        history: 'Les taux de disponibilité historiques, SLA et historiques d’incidents ne sont pas enregistrés ni affichés ici.',
+        upstreams: 'La santé individuelle des modèles ou fournisseurs tiers n’est pas mesurée ici.',
+        regions: 'La latence multirégion et les quotas par compte ne sont pas observés ici.'
+      },
+      channelMonitorCta: 'Ouvrir le moniteur de canaux',
+      supportCta: 'Signaler un problème avec un Request ID',
+      quickstartCta: 'Retour au démarrage rapide'
+    },
+    support: {
+      documentTitle: 'Support',
+      eyebrow: 'Support client',
+      title: 'Obtenir de l’aide et partager un Request ID',
+      subtitle: 'Fournissez en priorité le Request ID copié depuis Utilisation ; en cas d’échec avant enregistrement, joignez X-Request-ID et X-Client-Request-ID.',
+      contactTitle: 'Contact de support configuré',
+      contactConfiguredHint: 'Fourni par la configuration de l’opérateur de ce site.',
+      contactEmptyTitle: 'Aucun contact de support public n’est encore configuré',
+      contactEmptyDescription: 'L’administrateur n’a pas encore publié de contact public (contact_info). Consultez les annonces de la console ou votre administrateur.',
+      copyContact: 'Copier le contact',
+      copied: 'Copié',
+      requestIdTitle: 'Comment trouver et copier votre Request ID',
+      requestIdSteps: {
+        fromUsageTitle: 'Option 1 — Copier depuis la page Utilisation (Prioritaire)',
+        fromUsageBody: 'Connectez-vous, ouvrez Utilisation, retrouvez l’appel et copiez le Request ID (généralement client:<X-Client-Request-ID> pour HTTP standard).',
+        fromHeaderTitle: 'Option 2 — En cas d’échec, joindre X-Request-ID et X-Client-Request-ID',
+        fromHeaderBody: 'Si la requête échoue avant d’apparaître dans Utilisation, fournissez les deux en-têtes HTTP X-Request-ID et X-Client-Request-ID.'
+      },
+      openUsageCta: 'Ouvrir Utilisation',
+      openKeyUsageCta: 'Consultation publique de clé',
+      openStatusCta: 'Voir l’état du service',
+      helperTitle: 'Assistant de résumé pour le support',
+      helperDescription: 'Collez un Request ID d’Utilisation (ou X-Request-ID et X-Client-Request-ID en cas d’échec), le modèle et une note pour copier un résumé.',
+      requestIdInputLabel: 'Request ID Utilisation (ou X-Client-Request-ID / X-Request-ID)',
+      requestIdInputPlaceholder: 'ex. client:550e8400-e29b-41d4-a716-446655440000',
+      modelInputLabel: 'Modèle (facultatif)',
+      modelInputPlaceholder: 'ex. gpt-4o / claude-sonnet-4-5',
+      issueInputLabel: 'Que s’est-il passé ? (facultatif)',
+      issueInputPlaceholder: 'Code HTTP, X-Request-ID (si échec), message d’erreur ou coupure',
+      copySummary: 'Copier le résumé',
+      summaryCopied: 'Résumé copié',
+      channelsLabel: 'Canaux de contact disponibles',
+      operatorNoteLabel: 'Note de l’opérateur',
+      openLink: 'Ouvrir le lien',
+      sendEmail: 'Envoyer un e-mail',
+      selfServiceTitle: 'Outils en libre-service',
+      openDocsCta: 'Ouvrir la documentation',
+      openHelpCenterCta: 'Centre d’aide',
+      copyValue: 'Copier',
+      timeInputLabel: 'Heure de l’incident (optionnel)',
+      timeInputPlaceholder: 'ex. 2026-12-01 14:30 UTC',
+      fillCurrentTime: 'Heure actuelle',
+      clearForm: 'Effacer',
+      copyFailed: 'Échec de la copie — sélectionnez et copiez le texte manuellement',
+      copyOnlyNote: 'Cet outil formate uniquement un résumé à copier : il ne crée aucun ticket et n’envoie aucun message automatiquement.',
+      summaryPreviewLabel: 'Aperçu du résumé'
+    },
+    terms: {
+      documentTitle: 'Conditions et accords client',
+      eyebrow: 'Politiques et accords',
+      title: 'Conditions et accords client',
+      subtitle: 'Documents officiels publiés par l’opérateur de ce site via la configuration des accords de connexion.',
+      updatedAt: 'Dernière mise à jour : {date}',
+      openDocument: 'Lire le document',
+      availableDocumentsTitle: 'Documents configurés',
+      pendingReviewTitle: 'Les conditions client sont en attente de publication',
+      pendingReviewDescription: 'Aucun document public d’accord de connexion n’est actuellement configuré. Aucun texte juridique fictif n’est généré ici ; veuillez vérifier ultérieurement ou contacter l’opérateur.',
+      emptyDocumentBadge: 'Contenu en attente',
+      contactNoteTitle: 'Des questions sur les conditions ou la facturation ?',
+      contactNoteEmpty: 'Les coordonnées publiques de l’opérateur ne sont pas encore configurées.',
+      backToQuickstart: 'Guide de démarrage rapide',
+      goToSupport: 'Support',
+      goToLogin: 'Se connecter'
+    }
+  }
+}

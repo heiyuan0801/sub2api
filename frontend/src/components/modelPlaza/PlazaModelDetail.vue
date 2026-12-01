@@ -7,9 +7,9 @@
     @pointerdown="startedOnBackdrop = isBackdrop($event)"
     @click="closeBackdrop"
   >
-    <button type="button" class="model-close" :aria-label="t('publicSite.models.closeDetails')" autofocus @click="emit('close')">
-      <X :size="19" aria-hidden="true" />
-    </button>
+    <AButton type="text" class="model-close" :aria-label="t('publicSite.models.closeDetails')" autofocus @click="emit('close')">
+      <template #icon><X :size="19" aria-hidden="true" /></template>
+    </AButton>
     <Tabs v-model="activeTab" class="model-tabs" activation-mode="manual">
       <div class="model-topbar">
         <header class="model-header">
@@ -19,12 +19,12 @@
           <div class="model-identity">
             <div class="model-heading">
               <h2 id="plaza-model-detail-title">{{ model.name }}</h2>
-              <button type="button" class="model-copy" :class="{ 'is-copied': copiedKey === 'name' }" :aria-label="copiedKey === 'name' ? t('common.copied') : t('publicSite.models.copyName')" @click="copyValue(model.name, 'name')">
-                <Transition name="copy-icon" mode="out-in">
+              <AButton type="text" class="model-copy" :class="{ 'is-copied': copiedKey === 'name' }" :aria-label="copiedKey === 'name' ? t('common.copied') : t('publicSite.models.copyName')" @click="copyValue(model.name, 'name')">
+                <template #icon>
                   <Check v-if="copiedKey === 'name'" :size="17" aria-hidden="true" />
                   <Copy v-else :size="17" aria-hidden="true" />
-                </Transition>
-              </button>
+                </template>
+              </AButton>
             </div>
             <div class="model-meta">
               <span>{{ platformLabel(model.platform) }}</span>
@@ -45,10 +45,10 @@
         </div>
       </div>
       <TabsContent value="overview" class="model-tab-panel">
-        <PlazaModelOverview :model="model" :groups="groups" :initial-group-id="initialGroupId" />
+        <PlazaModelOverview v-model:group-id="pricingGroupId" :model="model" :groups="groups" :popup-container="dialog ?? undefined" />
       </TabsContent>
       <TabsContent value="performance" class="model-tab-panel">
-        <PlazaModelPerformance v-if="activeTab === 'performance'" :model="model.name" :platform="model.platform" />
+        <PlazaModelPerformance :model="model.name" :platform="model.platform" :popup-container="dialog ?? undefined" />
       </TabsContent>
       <TabsContent value="api" class="model-tab-panel">
         <header class="detail-page-heading">
@@ -60,10 +60,12 @@
             <dt>{{ field.label }}</dt>
             <dd>
               <code>{{ field.value }}</code>
-              <button type="button" class="model-copy" :aria-label="t('publicSite.modelDetail.copy', { item: field.label })" @click="copyValue(field.value, field.key)">
-                <Check v-if="copiedKey === field.key" :size="16" aria-hidden="true" />
-                <Copy v-else :size="16" aria-hidden="true" />
-              </button>
+              <AButton type="text" class="model-copy" :class="{ 'is-copied': copiedKey === field.key }" :aria-label="copiedKey === field.key ? t('common.copied') : t('publicSite.modelDetail.copy', { item: field.label })" @click="copyValue(field.value, field.key)">
+                <template #icon>
+                  <Check v-if="copiedKey === field.key" :size="16" aria-hidden="true" />
+                  <Copy v-else :size="16" aria-hidden="true" />
+                </template>
+              </AButton>
             </dd>
           </div>
         </dl>
@@ -74,10 +76,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ArrowUpRight, Check, CodeXml, Copy, HeartPulse, Info, X } from '@lucide/vue'
+import AButton from '@arco-design/web-vue/es/button'
+import '@arco-design/web-vue/es/button/style/css.js'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { buildGatewayUrl } from '@/api/url'
@@ -96,6 +100,10 @@ const apiDocsPath = computed(() => localizedPublicPath('/docs/api', locale.value
 const { copyToClipboard } = useClipboard()
 const dialog = ref<HTMLDialogElement | null>(null)
 const activeTab = ref('overview')
+const pricingGroupId = ref(props.initialGroupId)
+watch([() => props.model.name, () => props.model.platform, () => props.initialGroupId], () => {
+  pricingGroupId.value = props.initialGroupId
+})
 const copiedKey = ref<string | null>(null)
 let copyReset: ReturnType<typeof setTimeout> | undefined
 // Keep in a local ref so the native dialog can prevent page scrolling and restore it on teardown.
@@ -154,14 +162,14 @@ onBeforeUnmount(() => {
 /* Motion references: DesignBookmark Tab pill and Stat card (https://designbookmark.com/motion).
    Independent Vue implementation: a shared sliding capsule, soft surfaces and short spring transitions. */
 .model-detail {
-  --detail-bg: #fff;
-  --detail-card: #fff;
-  --detail-ink: #171717;
-  --detail-muted: #747474;
-  --detail-border: #ececec;
-  --detail-subtle: #f8f8f7;
-  --detail-accent: #171717;
-  --detail-accent-soft: #f3f3f2;
+  --detail-bg: var(--app-surface-card, #fff);
+  --detail-card: var(--app-surface-elevated, #fff);
+  --detail-ink: var(--app-text-primary, #1d2129);
+  --detail-muted: var(--app-text-secondary, #4e5969);
+  --detail-border: var(--app-border-subtle, #e5e8ef);
+  --detail-subtle: var(--app-surface-subtle, #f7f8fa);
+  --detail-accent: var(--console-rail-active-text, #174ccf);
+  --detail-accent-soft: var(--console-rail-active-bg, #e8f3ff);
   --detail-success: #168252;
   --detail-warning: #a46912;
   --detail-warning-soft: #fff5e5;
@@ -184,14 +192,6 @@ onBeforeUnmount(() => {
 }
 .model-detail[open] { display: flex; animation: detail-arrive 360ms cubic-bezier(.22, 1, .36, 1) both; }
 .dark .model-detail {
-  --detail-bg: #171717;
-  --detail-card: #202020;
-  --detail-ink: #f5f5f5;
-  --detail-muted: #aaa;
-  --detail-border: #343434;
-  --detail-subtle: #262626;
-  --detail-accent: #f5f5f5;
-  --detail-accent-soft: #303030;
   --detail-success: #34d17a;
   --detail-warning: #efb869;
   --detail-warning-soft: #352d20;
@@ -212,19 +212,19 @@ onBeforeUnmount(() => {
 .dynamic-price { color: var(--detail-warning); }
 .model-group-count { display: inline-flex; gap: 7px; align-items: center; padding-inline-start: 4px; }
 .model-group-count strong { padding: 2px 7px; color: var(--detail-ink); background: var(--detail-subtle); border-radius: 999px; font-size: .7rem; }
-.model-close, .model-copy { display: grid; flex: none; place-items: center; color: var(--detail-muted); transition: background 180ms, color 180ms, transform 180ms; }
-.model-copy { width: 32px; height: 32px; border-radius: 50%; }
-.model-close { position: absolute; top: 20px; right: 20px; z-index: 2; width: 38px; height: 38px; border-radius: 50%; background: var(--detail-subtle); }
+.model-close, .model-copy { flex: none; padding: 0; color: var(--detail-muted); border-radius: 50%; }
+.model-copy { width: 32px; height: 32px; }
+.model-close { position: absolute; top: 20px; right: 20px; z-index: 2; width: 38px; height: 38px; background: var(--detail-subtle); }
 .model-close:hover, .model-copy:hover { background: var(--detail-accent-soft); color: var(--detail-ink); }
 .model-close:active, .model-copy:active { transform: scale(.92); }
 .model-copy.is-copied { color: var(--detail-success); }
 .model-detail :is(button, a):focus-visible { outline: 2px solid var(--detail-accent); outline-offset: 3px; }
 .model-navigation { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 24px; padding-bottom: 20px; }
 .model-tabs .model-tab-list { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 0 1 390px; width: 390px; height: auto; gap: 0; padding: 5px; border-radius: 999px; background: var(--detail-subtle); }
-.model-tab-pill { position: absolute; z-index: -1; top: 5px; bottom: 5px; left: 5px; width: calc((100% - 10px) / 3); border-radius: 999px; background: var(--detail-ink); transform: translateX(calc(var(--active-tab) * 100%)); transition: transform 480ms cubic-bezier(.34, 1.38, .64, 1); }
+.model-tab-pill { position: absolute; z-index: -1; top: 5px; bottom: 5px; left: 5px; width: calc((100% - 10px) / 3); border-radius: 999px; background: var(--detail-accent-soft); transform: translateX(calc(var(--active-tab) * 100%)); transition: transform 480ms cubic-bezier(.34, 1.38, .64, 1); }
 .model-tab-list :deep(button) { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 0; width: 100%; height: 40px; gap: 8px; border: 0; border-radius: 999px; padding: 0 12px; background: transparent; color: var(--detail-muted); font-size: .84rem; box-shadow: none; transition: color 180ms, transform 180ms; }
 .model-tab-list :deep(button:hover) { color: var(--detail-ink); }
-.model-tab-list :deep(button[data-state='active']) { background: transparent; color: var(--detail-bg); font-weight: 600; }
+.model-tab-list :deep(button[data-state='active']) { background: transparent; color: var(--detail-accent); font-weight: 600; }
 .model-tab-list :deep(button:active) { transform: scale(.96); }
 .model-tab-list :deep(button:focus-visible) { outline: 2px solid var(--detail-accent); outline-offset: 3px; box-shadow: none; }
 .model-docs { display: inline-flex; align-items: center; gap: 7px; padding: 8px 0 8px 12px; color: var(--detail-muted); font-size: .78rem; white-space: nowrap; }
@@ -242,10 +242,7 @@ onBeforeUnmount(() => {
 .api-field dt { color: var(--detail-muted); font-size: .76rem; }
 .api-field dd { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
 .api-field code { overflow-wrap: anywhere; font-size: .92rem; }
-.api-guide { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; padding: 12px 18px; border-radius: 999px; background: var(--detail-ink); color: var(--detail-bg); font-size: .8rem; }
-.copy-icon-enter-active, .copy-icon-leave-active { transition: transform 140ms, opacity 140ms; }
-.copy-icon-enter-from { opacity: 0; transform: scale(.6) rotate(-12deg); }
-.copy-icon-leave-to { opacity: 0; transform: scale(.6) rotate(12deg); }
+.api-guide { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; padding: 12px 18px; border-radius: 999px; background: var(--detail-accent-soft); color: var(--detail-accent); font-size: .8rem; }
 @keyframes detail-arrive { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes content-arrive { from { opacity: .3; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 600px) {
@@ -262,13 +259,14 @@ onBeforeUnmount(() => {
   .model-close { top: 14px; right: 12px; width: 34px; height: 34px; }
   .model-navigation { margin-top: 20px; padding-bottom: 18px; }
   .model-tabs .model-tab-list { flex: 1; width: 100%; }
-  .model-tab-list :deep(button) { height: 42px; font-size: .8rem; }
+  .model-tab-list :deep(button) { height: auto; min-height: 44px; padding: 5px; white-space: normal; line-height: 1.25; }
+  .model-tab-list :deep(button svg) { flex: none; width: 15px; height: 15px; }
   .model-docs { display: none; }
   .model-tab-panel { padding: 2px 18px calc(24px + env(safe-area-inset-bottom)); }
   .api-field { padding: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .model-detail[open], .model-tab-panel[data-state='active'] { animation: none; }
-  .model-tab-pill, .model-tab-list :deep(button), .model-copy, .model-close, .model-docs svg, .copy-icon-enter-active, .copy-icon-leave-active { transition: none; }
+  .model-tab-pill, .model-tab-list :deep(button), .model-copy, .model-close, .model-docs svg { transition: none; }
 }
 </style>

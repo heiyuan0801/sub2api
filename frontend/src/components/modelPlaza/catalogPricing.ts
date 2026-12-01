@@ -1,4 +1,5 @@
 import { BILLING_MODE_IMAGE, BILLING_MODE_TOKEN, BILLING_MODE_VIDEO } from '@/constants/channel'
+import type { UserPricingInterval } from '@/api/channels'
 import type { ModelPlazaGroup, PlazaModel } from '@/api/modelPlaza'
 import { formatScaled, resolveIntervalPrices } from '@/utils/pricing'
 
@@ -34,13 +35,31 @@ export function catalogPrices(model: PlazaModel, group: ModelPlazaGroup) {
   const price = (value?: number | null) => value == null ? null : value * rate
   const firstTier = [...(pricing?.intervals ?? [])].sort((a, b) => a.min_tokens - b.min_tokens)[0]
   const token = firstTier && pricing ? resolveIntervalPrices(firstTier, pricing) : pricing
+  const requestTier = pricing?.intervals?.find(tier => tier.per_request_price != null)
   return {
     mode,
     input: price(token?.input_price),
     output: price(token?.output_price),
     cache: price(token?.cache_read_price),
-    request: price(pricing?.intervals?.find(tier => tier.per_request_price != null)?.per_request_price ?? pricing?.per_request_price),
+    request: price(requestTier?.per_request_price ?? pricing?.per_request_price),
+    requestTierLabel: requestTier ? pricingTierLabel(requestTier) : null,
   }
+}
+
+export function unitPriceSuffixKey(mode: string) {
+  if (mode === BILLING_MODE_VIDEO) return 'availableChannels.pricing.unitPerSecond'
+  return mode === BILLING_MODE_IMAGE ? 'modelPlaza.table.perUnitImage' : 'modelPlaza.table.perUnitRequest'
+}
+
+export function pricingTierLabel(tier: UserPricingInterval) {
+  if (tier.tier_label) return tier.tier_label
+  return tier.max_tokens == null ? `>${formatTokenCount(tier.min_tokens)}` : `≤${formatTokenCount(tier.max_tokens)}`
+}
+
+function formatTokenCount(tokens: number) {
+  if (tokens >= 1_000_000) return `${Math.round(tokens / 10_000) / 100}M`
+  if (tokens >= 1_000) return `${Math.round(tokens / 10) / 100}K`
+  return String(tokens)
 }
 
 export function formatCatalogPrice(value: number | null, scale = 1) {

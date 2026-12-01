@@ -159,7 +159,7 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
+import { Tabs as TabsRoot, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { ModelPlazaGroup } from '@/api/modelPlaza'
 import Icon from '@/components/icons/Icon.vue'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'

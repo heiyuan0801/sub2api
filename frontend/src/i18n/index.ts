@@ -11,7 +11,11 @@ const localeLoaders: Record<LocaleCode, () => Promise<{ default: LocaleMessages 
   zh: () => import('./locales/zh'),
   'zh-TW': () => import('./locales/zh-TW'),
   ja: () => import('./locales/ja'),
-  ko: () => import('./locales/ko')
+  ko: () => import('./locales/ko'),
+  es: () => import('./locales/es'),
+  fr: () => import('./locales/fr'),
+  de: () => import('./locales/de'),
+  'pt-BR': () => import('./locales/pt-BR')
 }
 
 function getDefaultLocale(): LocaleCode {
@@ -31,7 +35,11 @@ function getDefaultLocale(): LocaleCode {
 export const i18n = createI18n({
   legacy: false,
   locale: getDefaultLocale(),
-  fallbackLocale: { 'zh-TW': [DEFAULT_LOCALE], default: [DEFAULT_LOCALE] },
+  fallbackLocale: {
+    'zh-TW': [DEFAULT_LOCALE],
+    'pt-BR': [DEFAULT_LOCALE],
+    default: [DEFAULT_LOCALE]
+  },
   messages: {},
   // Additional languages cover the public site. Untranslated console strings fall back to English.
   missingWarn: false,

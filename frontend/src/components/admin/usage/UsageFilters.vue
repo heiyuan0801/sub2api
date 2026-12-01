@@ -1,11 +1,10 @@
 <template>
   <div :class="flat ? 'p-4 sm:p-6' : 'card p-6'">
-    <!-- Toolbar: left filters (multi-line) + right actions -->
+    <!-- Filters flow with the available workspace width. -->
     <div class="flex flex-col gap-4">
-      <!-- Left: filters (allowed to wrap to multiple rows) -->
-      <div class="usage-filter-fields grid grid-cols-1 items-end gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="usage-filter-fields grid items-end gap-4" data-testid="admin-usage-filter-fields">
         <!-- User Search -->
-        <div ref="userSearchRef" class="usage-filter-dropdown relative w-full sm:w-auto sm:min-w-[240px]">
+        <div ref="userSearchRef" class="usage-filter-dropdown relative min-w-0">
           <label class="input-label">{{ t('admin.usage.userFilter') }}</label>
           <input
             v-model="userKeyword"
@@ -42,7 +41,7 @@
         </div>
 
         <!-- API Key Search -->
-        <div ref="apiKeySearchRef" class="usage-filter-dropdown relative w-full sm:w-auto sm:min-w-[240px]">
+        <div ref="apiKeySearchRef" class="usage-filter-dropdown relative min-w-0">
           <label class="input-label">{{ t('usage.apiKeyFilter') }}</label>
           <input
             v-model="apiKeyKeyword"
@@ -79,13 +78,13 @@
         </div>
 
         <!-- Model Filter -->
-        <div class="w-full sm:w-auto sm:min-w-[220px]">
+        <div class="min-w-0">
           <label class="input-label">{{ t('usage.model') }}</label>
           <Select v-model="filters.model" :options="modelOptions" searchable @change="emitChange" />
         </div>
 
         <!-- Account Filter -->
-        <div ref="accountSearchRef" class="usage-filter-dropdown relative w-full sm:w-auto sm:min-w-[220px]">
+        <div ref="accountSearchRef" class="usage-filter-dropdown relative min-w-0">
           <label class="input-label">{{ t('admin.usage.account') }}</label>
           <input
             v-model="accountKeyword"
@@ -122,54 +121,77 @@
         </div>
 
         <!-- Request Type Filter (usage only) -->
-        <div v-if="mode !== 'errors'" class="w-full sm:w-auto sm:min-w-[180px]">
+        <div v-if="mode !== 'errors'" class="min-w-0">
           <label class="input-label">{{ t('usage.type') }}</label>
           <Select v-model="filters.request_type" :options="requestTypeOptions" @change="emitChange" />
         </div>
 
         <!-- Native compaction is independent of the transport request type. -->
-        <div v-if="mode !== 'errors'" class="w-full sm:w-auto sm:min-w-[180px]">
+        <div v-if="mode !== 'errors'" class="min-w-0">
           <label class="input-label">{{ t('usage.compactionFilter') }}</label>
           <Select v-model="filters.native_compaction_v2" :options="compactionOptions" @change="emitChange" />
         </div>
 
         <!-- Billing Type Filter (usage only) -->
-        <div v-if="mode !== 'errors'" class="w-full sm:w-auto sm:min-w-[200px]">
+        <div v-if="mode !== 'errors'" class="min-w-0">
           <label class="input-label">{{ t('admin.usage.billingType') }}</label>
           <Select v-model="filters.billing_type" :options="billingTypeOptions" @change="emitChange" />
         </div>
 
         <!-- Billing Mode Filter (usage only；用户排行的 user-breakdown 接口不支持该维度) -->
-        <div v-if="mode === 'usage'" class="w-full sm:w-auto sm:min-w-[200px]">
+        <div v-if="mode === 'usage'" class="min-w-0">
           <label class="input-label">{{ t('admin.usage.billingMode') }}</label>
           <Select v-model="filters.billing_mode" :options="billingModeOptions" @change="emitChange" />
         </div>
 
-        <div v-if="mode === 'usage'" class="w-full sm:w-auto sm:min-w-[220px]">
+        <div v-if="mode === 'usage'" class="min-w-0">
           <label class="input-label">{{ t('admin.usage.upstreamModelAudit') }}</label>
           <Select v-model="filters.upstream_model_mismatch" :options="upstreamModelMismatchOptions" @change="emitChange" />
         </div>
 
+        <!-- Request ID exact lookup (usage details only) -->
+        <div v-if="mode === 'usage'" class="relative min-w-0">
+          <label class="input-label">{{ t('admin.usage.requestId') }}</label>
+          <input
+            v-model="requestIdInput"
+            type="text"
+            data-testid="admin-usage-request-id-filter"
+            class="input pr-8 font-mono text-xs"
+            :placeholder="t('admin.usage.requestIdPlaceholder')"
+            @input="debounceRequestIdSearch"
+            @keyup.enter="applyRequestIdFilterNow"
+          />
+          <button
+            v-if="requestIdInput"
+            type="button"
+            @click="clearRequestId"
+            class="absolute right-2 top-9 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+            aria-label="Clear request ID filter"
+          >
+            ✕
+          </button>
+        </div>
+
         <!-- Error Phase Filter (errors only) -->
-        <div v-if="mode === 'errors'" class="w-full sm:w-auto sm:min-w-[180px]">
+        <div v-if="mode === 'errors'" class="min-w-0">
           <label class="input-label">{{ t('admin.ops.errorLog.type') }}</label>
           <Select v-model="filters.error_phase" :options="errorPhaseOptions" @change="emitChange" />
         </div>
 
         <!-- Error Category Filter (errors only) -->
-        <div v-if="mode === 'errors'" class="w-full sm:w-auto sm:min-w-[180px]">
+        <div v-if="mode === 'errors'" class="min-w-0">
           <label class="input-label">{{ t('usage.errors.category') }}</label>
           <Select v-model="filters.error_category" :options="errorCategoryOptions" @change="emitChange" />
         </div>
 
         <!-- Status Code Filter (errors only) -->
-        <div v-if="mode === 'errors'" class="w-full sm:w-auto sm:min-w-[180px]">
+        <div v-if="mode === 'errors'" class="min-w-0">
           <label class="input-label">{{ t('admin.ops.errorLog.status') }}</label>
           <Select v-model="filters.status_code" :options="statusCodeOptions" @change="emitChange" />
         </div>
 
         <!-- Group Filter -->
-        <div class="w-full sm:w-auto sm:min-w-[200px]">
+        <div class="min-w-0">
           <label class="input-label">{{ t('admin.usage.group') }}</label>
           <Select v-model="filters.group_id" :options="groupOptions" searchable @change="emitChange" />
         </div>
@@ -455,6 +477,47 @@ const clearAccount = () => {
   emitChange()
 }
 
+const requestIdInput = ref<string>(typeof filters.value.request_id === 'string' ? filters.value.request_id : '')
+let requestIdDebounceTimer: ReturnType<typeof setTimeout> | null = null
+
+const clearPendingRequestIdSearch = () => {
+  if (requestIdDebounceTimer !== null) {
+    clearTimeout(requestIdDebounceTimer)
+    requestIdDebounceTimer = null
+  }
+}
+
+const syncRequestIdToFilter = () => {
+  const trimmed = requestIdInput.value.trim()
+  const nextValue = trimmed || undefined
+  if (filters.value.request_id !== nextValue) {
+    filters.value.request_id = nextValue
+    emitChange()
+  }
+}
+
+const debounceRequestIdSearch = () => {
+  clearPendingRequestIdSearch()
+  requestIdDebounceTimer = setTimeout(() => {
+    requestIdDebounceTimer = null
+    syncRequestIdToFilter()
+  }, 350)
+}
+
+const applyRequestIdFilterNow = () => {
+  clearPendingRequestIdSearch()
+  syncRequestIdToFilter()
+}
+
+const clearRequestId = () => {
+  clearPendingRequestIdSearch()
+  requestIdInput.value = ''
+  if (filters.value.request_id !== undefined) {
+    filters.value.request_id = undefined
+    emitChange()
+  }
+}
+
 const onApiKeyFocus = () => {
   showApiKeyDropdown.value = true
   // Trigger search if no results yet
@@ -523,6 +586,17 @@ watch(
   }
 )
 
+watch(
+  () => filters.value.request_id,
+  (requestId) => {
+    const normalized = typeof requestId === 'string' ? requestId : ''
+    if (requestIdInput.value.trim() !== normalized) {
+      clearPendingRequestIdSearch()
+      requestIdInput.value = normalized
+    }
+  }
+)
+
 onMounted(async () => {
   document.addEventListener('click', onDocumentClick)
   try {
@@ -535,6 +609,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   clearPendingUserSearch()
+  clearPendingRequestIdSearch()
   document.removeEventListener('click', onDocumentClick)
 })
 
@@ -552,5 +627,7 @@ defineExpose({ getUserSearchRevision, setUserKeyword })
 </script>
 
 <style scoped>
-.usage-filter-fields > div { width: 100%; min-width: 0; }
+.usage-filter-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
 </style>

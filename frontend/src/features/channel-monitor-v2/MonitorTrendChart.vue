@@ -1,43 +1,38 @@
 <template>
   <section
-    class="card flex min-h-[360px] flex-col overflow-hidden !rounded-3xl !border-0 !p-6 shadow-sm ring-1 ring-gray-900/5 dark:!bg-dark-800 dark:ring-dark-700"
+    class="card flex min-h-[360px] flex-col overflow-hidden !rounded-3xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] !p-5 shadow-sm ring-1 ring-gray-900/5 dark:ring-white/5 sm:!p-6"
   >
     <div class="card-header mb-4 flex shrink-0 flex-wrap items-start justify-between gap-3 !border-0 !p-0">
       <div class="min-w-0">
-        <h2 class="flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-white">
-          <span class="inline-flex h-4 w-4 text-sky-500" aria-hidden="true">
+        <h2 class="flex items-center gap-2 text-sm font-semibold text-[var(--app-text-primary)]">
+          <span class="inline-flex h-4 w-4 text-[rgb(var(--primary-6))]" aria-hidden="true">
             <Icon name="chart" size="sm" />
           </span>
           {{ t('channelMonitorV2.chart.title') }}
         </h2>
-        <p class="mt-0.5 text-xs text-gray-500 dark:text-dark-400">
+        <p class="mt-0.5 text-xs text-[var(--app-text-muted)]">
           {{ t('channelMonitorV2.chart.description') }}
         </p>
       </div>
-      <div class="flex w-full min-w-0 flex-wrap items-center justify-end gap-2 text-xs text-gray-500 dark:text-gray-400 sm:w-auto">
-        <span class="flex shrink-0 items-center gap-1">
+      <div class="flex w-full min-w-0 flex-wrap items-center justify-end gap-2.5 text-xs text-[var(--app-text-secondary)] sm:w-auto">
+        <span class="flex shrink-0 items-center gap-1.5">
           <span class="h-2 w-2 rounded-full bg-red-500"></span>{{ t('channelMonitorV2.chart.errorLegend') }}
         </span>
-        <span class="flex shrink-0 items-center gap-1">
+        <span class="flex shrink-0 items-center gap-1.5">
           <span class="h-2 w-2 rounded-full bg-emerald-500"></span>{{ t('channelMonitorV2.chart.cacheLegend') }}
         </span>
-        <span class="flex shrink-0 items-center gap-1">
-          <span class="h-2 w-2 rounded-full bg-sky-500"></span>{{ t('channelMonitorV2.chart.ttftLegend') }}
+        <span class="flex shrink-0 items-center gap-1.5">
+          <span class="h-2 w-2 rounded-full bg-blue-500"></span>{{ t('channelMonitorV2.chart.ttftLegend') }}
         </span>
-        <span class="badge badge-gray shrink-0">{{ bucketLabel }}</span>
-        <button
-          type="button"
-          class="inline-flex shrink-0 items-center rounded-lg border border-gray-200 bg-white px-2 py-1 text-[11px] font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50 dark:border-dark-700 dark:bg-dark-900 dark:text-gray-300 dark:hover:bg-dark-800"
-          :disabled="!zoomed"
-          @click="resetChartZoom"
-        >
+        <ATag size="small" class="shrink-0">{{ bucketLabel }}</ATag>
+        <AButton size="mini" type="outline" :disabled="!zoomed" @click="resetChartZoom">
           {{ t('channelMonitorV2.chart.resetZoom') }}
-        </button>
+        </AButton>
       </div>
     </div>
     <div class="card-body min-h-0 flex-1 !p-0">
       <div v-if="loading" class="flex h-[280px] items-center justify-center sm:h-[300px]">
-        <div class="animate-pulse text-sm text-gray-400">{{ t('common.loading') }}</div>
+        <div class="animate-pulse text-sm text-[var(--app-text-muted)]">{{ t('common.loading') }}</div>
       </div>
       <div
         v-else-if="chartData"
@@ -60,6 +55,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
+import AButton from '@arco-design/web-vue/es/button'
+import ATag from '@arco-design/web-vue/es/tag'
+import '@arco-design/web-vue/es/tag/style/css.js'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -131,8 +129,8 @@ const chartData = computed(() => {
       {
         label: t('channelMonitorV2.chart.errorDataset'),
         data: errorRates,
-        borderColor: '#ef4444',
-        backgroundColor: 'rgba(239, 67, 67, 0.10)',
+        borderColor: '#f53f3f',
+        backgroundColor: 'rgba(245, 63, 63, 0.10)',
         yAxisID: 'yPct',
         tension: 0.4,
         cubicInterpolationMode: 'monotone' as const,
@@ -145,8 +143,8 @@ const chartData = computed(() => {
       {
         label: t('channelMonitorV2.chart.cacheDataset'),
         data: cacheRates,
-        borderColor: '#10b981',
-        backgroundColor: 'rgba(16, 185, 129, 0.08)',
+        borderColor: '#00b42a',
+        backgroundColor: 'rgba(0, 180, 42, 0.08)',
         yAxisID: 'yPct',
         tension: 0.4,
         cubicInterpolationMode: 'monotone' as const,
@@ -159,8 +157,8 @@ const chartData = computed(() => {
       {
         label: t('channelMonitorV2.chart.ttftDataset'),
         data: ttftP50,
-        borderColor: '#0ea5e9',
-        backgroundColor: 'rgba(14, 165, 233, 0.08)',
+        borderColor: '#165dff',
+        backgroundColor: 'rgba(22, 93, 255, 0.08)',
         yAxisID: 'yTtft',
         tension: 0.4,
         cubicInterpolationMode: 'monotone' as const,
@@ -179,7 +177,6 @@ const chartData = computed(() => {
 const visibleTrend = computed(() => sliceByZoom(props.trend || [], zoom.value))
 
 function onChartWheel(event: WheelEvent) {
-  // Plain vertical wheel zooms X (narrower time range); shift/horizontal pans.
   event.preventDefault()
   const ratio = clientXRatio(event.clientX, chartRef.value)
   zoom.value = applyWheelZoom(zoom.value, event, ratio)
@@ -205,11 +202,11 @@ function smoothTrend(values: Array<number | null>): Array<number | null> {
 }
 
 const chartOptions = computed(() => {
-  const text = isDark.value ? '#9ca3af' : '#6b7280'
-  const grid = isDark.value ? '#374151' : '#f3f4f6'
-  const tooltipBg = isDark.value ? '#1f2937' : '#ffffff'
-  const tooltipTitle = isDark.value ? '#f3f4f6' : '#111827'
-  const tooltipBody = isDark.value ? '#d1d5db' : '#4b5563'
+  const text = isDark.value ? '#9aa7bd' : '#64748b'
+  const grid = isDark.value ? '#253147' : '#edf0f5'
+  const tooltipBg = isDark.value ? '#1c2638' : '#ffffff'
+  const tooltipTitle = isDark.value ? '#edf2fa' : '#1d2129'
+  const tooltipBody = isDark.value ? '#b6c2d4' : '#4e5969'
   return {
     responsive: true,
     maintainAspectRatio: false,
@@ -260,12 +257,12 @@ const chartOptions = computed(() => {
         position: 'right' as const,
         min: 0,
         ticks: {
-          color: '#0ea5e9',
+          color: '#165dff',
           font: { size: 10 },
           callback: (v: string | number) => formatMonitorMs(Number(v)),
         },
         grid: { display: false },
-        title: { display: true, text: t('channelMonitorV2.metrics.ttftP50'), color: '#0ea5e9', font: { size: 11 } },
+        title: { display: true, text: t('channelMonitorV2.metrics.ttftP50'), color: '#165dff', font: { size: 11 } },
       },
     },
   }

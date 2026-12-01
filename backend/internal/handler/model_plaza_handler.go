@@ -162,6 +162,8 @@ func (h *ModelPlazaHandler) visibleGroups(c *gin.Context, subject middleware.Aut
 // Get 返回模型广场数据。
 // GET /api/v1/model-plaza
 func (h *ModelPlazaHandler) Get(c *gin.Context) {
+	// Quotes can include a user's rate and must reflect saved price changes on refresh.
+	c.Header("Cache-Control", "private, no-store")
 	rt, subject, authed, ok := h.requireAccess(c)
 	if !ok {
 		return

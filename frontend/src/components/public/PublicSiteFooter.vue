@@ -10,10 +10,12 @@
       </div>
       <div class="public-footer-column">
         <h2>{{ isLanding ? copy.resources : t('publicSite.footer.help') }}</h2>
+        <RouterLink :to="localizedPublicPath('/quickstart', locale)">{{ t('publicPortal.nav.quickstart') }}</RouterLink>
+        <RouterLink :to="localizedPublicPath('/status', locale)">{{ t('publicPortal.nav.serviceStatus') }}</RouterLink>
+        <RouterLink :to="localizedPublicPath('/support', locale)">{{ t('publicPortal.nav.support') }}</RouterLink>
         <a v-if="docUrl" :href="docUrl" target="_blank" rel="noopener noreferrer">{{ t('publicSite.nav.helpCenter') }}</a>
         <RouterLink v-if="isLanding" :to="localizedPublicPath('/docs', locale)">{{ t('docs.title') }}</RouterLink>
         <RouterLink :to="localizedPublicPath('/docs/api', locale)">{{ t('publicSite.nav.apiDocs') }}</RouterLink>
-        <RouterLink :to="localizedPublicPath('/home#quick-start', locale)">{{ t('publicSite.nav.quickStart') }}</RouterLink>
         <a v-if="isLanding" href="#faq">{{ copy.faq }}</a>
       </div>
       <div class="public-footer-column">
@@ -25,8 +27,9 @@
         <RouterLink :to="dashboardTarget">{{ t('publicSite.nav.console') }}</RouterLink>
         <RouterLink to="/key-usage">{{ t('publicSite.footer.usage') }}</RouterLink>
       </div>
-      <div v-if="documents.length" class="public-footer-column">
+      <div class="public-footer-column">
         <h2>{{ t('publicSite.footer.agreements') }}</h2>
+        <RouterLink :to="localizedPublicPath('/terms', locale)">{{ t('publicPortal.nav.terms') }}</RouterLink>
         <RouterLink v-for="document in documents" :key="document.id" :to="`/legal/${encodeURIComponent(document.id)}`">{{ document.title }}</RouterLink>
       </div>
       <div v-if="isLanding && showModels" class="public-footer-column">
@@ -80,7 +83,7 @@ const copy = computed(() => landingCopy(locale.value))
 const showModels = computed(() => isFeatureFlagEnabled(FeatureFlags.modelPlaza) && (authStore.isAuthenticated || settings.value?.model_plaza_require_auth !== true))
 const showMonitor = computed(() => isFeatureFlagEnabled(FeatureFlags.channelMonitor))
 const footerColumns = computed(() =>
-  2 + Number(documents.value.length > 0) + Number(Boolean(contactInfo.value)) +
+  3 + Number(Boolean(contactInfo.value)) +
   Number(isLanding.value && showModels.value) +
   Number(isLanding.value && showModels.value && Boolean(props.providers?.length)),
 )
@@ -91,22 +94,22 @@ const providerLink = (name: string) => localizedPublicPath(`/model-plaza?${new U
 
 <style scoped>
 .public-footer {
-  --footer-background: #f5f5f7;
-  --footer-line: #d9d9de;
-  --footer-heading: #1d1d1f;
-  --footer-text: #56565b;
-  --footer-accent: #0066cc;
+  --footer-background: #f2f5fa;
+  --footer-line: #e5e8ef;
+  --footer-heading: #1d2129;
+  --footer-text: #4e5969;
+  --footer-accent: #165dff;
   --footer-gutter: clamp(16px, 3vw, 36px);
   border-top: 1px solid var(--footer-line);
   background: var(--footer-background);
   color: var(--footer-text);
 }
 .dark .public-footer {
-  --footer-background: #161617;
-  --footer-line: #36363b;
-  --footer-heading: #f5f5f7;
-  --footer-text: #b5b5bd;
-  --footer-accent: #2997ff;
+  --footer-background: #141b29;
+  --footer-line: #253147;
+  --footer-heading: #edf2fa;
+  --footer-text: #9aa7bd;
+  --footer-accent: #4080ff;
 }
 .public-footer-main,
 .public-footer-bottom {

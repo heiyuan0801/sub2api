@@ -1,23 +1,31 @@
 <template>
   <div
-    class="stat-card !min-h-[6.5rem] !rounded-3xl !border-0 !p-4 shadow-sm ring-1 ring-gray-900/5 dark:!bg-dark-800 dark:ring-dark-700"
+    class="stat-card monitor-kpi-card min-w-0 !min-h-0 !rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] !p-3 shadow-sm ring-1 ring-gray-900/5 transition-colors hover:border-[var(--app-border-strong)] dark:ring-white/5 sm:!min-h-[5.75rem] sm:!rounded-3xl sm:!p-4"
     :title="title || undefined"
   >
-    <div
-      v-if="resolvedState"
-      class="mt-1 h-2 w-2 shrink-0 rounded-full"
-      :class="dotClass"
-      aria-hidden="true"
-    ></div>
-    <div class="min-w-0 flex-1">
-      <span class="stat-label text-[10px] font-bold uppercase tracking-wider text-gray-400">{{ label }}</span>
+    <div class="flex min-w-0 flex-1 flex-col justify-between gap-1 sm:gap-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="stat-label truncate text-[11px] font-semibold tracking-wide text-[var(--app-text-muted)]">
+          {{ label }}
+        </span>
+        <span
+          v-if="resolvedState"
+          class="inline-flex size-2 shrink-0 rounded-full"
+          :class="dotClass"
+          aria-hidden="true"
+        />
+      </div>
+
       <strong
-        class="stat-value mt-1 block overflow-visible text-xl tabular-nums leading-tight !text-clip !whitespace-normal"
+        class="stat-value block overflow-visible text-lg font-semibold tabular-nums leading-tight tracking-tight !text-clip !whitespace-normal sm:text-2xl"
         :class="stateClass"
-      >{{ value }}</strong>
+      >
+        {{ value }}
+      </strong>
+
       <div
         v-if="detailParts.length > 1"
-        class="mt-1.5 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] leading-snug text-gray-400 dark:text-dark-400"
+        class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-snug text-[var(--app-text-muted)]"
       >
         <span
           v-for="(part, index) in detailParts"
@@ -27,7 +35,7 @@
       </div>
       <small
         v-else-if="detail"
-        class="mt-1.5 block text-[11px] leading-snug text-gray-400 dark:text-dark-400"
+        class="block text-[11px] leading-snug text-[var(--app-text-muted)]"
       >{{ detail }}</small>
     </div>
   </div>
@@ -64,17 +72,19 @@ const missingValue = computed(() => {
 const resolvedState = computed(() => (missingValue.value ? undefined : props.state))
 
 const stateClass = computed(() => {
-  if (!resolvedState.value) return missingValue.value ? 'text-gray-500 dark:text-dark-400' : 'text-gray-900 dark:text-white'
+  if (!resolvedState.value) {
+    return missingValue.value ? 'text-gray-500 dark:text-slate-400' : 'text-[var(--app-text-primary)]'
+  }
   if (resolvedState.value === 'healthy') return 'text-emerald-600 dark:text-emerald-400'
   if (resolvedState.value === 'warning') return 'text-amber-600 dark:text-amber-400'
   if (resolvedState.value === 'critical') return 'text-red-600 dark:text-red-400'
-  return 'text-gray-500 dark:text-dark-400'
+  return 'text-gray-500 dark:text-slate-400'
 })
 
 const dotClass = computed(() => {
   if (resolvedState.value === 'healthy') return 'bg-emerald-500'
   if (resolvedState.value === 'warning') return 'bg-amber-500'
   if (resolvedState.value === 'critical') return 'bg-red-500'
-  return 'bg-gray-300 dark:bg-dark-600'
+  return 'bg-slate-400 dark:bg-slate-500'
 })
 </script>

@@ -1,22 +1,21 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from "vue"
-import { cn } from "@/lib/utils"
+import type { HTMLAttributes } from 'vue'
+import ACard from '@arco-design/web-vue/es/card'
+import '@arco-design/web-vue/es/card/style/css.js'
+import { cn } from '@/lib/utils'
 
 const props = defineProps<{
-  class?: HTMLAttributes["class"]
+  class?: HTMLAttributes['class']
 }>()
 </script>
 
 <template>
-  <div
+  <ACard
     data-slot="card"
-    :class="
-      cn(
-        'bg-card text-card-foreground rounded-xl border shadow-sm',
-        props.class,
-      )
-    "
+    :bordered="true"
+    :body-style="{ padding: '0' }"
+    :class="cn('arco-ui-card bg-card text-card-foreground rounded-xl border border-border shadow-card', props.class)"
   >
     <slot />
-  </div>
+  </ACard>
 </template>

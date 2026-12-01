@@ -1,24 +1,53 @@
+<script lang="ts">
+let tabsIdCounter = 0
+</script>
+
 <script setup lang="ts">
-import type { TabsRootEmits, TabsRootProps } from "reka-ui"
-import type { HTMLAttributes } from "vue"
-import { reactiveOmit } from "@vueuse/core"
-import { cn } from "@/lib/utils"
-import { TabsRoot, useForwardPropsEmits } from "reka-ui"
+import { computed, provide, ref, type HTMLAttributes } from 'vue'
+import { cn } from '@/lib/utils'
+import { TABS_CONTEXT_KEY } from '.'
 
-const props = defineProps<TabsRootProps & { class?: HTMLAttributes["class"] }>()
-const emits = defineEmits<TabsRootEmits>()
+const props = withDefaults(
+  defineProps<{
+    modelValue?: string | number
+    defaultValue?: string | number
+    activationMode?: 'automatic' | 'manual'
+    class?: HTMLAttributes['class']
+  }>(),
+  {
+    activationMode: 'automatic',
+  },
+)
 
-const delegatedProps = reactiveOmit(props, "class")
-const forwarded = useForwardPropsEmits(delegatedProps, emits)
+const emits = defineEmits<{
+  (e: 'update:modelValue', value: string | number): void
+}>()
+
+const internalValue = ref<string | number | undefined>(props.defaultValue)
+const activeValue = computed(() =>
+  props.modelValue !== undefined ? props.modelValue : internalValue.value,
+)
+const activationMode = computed(() => props.activationMode)
+const baseId = `arco-tabs-${++tabsIdCounter}`
+
+function selectTab(value: string | number) {
+  internalValue.value = value
+  emits('update:modelValue', value)
+}
+
+provide(TABS_CONTEXT_KEY, {
+  activeValue,
+  activationMode,
+  selectTab,
+  baseId,
+})
 </script>
 
 <template>
-  <TabsRoot
-    v-slot="slotProps"
+  <div
     data-slot="tabs"
-    v-bind="forwarded"
     :class="cn('flex flex-col gap-2', props.class)"
   >
-    <slot v-bind="slotProps" />
-  </TabsRoot>
+    <slot :model-value="activeValue" />
+  </div>
 </template>

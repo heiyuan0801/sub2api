@@ -4,6 +4,10 @@ export const availableLocales = [
   { code: 'zh-TW', tag: 'zh-Hant', name: '繁體中文', flag: '🇨🇳', socialTag: 'zh_TW' },
   { code: 'ja', tag: 'ja', name: '日本語', flag: '🇯🇵', socialTag: 'ja_JP' },
   { code: 'ko', tag: 'ko', name: '한국어', flag: '🇰🇷', socialTag: 'ko_KR' },
+  { code: 'es', tag: 'es', name: 'Español', flag: '🇪🇸', socialTag: 'es_ES' },
+  { code: 'fr', tag: 'fr', name: 'Français', flag: '🇫🇷', socialTag: 'fr_FR' },
+  { code: 'de', tag: 'de', name: 'Deutsch', flag: '🇩🇪', socialTag: 'de_DE' },
+  { code: 'pt-BR', tag: 'pt-BR', name: 'Português (BR)', flag: '🇧🇷', socialTag: 'pt_BR' },
 ] as const
 
 export type LocaleCode = typeof availableLocales[number]['code']
@@ -14,14 +18,16 @@ export function isLocaleCode(value: unknown): value is LocaleCode {
 }
 
 export function matchBrowserLocale(language: string): LocaleCode | undefined {
-  const tag = language.toLowerCase()
+  const tag = language.trim().replace(/_/g, '-').toLowerCase()
+  if (!tag) return undefined
   if (/^zh-(?:hant|tw|hk|mo)(?:-|$)/.test(tag)) return 'zh-TW'
+  if (/^pt(?:-|$)/.test(tag)) return 'pt-BR'
   const primary = tag.split('-')[0]
   return isLocaleCode(primary) ? primary : undefined
 }
 
 export function localeHasPublicUrl(path: string): boolean {
-  return /^\/(?:home|model-plaza|model-market|models|docs(?:\/[a-z0-9-]+)?)\/?$/.test(path)
+  return /^\/(?:home|model-plaza|model-market|models|quickstart|status|support|terms|docs(?:\/[a-z0-9-]+)?)\/?$/.test(path)
 }
 
 /** Keeps existing query arguments and anchors when linking to a localized public page. */

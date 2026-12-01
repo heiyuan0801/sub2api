@@ -219,8 +219,22 @@ When adding a provider, the system auto-generates callback URLs from your site d
 1. Log in to [Stripe Dashboard](https://dashboard.stripe.com/)
 2. Go to **Developers → Webhooks**
 3. Add an endpoint with the callback URL
-4. Subscribe to events: `payment_intent.succeeded`, `payment_intent.payment_failed`
+4. Subscribe to `payment_intent.succeeded`, `payment_intent.payment_failed`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`, `charge.dispute.funds_withdrawn`, and `charge.dispute.funds_reinstated`.
 5. Copy the generated Webhook Secret (`whsec_...`) to your provider configuration
+
+### Stripe disputes
+
+Review the Stripe dispute and its response deadline in the Stripe Dashboard. In Sub2API, open the payment disputes view to inspect the linked order, event history, consumption restriction, and alert delivery. An unmatched dispute remains visible for investigation. Keep evidence submission and acceptance in the Stripe Dashboard during the trial. [Stripe dispute documentation](https://docs.stripe.com/disputes)
+
+Matched disputes in `needs_response`, `under_review`, or `lost` restrict new API consumption. A `won` result automatically clears that dispute's restriction unless an administrator has applied a manual restriction. An administrator can record a reason and release an individual restriction after reviewing the case.
+
+Set `PAYMENT_DISPUTE_ALERT_EMAIL` to a comma-separated list of recipients on nodes that run payment reconciliation, and configure SMTP in the administration panel. By default, the alert uses the configured Ops alert recipients or the first administrator's email. Failed alerts retry automatically and can also be retried from the dispute details.
+
+Check the payment exceptions view when a verified Stripe payment conflicts with local checkout records. Investigate the provider instance, PaymentIntent, currency, amount, and order reference before reconciling the payment.
+
+For a customer-requested Stripe top-up refund, the refundable credits are limited to the lower of the current available account balance and the credits from the order. The refund to the original payment method is proportional to the amount paid. Approval rechecks and reserves the approved credits before sending the refund.
+
+When an administrator enables entitlement deduction on a Stripe refund, Sub2API reserves the balance or subscription days before calling Stripe. The reservation stays in place while the refund is pending and is restored if Stripe confirms failure. Partial subscription refunds round the proportional deduction up to a whole day. For an older pending Stripe refund with a missing local refund identifier, look up the matching `re_…` ID in the Stripe Dashboard and supply it when querying that order's refund.
 
 ### Important Notes
 

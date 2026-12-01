@@ -1,16 +1,18 @@
 <template>
   <header
-    class="sticky top-0 z-30 h-12 w-full shrink-0 bg-background/90 backdrop-blur-md"
+    class="console-header sticky top-0 z-30 h-12 w-full shrink-0"
     :class="themeStore.sidebarVariant === 'inset' ? 'lg:rounded-t-xl' : ''"
   >
-    <div class="flex h-full items-center justify-between gap-2 px-3 sm:px-5 md:px-6">
-      <!-- Left: Sidebar Trigger + Divider + Page Title -->
+    <div class="flex h-12 items-center justify-between gap-2 px-3 sm:px-5 md:px-6">
       <div class="flex min-w-0 items-center gap-2">
         <button
+          id="console-mobile-navigation-trigger"
           type="button"
           @click="toggleMobileSidebar"
           class="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground lg:hidden"
           :aria-label="t('common.toggleMenu')"
+          :aria-expanded="appStore.mobileOpen"
+          aria-controls="console-navigation"
         >
           <Icon name="menu" size="sm" />
         </button>
@@ -22,21 +24,28 @@
           class="hidden size-8 shrink-0 text-muted-foreground hover:text-foreground lg:inline-flex"
           :aria-label="t('common.toggleMenu')"
           :title="sidebarShortcutTitle"
+          :aria-expanded="!appStore.sidebarCollapsed"
+          aria-controls="console-navigation"
           @click="appStore.toggleSidebar()"
         >
           <PanelLeft :size="16" :stroke-width="1.75" />
         </Button>
 
-        <span class="h-3.5 w-px shrink-0 bg-border" aria-hidden="true"></span>
+        <span class="hidden h-3.5 w-px shrink-0 bg-border sm:block" aria-hidden="true"></span>
 
-        <div class="min-w-0 pl-1">
-          <h1 class="truncate text-sm font-medium text-foreground">
-            {{ pageTitle }}
-          </h1>
-          <p v-if="pageDescription" class="sr-only">
-            {{ pageDescription }}
-          </p>
-        </div>
+        <ABreadcrumb class="console-breadcrumb min-w-0">
+          <ABreadcrumbItem v-if="route.path !== dashboardPath" class="console-home-crumb">
+            <RouterLink :to="dashboardPath" class="console-breadcrumb-link">
+              {{ t('nav.dashboard') }}
+            </RouterLink>
+          </ABreadcrumbItem>
+          <ABreadcrumbItem class="min-w-0">
+            <h1 class="truncate text-sm font-semibold text-[var(--app-text-primary)]" aria-current="page">
+              {{ pageTitle }}
+            </h1>
+            <p v-if="pageDescription" class="sr-only">{{ pageDescription }}</p>
+          </ABreadcrumbItem>
+        </ABreadcrumb>
       </div>
 
       <div class="flex shrink-0 items-center gap-1 sm:gap-1.5">
@@ -306,6 +315,8 @@
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
 import { PanelLeft, Search } from '@lucide/vue'
+import ABreadcrumb, { BreadcrumbItem as ABreadcrumbItem } from '@arco-design/web-vue/es/breadcrumb'
+import '@arco-design/web-vue/es/breadcrumb/style/css.js'
 
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
@@ -339,6 +350,7 @@ const sidebarShortcut = isMac ? '⌘B' : 'Ctrl+B'
 const sidebarShortcutTitle = computed(() => `${t('common.toggleMenu')} (${sidebarShortcut})`)
 
 const user = computed(() => authStore.user)
+const dashboardPath = computed(() => authStore.isAdmin ? '/admin/dashboard' : '/dashboard')
 const dropdownOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
 const contactInfo = computed(() => appStore.contactInfo)
@@ -458,6 +470,32 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.console-breadcrumb-link {
+  color: var(--app-text-muted);
+  white-space: nowrap;
+}
+
+.console-breadcrumb-link:hover {
+  color: var(--console-rail-active-text);
+}
+
+@media (max-width: 767px) {
+  .console-breadcrumb :deep(.console-home-crumb),
+  .console-breadcrumb :deep(.console-home-crumb + .arco-breadcrumb-item-separator) {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .console-breadcrumb {
+    position: absolute;
+    inset: 47px 0 0;
+    padding-inline: 1rem;
+    border-top: 1px solid var(--app-border-subtle);
+    align-items: center;
+  }
+}
+
 .dropdown-enter-active,
 .dropdown-leave-active {
   transition: all 0.2s ease;

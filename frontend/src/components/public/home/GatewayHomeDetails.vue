@@ -209,7 +209,7 @@
         <RouterLink :to="startPath" class="detail-button detail-button-primary">
           {{ t(isAuthenticated ? 'publicHome.actions.dashboard' : 'publicHome.actions.getStarted') }} <ArrowRight :size="16" aria-hidden="true" />
         </RouterLink>
-        <RouterLink :to="localizedPublicPath('/docs/quickstart', locale)" class="detail-button">
+        <RouterLink :to="localizedPublicPath('/quickstart', locale)" class="detail-button">
           {{ t('publicSite.nav.quickStart') }}
         </RouterLink>
       </div>

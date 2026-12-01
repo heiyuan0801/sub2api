@@ -3,9 +3,11 @@ package provider
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/payment"
 	stripe "github.com/stripe/stripe-go/v85"
@@ -59,8 +61,9 @@ func (s *Stripe) GetPublishableKey() string {
 	return s.config["publishableKey"]
 }
 
-func (s *Stripe) Name() string        { return "Stripe" }
-func (s *Stripe) ProviderKey() string { return payment.TypeStripe }
+func (s *Stripe) Name() string             { return "Stripe" }
+func (s *Stripe) ProviderKey() string      { return payment.TypeStripe }
+func (s *Stripe) StripeInstanceID() string { return s.instanceID }
 func (s *Stripe) SupportedTypes() []payment.PaymentType {
 	return []payment.PaymentType{payment.TypeStripe}
 }
@@ -171,8 +174,6 @@ func (s *Stripe) QueryOrder(ctx context.Context, tradeNo string) (*payment.Query
 
 // VerifyNotification verifies a Stripe webhook event.
 func (s *Stripe) VerifyNotification(_ context.Context, rawBody string, headers map[string]string) (*payment.PaymentNotification, error) {
-	s.ensureInit()
-
 	webhookSecret := s.config["webhookSecret"]
 	if webhookSecret == "" {
 		return nil, fmt.Errorf("stripe webhookSecret not configured")
@@ -183,37 +184,91 @@ func (s *Stripe) VerifyNotification(_ context.Context, rawBody string, headers m
 		return nil, fmt.Errorf("stripe notification missing stripe-signature header")
 	}
 
-	event, err := webhook.ConstructEvent([]byte(rawBody), sig, webhookSecret)
+	// We decode only stable snapshot fields and accept historical Event API versions.
+	event, err := webhook.ConstructEventWithOptions([]byte(rawBody), sig, webhookSecret, webhook.ConstructEventOptions{IgnoreAPIVersionMismatch: true})
 	if err != nil {
 		return nil, fmt.Errorf("stripe verify notification: %w", err)
 	}
+	if event.Data == nil {
+		return nil, fmt.Errorf("stripe event is missing its snapshot")
+	}
 
+	if (strings.HasPrefix(s.config["secretKey"], "sk_live_") || strings.HasPrefix(s.config["secretKey"], "rk_live_")) && !event.Livemode ||
+		(strings.HasPrefix(s.config["secretKey"], "sk_test_") || strings.HasPrefix(s.config["secretKey"], "rk_test_")) && event.Livemode {
+		return nil, fmt.Errorf("stripe event mode does not match provider credentials")
+	}
+	snapshot := &payment.StripeNotification{ProviderInstanceID: s.instanceID, EventID: event.ID, EventType: string(event.Type), Created: event.Created, Account: event.Account, Livemode: event.Livemode}
 	switch event.Type {
 	case stripeEventPaymentSuccess:
-		return parseStripePaymentIntent(&event, payment.ProviderStatusSuccess, rawBody)
+		return parseStripePaymentIntent(&event, payment.ProviderStatusSuccess, rawBody, snapshot)
 	case stripeEventPaymentFailed:
-		return parseStripePaymentIntent(&event, payment.ProviderStatusFailed, rawBody)
+		return parseStripePaymentIntent(&event, payment.ProviderStatusFailed, rawBody, snapshot)
+	case "charge.dispute.created", "charge.dispute.updated", "charge.dispute.closed", "charge.dispute.funds_withdrawn", "charge.dispute.funds_reinstated":
+		return parseStripeDispute(&event, snapshot)
 	}
 
 	return nil, nil
 }
 
-func parseStripePaymentIntent(event *stripe.Event, status string, rawBody string) (*payment.PaymentNotification, error) {
+func parseStripePaymentIntent(event *stripe.Event, status string, rawBody string, snapshot *payment.StripeNotification) (*payment.PaymentNotification, error) {
 	var pi stripe.PaymentIntent
 	if err := json.Unmarshal(event.Data.Raw, &pi); err != nil {
 		return nil, fmt.Errorf("stripe parse payment_intent: %w", err)
 	}
+	if pi.ID == "" || event.ID == "" || event.Created <= 0 {
+		return nil, fmt.Errorf("stripe payment snapshot is missing required fields")
+	}
 	currency := stripeIntentCurrency(pi.Currency, payment.DefaultPaymentCurrency)
+	amount := pi.Amount
+	if status == payment.ProviderStatusSuccess {
+		amount = pi.AmountReceived
+	}
+	snapshot.PaymentIntentID = pi.ID
+	if pi.LatestCharge != nil {
+		snapshot.ChargeID = pi.LatestCharge.ID
+	}
 	return &payment.PaymentNotification{
 		TradeNo: pi.ID,
 		OrderID: pi.Metadata["orderId"],
-		Amount:  payment.MinorUnitToAmount(pi.Amount, currency),
+		Amount:  payment.MinorUnitToAmount(amount, currency),
 		Status:  status,
 		RawData: rawBody,
+		Stripe:  snapshot,
 		Metadata: map[string]string{
 			"currency": currency,
 		},
 	}, nil
+}
+
+func parseStripeDispute(event *stripe.Event, snapshot *payment.StripeNotification) (*payment.PaymentNotification, error) {
+	var dispute stripe.Dispute
+	if err := json.Unmarshal(event.Data.Raw, &dispute); err != nil {
+		return nil, fmt.Errorf("stripe parse dispute: %w", err)
+	}
+	if dispute.ID == "" || dispute.Status == "" || dispute.Charge == nil || dispute.Charge.ID == "" || event.ID == "" || event.Created <= 0 {
+		return nil, fmt.Errorf("stripe dispute snapshot is missing required fields")
+	}
+	snapshot.ChargeID = dispute.Charge.ID
+	if dispute.PaymentIntent != nil {
+		snapshot.PaymentIntentID = dispute.PaymentIntent.ID
+	}
+	if snapshot.PaymentIntentID == "" && dispute.Charge.PaymentIntent != nil {
+		snapshot.PaymentIntentID = dispute.Charge.PaymentIntent.ID
+	}
+	snapshot.Dispute = &payment.StripeDispute{ID: dispute.ID, Status: string(dispute.Status), Reason: string(dispute.Reason), Amount: dispute.Amount, Currency: string(dispute.Currency)}
+	return &payment.PaymentNotification{Stripe: snapshot}, nil
+}
+
+func (s *Stripe) StripeChargePaymentIntent(ctx context.Context, chargeID string) (string, error) {
+	s.ensureInit()
+	charge, err := s.sc.V1Charges.Retrieve(ctx, chargeID, nil)
+	if err != nil {
+		return "", err
+	}
+	if charge.PaymentIntent == nil {
+		return "", nil
+	}
+	return charge.PaymentIntent.ID, nil
 }
 
 // Refund creates a Stripe refund.
@@ -230,22 +285,34 @@ func (s *Stripe) Refund(ctx context.Context, req payment.RefundRequest) (*paymen
 		Amount:        stripe.Int64(amountInMinorUnit),
 		Reason:        stripe.String(string(stripe.RefundReasonRequestedByCustomer)),
 	}
-	params.SetIdempotencyKey(fmt.Sprintf("re-%s-%d", req.OrderID, amountInMinorUnit))
+	key := fmt.Sprintf("re-%s-%d", req.OrderID, amountInMinorUnit)
+	if req.AttemptID != "" {
+		key = "sub2api-refund-" + req.AttemptID
+		params.Metadata = map[string]string{"sub2api_refund_attempt": req.AttemptID}
+	}
+	params.SetIdempotencyKey(key)
 	params.Context = ctx
 
 	r, err := s.sc.V1Refunds.Create(ctx, params)
 	if err != nil {
+		var stripeErr *stripe.Error
+		// A timeout, connection failure, or in-flight idempotency conflict does
+		// not establish whether Stripe accepted the refund.
+		if req.AttemptID != "" && (!errors.As(err, &stripeErr) ||
+			stripeErr.HTTPStatusCode < 400 || stripeErr.HTTPStatusCode >= 500 ||
+			stripeErr.HTTPStatusCode == 408 || stripeErr.HTTPStatusCode == 409 || stripeErr.HTTPStatusCode == 429 ||
+			stripeErr.Type == stripe.ErrorTypeIdempotency) {
+			return &payment.RefundResponse{Status: payment.ProviderStatusPending}, nil
+		}
+		if req.AttemptID != "" {
+			return &payment.RefundResponse{Status: payment.ProviderStatusFailed}, nil
+		}
 		return nil, fmt.Errorf("stripe refund: %w", err)
-	}
-
-	refundStatus := payment.ProviderStatusPending
-	if r.Status == stripe.RefundStatusSucceeded {
-		refundStatus = payment.ProviderStatusSuccess
 	}
 
 	return &payment.RefundResponse{
 		RefundID: r.ID,
-		Status:   refundStatus,
+		Status:   stripeRefundProviderStatus(r.Status),
 	}, nil
 }
 
@@ -266,19 +333,49 @@ func (s *Stripe) QueryRefund(ctx context.Context, req payment.RefundQueryRequest
 		if tradeNo == "" {
 			return nil, fmt.Errorf("stripe query refund: missing payment intent id")
 		}
+		if req.AttemptID == "" {
+			return nil, fmt.Errorf("Stripe refund ID is required to identify a historical refund")
+		}
 		params := &stripe.RefundListParams{PaymentIntent: stripe.String(tradeNo)}
-		params.Limit = stripe.Int64(1)
 		list := s.sc.V1Refunds.List(ctx, params)
 		if list.Err() != nil {
 			return nil, fmt.Errorf("stripe query refund: %w", list.Err())
 		}
-		refunds := list.Data()
-		if len(refunds) == 0 {
-			return nil, fmt.Errorf("stripe query refund: no refund found")
+		for refund, err := range list.All(ctx) {
+			if err != nil {
+				return nil, fmt.Errorf("stripe query refund: %w", err)
+			}
+			if refund.Metadata["sub2api_refund_attempt"] == req.AttemptID {
+				r = refund
+				break
+			}
 		}
-		r = refunds[0]
+		if r == nil {
+			// Stripe can discard idempotency keys after 24 hours. A late lookup
+			// remains read-only to avoid sending a second refund.
+			age := time.Since(req.RequestedAt)
+			if req.RequestedAt.IsZero() || age < 2*time.Minute || age >= 23*time.Hour {
+				return &payment.RefundResponse{Status: payment.ProviderStatusPending}, nil
+			}
+			return s.Refund(ctx, payment.RefundRequest{TradeNo: req.TradeNo, OrderID: req.OrderID, Amount: req.Amount, AttemptID: req.AttemptID})
+		}
 	}
 
+	if r.PaymentIntent == nil || r.PaymentIntent.ID != req.TradeNo {
+		return nil, fmt.Errorf("Stripe refund belongs to another PaymentIntent")
+	}
+	if req.Amount != "" {
+		expected, err := payment.AmountToMinorUnit(req.Amount, s.currency())
+		if err != nil {
+			return nil, err
+		}
+		if r.Amount != expected || stripeIntentCurrency(r.Currency, s.currency()) != s.currency() {
+			return nil, fmt.Errorf("Stripe refund amount or currency does not match the order")
+		}
+	}
+	if req.AttemptID != "" && r.Metadata["sub2api_refund_attempt"] != req.AttemptID {
+		return nil, fmt.Errorf("Stripe refund belongs to a different refund attempt")
+	}
 	return &payment.RefundResponse{RefundID: r.ID, Status: stripeRefundProviderStatus(r.Status)}, nil
 }
 

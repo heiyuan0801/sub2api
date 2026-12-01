@@ -1,9 +1,14 @@
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, reactive } from 'vue'
 
 import GroupI18nField from '../GroupI18nField.vue'
+import { availableLocales } from '@/i18n/localeConfig'
 import type { GroupI18n } from '@/types'
+
+const { translateGroupI18n } = vi.hoisted(() => ({ translateGroupI18n: vi.fn() }))
+
+vi.mock('@/api/admin/groups', () => ({ groupsAPI: { translateGroupI18n } }))
 
 vi.mock('vue-i18n', async () => {
   const actual = await vi.importActual<typeof import('vue-i18n')>('vue-i18n')
@@ -56,6 +61,44 @@ const choose = async (wrapper: Wrapper, locale: string) => {
 }
 
 describe('GroupI18nField', () => {
+  it('fills missing fields in every enabled language and keeps existing translations', async () => {
+    const locales = availableLocales.map(({ code }) => code)
+    translateGroupI18n.mockReset().mockResolvedValue({
+      i18n: Object.fromEntries(locales.map(code => [code, { name: `Name ${code}`, description: `Description ${code}` }])),
+    })
+    const { wrapper, state } = mountField(
+      { text: '标准', i18n: { en: { name: 'Manual name' } } },
+      { sourceDescription: '适用于日常请求' },
+    )
+
+    await wrapper.get('[data-testid="group-i18n-auto-translate-trigger"]').trigger('click')
+    await wrapper.get('[data-testid="auto-translate-submit"]').trigger('click')
+    await flushPromises()
+
+    expect(translateGroupI18n).toHaveBeenCalledWith(
+      { name: '标准', description: '适用于日常请求', locales },
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    )
+    expect(Object.keys(state.i18n).sort()).toEqual([...locales].sort())
+    expect(state.i18n.en).toEqual({ name: 'Manual name', description: 'Description en' })
+    expect(state.i18n['pt-BR']).toEqual({ name: 'Name pt-BR', description: 'Description pt-BR' })
+  })
+
+  it('preserves an edit made while translation is pending', async () => {
+    let resolveTranslation!: (value: { i18n: GroupI18n }) => void
+    translateGroupI18n.mockReset().mockReturnValue(new Promise(resolve => { resolveTranslation = resolve }))
+    const { wrapper, state } = mountField({ text: '标准', i18n: {} })
+
+    await wrapper.get('[data-testid="group-i18n-auto-translate-trigger"]').trigger('click')
+    await wrapper.get('[data-testid="auto-translate-submit"]').trigger('click')
+    state.i18n = { en: { name: 'Edited while waiting' } }
+    await wrapper.vm.$nextTick()
+    resolveTranslation({ i18n: { en: { name: 'Automated name' }, ja: { name: '標準' } } })
+    await flushPromises()
+
+    expect(state.i18n).toEqual({ en: { name: 'Edited while waiting' }, ja: { name: '標準' } })
+  })
+
   it('renders the label and the switcher on one row above a single input', () => {
     const { wrapper } = mountField({ text: '标准', i18n: { en: { name: 'Standard' } } })
 
@@ -89,8 +132,10 @@ describe('GroupI18nField', () => {
 
     expect(menuItems(wrapper).map((item) => [item.attributes('data-locale'), item.text()])).toEqual([
       ['default', 'admin.groups.i18nField.default'],
-      ['en', 'admin.groups.i18nField.edit:English'],
-      ['zh', 'admin.groups.i18nField.add:中文']
+      ...availableLocales.map(({ code, name }) => [
+        code,
+        `admin.groups.i18nField.${code === 'en' ? 'edit' : 'add'}:${name}`,
+      ]),
     ])
   })
 
@@ -187,7 +232,7 @@ describe('GroupI18nField', () => {
   it('closes the menu when clicking elsewhere', async () => {
     const { wrapper } = mountField({ text: '标准', i18n: {} })
     await trigger(wrapper).trigger('click')
-    expect(menuItems(wrapper)).toHaveLength(3)
+    expect(menuItems(wrapper)).toHaveLength(availableLocales.length + 1)
 
     document.body.click()
     await wrapper.vm.$nextTick()

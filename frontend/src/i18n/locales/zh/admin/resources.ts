@@ -522,6 +522,7 @@ export default {
       account: '账户',
       group: '分组',
       requestId: '请求ID',
+      requestIdPlaceholder: '精确请求 ID 或 UUID...',
       upstreamRequestId: '上游ID',
       requestIdCopied: '请求ID已复制',
       upstreamRequestIdCopied: '上游ID已复制',

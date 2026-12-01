@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { RouterView, useRouter, useRoute } from 'vue-router'
-import { computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import AConfigProvider from '@arco-design/web-vue/es/config-provider'
+import type { ArcoLang } from '@arco-design/web-vue/es/locale/interface'
+import { defaultArcoLocale, loadArcoLocale } from '@/plugins/arco'
 import Toast from '@/components/common/Toast.vue'
 import NavigationProgress from '@/components/common/NavigationProgress.vue'
 import AdminComplianceDialog from '@/components/admin/AdminComplianceDialog.vue'
@@ -18,6 +22,20 @@ import { indexablePublicQuery, localizedSeoCopy, publicRouteSeo, writePageHead }
 
 const router = useRouter()
 const route = useRoute()
+const { locale } = useI18n()
+const arcoLocale = ref<ArcoLang>(defaultArcoLocale)
+
+watch(
+  locale,
+  async (nextLocale) => {
+    const resolved = await loadArcoLocale(nextLocale)
+    if (locale.value === nextLocale) {
+      arcoLocale.value = resolved
+    }
+  },
+  { immediate: true }
+)
+
 const appStore = useAppStore()
 const authStore = useAuthStore()
 const subscriptionStore = useSubscriptionStore()
@@ -203,9 +221,11 @@ onMounted(async () => {
 </script>
 
 <template>
-  <NavigationProgress />
-  <RouterView />
-  <Toast />
-  <AnnouncementPopup />
-  <AdminComplianceDialog />
+  <AConfigProvider :locale="arcoLocale">
+    <NavigationProgress />
+    <RouterView />
+    <Toast />
+    <AnnouncementPopup />
+    <AdminComplianceDialog />
+  </AConfigProvider>
 </template>

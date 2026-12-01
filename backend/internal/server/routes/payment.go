@@ -55,6 +55,7 @@ func RegisterPaymentRoutes(
 			orders.GET("/my", paymentHandler.GetMyOrders)
 			orders.GET("/:id", paymentHandler.GetOrder)
 			orders.POST("/:id/cancel", paymentHandler.CancelOrder)
+			orders.GET("/:id/refund-quote", paymentHandler.GetRefundQuote)
 			orders.POST("/:id/refund-request", paymentHandler.RequestRefund)
 			orders.GET("/refund-eligible-providers", paymentHandler.GetRefundEligibleProviders)
 		}
@@ -104,6 +105,10 @@ func RegisterPaymentRoutes(
 		adminGroup.PUT("/config", adminPaymentHandler.UpdateConfig)
 
 		// Orders
+		adminGroup.GET("/exceptions", adminPaymentHandler.ListStripePaymentExceptions)
+		adminGroup.GET("/disputes", adminPaymentHandler.ListStripeDisputes)
+		adminGroup.GET("/disputes/:id", adminPaymentHandler.GetStripeDispute)
+		adminGroup.POST("/disputes/:id/resolve", adminPaymentHandler.ResolveStripeDispute)
 		adminOrders := adminGroup.Group("/orders")
 		{
 			adminOrders.GET("", adminPaymentHandler.ListOrders)

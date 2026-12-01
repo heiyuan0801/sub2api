@@ -151,13 +151,13 @@
       <section ref="usersSection" class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-sm font-semibold tracking-tight text-foreground">{{ t('operations.usersInRange') }}</h2>
-          <label class="min-w-48">
-            <span class="sr-only">{{ t('operations.allSources') }}</span>
-            <select v-model="source" class="input" @change="setPage(1)">
-              <option value="">{{ t('operations.allSources') }}</option>
-              <option v-for="item in rankings" :key="item.source" :value="item.source">{{ sourceLabel(item.source) }}</option>
-            </select>
-          </label>
+          <Select
+            v-model="source"
+            :aria-label="t('operations.allSources')"
+            :options="[{ value: '', label: t('operations.allSources') }, ...rankings.map(item => ({ value: item.source, label: sourceLabel(item.source) }))]"
+            class="w-48 max-w-full"
+            @change="setPage(1)"
+          />
         </div>
         <div class="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm">
           <DataTable :columns="userColumns" :data="userRows" :loading="usersLoading">
@@ -212,6 +212,7 @@ import RegistrationCampaignLinkDialog from '@/components/admin/registration/Regi
 import Icon from '@/components/icons/Icon.vue'
 import { Skeleton } from '@/components/ui/skeleton'
 import DateRangePicker from '@/components/common/DateRangePicker.vue'
+import Select from '@/components/common/Select.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import { useAppStore } from '@/stores/app'

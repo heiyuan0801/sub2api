@@ -1,53 +1,66 @@
 <template>
-  <a
+  <router-link
     v-if="live"
-    :href="statusPageURL"
-    target="_blank"
-    rel="noopener noreferrer"
+    :to="statusRoute"
     :aria-label="accessibleLabel"
     :title="accessibleLabel"
-    class="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border px-1.5 text-xs font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:gap-1.5 sm:px-2.5"
+    class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
     :class="tone"
   >
-    <span class="size-2 shrink-0 rounded-full bg-current" aria-hidden="true" />
+    <span class="size-2 shrink-0 rounded-full bg-current" :class="{ 'animate-pulse': state === 'checking' }" aria-hidden="true" />
     <span class="whitespace-nowrap" aria-live="polite">{{ label }}</span>
-  </a>
-  <a
+  </router-link>
+  <router-link
     v-else
-    :href="statusPageURL"
-    target="_blank"
-    rel="noopener noreferrer"
-    class="btn btn-secondary btn-sm shrink-0 gap-1.5"
+    :to="statusRoute"
+    class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-2.5 text-xs font-medium text-[var(--app-text-secondary)] transition-colors hover:border-[var(--app-border-strong)] hover:text-[var(--app-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
   >
     <Icon name="globe" size="sm" aria-hidden="true" />
-    {{ t('channelStatus.websiteStatus') }}
-    <Icon name="externalLink" size="xs" aria-hidden="true" />
-    <span class="sr-only">{{ t('channelStatus.opensInNewTab') }}</span>
-  </a>
+    <span>{{ t('publicPortal.nav.serviceStatus') }}</span>
+  </router-link>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'
-import { buildApiUrl } from '@/api/url'
+import { localizedPublicPath } from '@/i18n/localeConfig'
+import { runReadinessProbe, type ReadinessProbeState } from '@/utils/readinessProbe'
 
 const props = defineProps<{ live?: boolean }>()
-const { t } = useI18n()
-const statusPageURL = 'https://status.weilai.chat/status/weilai'
+const { t, locale } = useI18n()
 
-const statusStyles = {
-  up: 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-700/60 dark:bg-emerald-950 dark:text-emerald-300',
-  down: 'border-red-200 bg-red-50 text-red-800 hover:bg-red-100 dark:border-red-700/60 dark:bg-red-950 dark:text-red-300',
-  maintenance: 'border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 dark:border-blue-700/60 dark:bg-blue-950 dark:text-blue-300',
-  unknown: 'border-border bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+const statusRoute = computed(() => localizedPublicPath('/status', locale.value))
+
+const statusStyles: Record<ReadinessProbeState, string> = {
+  ready: 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-700/60 dark:bg-emerald-950/70 dark:text-emerald-300',
+  notReady: 'border-red-200 bg-red-50 text-red-800 hover:bg-red-100 dark:border-red-700/60 dark:bg-red-950/70 dark:text-red-300',
+  timeout: 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950/70 dark:text-amber-300',
+  unreachable: 'border-red-200 bg-red-50 text-red-800 hover:bg-red-100 dark:border-red-700/60 dark:bg-red-950/70 dark:text-red-300',
+  unobserved: 'border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-card)]',
+  checking: 'border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] text-[var(--app-text-secondary)]',
 }
-type WebsiteStatus = keyof typeof statusStyles
 
-const status = ref<WebsiteStatus>('unknown')
-const tone = computed(() => statusStyles[status.value])
-const label = computed(() => t(`channelStatus.uptime.${status.value}`))
-const accessibleLabel = computed(() => `${t('channelStatus.websiteStatus')} · ${label.value} ${t('channelStatus.opensInNewTab')}`)
+const state = ref<ReadinessProbeState>('checking')
+const tone = computed(() => statusStyles[state.value])
+const label = computed(() => {
+  switch (state.value) {
+    case 'ready':
+      return t('publicPortal.status.states.ready.badge')
+    case 'notReady':
+      return t('publicPortal.status.states.notReady.badge')
+    case 'timeout':
+      return t('publicPortal.status.states.timeout.badge')
+    case 'unreachable':
+      return t('publicPortal.status.states.unreachable.badge')
+    case 'unobserved':
+      return t('publicPortal.status.states.unobserved.badge')
+    default:
+      return t('publicPortal.status.states.checking.badge')
+  }
+})
+const accessibleLabel = computed(() => `${t('publicPortal.nav.serviceStatus')} · ${label.value}`)
+
 let poll: number | undefined
 let request: AbortController | undefined
 
@@ -55,24 +68,14 @@ async function refresh() {
   if (request || document.visibilityState === 'hidden') return
   const controller = new AbortController()
   request = controller
-  const timeout = window.setTimeout(() => controller.abort(), 6000)
   try {
-    const response = await fetch(buildApiUrl('/settings/website-status'), {
-      credentials: 'omit',
-      signal: controller.signal,
-    })
-    if (!response.ok) throw new Error('Could not load website status')
-    const payload = await response.json()
-    const value = payload?.data?.status
-    if (request === controller) {
-      status.value = payload?.code === 0 && typeof value === 'string' && Object.prototype.hasOwnProperty.call(statusStyles, value)
-        ? value as WebsiteStatus
-        : 'unknown'
+    const result = await runReadinessProbe(controller.signal)
+    if (request === controller && result) {
+      state.value = result.state
     }
   } catch {
-    if (request === controller) status.value = 'unknown'
+    if (request === controller) state.value = 'unreachable'
   } finally {
-    window.clearTimeout(timeout)
     if (request === controller) request = undefined
   }
 }

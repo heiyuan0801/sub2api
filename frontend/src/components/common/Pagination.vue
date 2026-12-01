@@ -1,118 +1,86 @@
 <template>
-  <div
-    class="flex items-center justify-between border-t border-border bg-card/50 px-4 py-2.5 sm:px-5"
-  >
-    <div class="flex flex-1 items-center justify-between sm:hidden">
-      <!-- Mobile pagination -->
-      <button
-        @click="goToPage(page - 1)"
-        :disabled="page === 1"
-        class="inline-flex h-8 items-center rounded-md border border-input bg-background px-3 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-50"
-      >
+  <div class="arco-pagination-bar flex items-center justify-between bg-[var(--app-surface-card)] px-4 py-2.5 sm:px-5">
+    <nav class="flex flex-1 items-center justify-between gap-2 sm:hidden">
+      <AButton size="small" type="outline" :disabled="page <= 1" @click="goToPage(page - 1)">
         {{ t('pagination.previous') }}
-      </button>
-      <span class="text-xs text-muted-foreground tabular-nums">
+      </AButton>
+      <span class="text-xs tabular-nums text-[var(--app-text-secondary)]">
         {{ t('pagination.pageOf', { page, total: totalPages }) }}
       </span>
-      <button
-        @click="goToPage(page + 1)"
-        :disabled="page === totalPages"
-        class="ml-3 inline-flex h-8 items-center rounded-md border border-input bg-background px-3 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-50"
-      >
+      <AButton size="small" type="outline" :disabled="page >= totalPages" @click="goToPage(page + 1)">
         {{ t('pagination.next') }}
-      </button>
-    </div>
+      </AButton>
+    </nav>
 
-    <div class="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
-      <!-- Desktop pagination info -->
-      <div class="flex items-center gap-4">
-        <p class="text-xs text-muted-foreground tabular-nums">
+    <div class="hidden sm:flex sm:flex-1 sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+      <div class="flex flex-wrap items-center gap-3.5">
+        <p class="text-xs tabular-nums text-[var(--app-text-secondary)]">
           {{ t('pagination.showing') }}
-          <span class="font-medium text-foreground">{{ fromItem }}</span>
+          <strong class="text-[var(--app-text-primary)]">{{ fromItem }}</strong>
           {{ t('pagination.to') }}
-          <span class="font-medium text-foreground">{{ toItem }}</span>
+          <strong class="text-[var(--app-text-primary)]">{{ toItem }}</strong>
           {{ t('pagination.of') }}
-          <span class="font-medium text-foreground">{{ total }}</span>
+          <strong class="text-[var(--app-text-primary)]">{{ total }}</strong>
           {{ t('pagination.results') }}
         </p>
 
-        <!-- Page size selector -->
         <div v-if="showPageSizeSelector" class="flex items-center gap-2">
-          <span class="text-xs text-muted-foreground"
-            >{{ t('pagination.perPage') }}:</span
-          >
-          <div class="page-size-select w-20">
-            <Select
-              :model-value="pageSize"
-              :options="pageSizeSelectOptions"
-              @update:model-value="handlePageSizeChange"
-            />
-          </div>
+          <span class="text-xs text-[var(--app-text-muted)]">{{ t('pagination.perPage') }}</span>
+          <ASelect
+            size="small"
+            class="w-20"
+            :aria-label="t('pagination.perPage')"
+            :model-value="pageSize"
+            :options="pageSizeSelectOptions"
+            @change="handlePageSizeChange"
+          />
         </div>
 
-        <div v-if="showJump" class="flex items-center gap-2">
-          <span class="text-xs text-muted-foreground">{{ t('pagination.jumpTo') }}</span>
-          <input
+        <div v-if="showJump" class="flex items-center gap-1.5">
+          <span class="text-xs text-[var(--app-text-muted)]">{{ t('pagination.jumpTo') }}</span>
+          <AInput
             v-model="jumpPage"
-            type="number"
-            min="1"
-            :max="totalPages"
-            class="input h-8 w-16 px-2 text-xs tabular-nums"
+            size="small"
+            class="!w-16"
+            :input-attrs="{ type: 'number', min: 1, max: totalPages, 'aria-label': t('pagination.jumpTo') }"
             :placeholder="t('pagination.jumpPlaceholder')"
             @keyup.enter="submitJump"
           />
-          <button type="button" class="btn btn-ghost btn-sm" @click="submitJump">
+          <AButton size="small" type="outline" data-test="pagination-jump" @click="submitJump">
             {{ t('pagination.jumpAction') }}
-          </button>
+          </AButton>
         </div>
       </div>
 
-      <!-- Desktop pagination buttons -->
-      <nav
-        class="flex items-center gap-1"
-        aria-label="Pagination"
+      <APagination
+        size="small"
+        :total="total"
+        :current="page"
+        :page-size="pageSize"
+        :base-size="7"
+        :buffer-size="2"
+        :auto-adjust="false"
+        @change="goToPage"
       >
-        <!-- Previous button -->
-        <button
-          @click="goToPage(page - 1)"
-          :disabled="page === 1"
-          class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-input bg-background text-muted-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-50"
-          :aria-label="t('pagination.previous')"
-        >
-          <Icon name="chevronLeft" size="sm" />
-        </button>
-
-        <!-- Page numbers -->
-        <button
-          v-for="(pageNum, index) in visiblePages"
-          :key="`${pageNum}-${index}`"
-          @click="typeof pageNum === 'number' && goToPage(pageNum)"
-          :disabled="typeof pageNum !== 'number'"
-          :class="[
-            'inline-flex h-8 min-w-8 items-center justify-center rounded-md border px-2 text-xs font-medium tabular-nums transition-colors',
-            pageNum === page
-              ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-              : 'border-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-            typeof pageNum !== 'number' && 'cursor-default hover:bg-transparent hover:text-muted-foreground'
-          ]"
-          :aria-label="
-            typeof pageNum === 'number' ? t('pagination.goToPage', { page: pageNum }) : undefined
-          "
-          :aria-current="pageNum === page ? 'page' : undefined"
-        >
-          {{ pageNum }}
-        </button>
-
-        <!-- Next button -->
-        <button
-          @click="goToPage(page + 1)"
-          :disabled="page === totalPages"
-          class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-input bg-background text-muted-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-50"
-          :aria-label="t('pagination.next')"
-        >
-          <Icon name="chevronRight" size="sm" />
-        </button>
-      </nav>
+        <template #page-item="{ page: pageNumber }">
+          <button
+            type="button"
+            class="pagination-item-button"
+            :aria-label="t('pagination.goToPage', { page: pageNumber })"
+            :aria-current="pageNumber === page ? 'page' : undefined"
+          >{{ pageNumber }}</button>
+        </template>
+        <template #page-item-step="{ type }">
+          <button
+            type="button"
+            class="pagination-item-button"
+            :disabled="type === 'next' ? page >= totalPages : page <= 1"
+            :aria-label="t(type === 'next' ? 'pagination.next' : 'pagination.previous')"
+          >
+            <Icon :name="type === 'next' ? 'chevronRight' : 'chevronLeft'" size="sm" aria-hidden="true" />
+          </button>
+        </template>
+      </APagination>
     </div>
   </div>
 </template>
@@ -120,128 +88,95 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AButton from '@arco-design/web-vue/es/button'
+import AInput from '@arco-design/web-vue/es/input'
+import APagination from '@arco-design/web-vue/es/pagination'
+import ASelect from '@arco-design/web-vue/es/select'
+import '@arco-design/web-vue/es/pagination/style/css.js'
 import Icon from '@/components/icons/Icon.vue'
-import Select from './Select.vue'
 import { getConfiguredTablePageSizeOptions, normalizeTablePageSize } from '@/utils/tablePreferences'
 import { setPersistedPageSize } from '@/composables/usePersistedPageSize'
 
 const { t } = useI18n()
 
-interface Props {
+const props = withDefaults(defineProps<{
   total: number
   page: number
   pageSize: number
   pageSizeOptions?: number[]
   showPageSizeSelector?: boolean
   showJump?: boolean
-}
-
-interface Emits {
-  (e: 'update:page', page: number): void
-  (e: 'update:pageSize', pageSize: number): void
-}
-
-const props = withDefaults(defineProps<Props>(), {
+}>(), {
   pageSizeOptions: () => getConfiguredTablePageSizeOptions(),
   showPageSizeSelector: true,
   showJump: false
 })
 
-const emit = defineEmits<Emits>()
+const emit = defineEmits<{
+  (e: 'update:page', page: number): void
+  (e: 'update:pageSize', pageSize: number): void
+}>()
 
-const totalPages = computed(() => Math.ceil(props.total / props.pageSize))
-
-const fromItem = computed(() => {
-  if (props.total === 0) return 0
-  return (props.page - 1) * props.pageSize + 1
-})
-
-const toItem = computed(() => {
-  const to = props.page * props.pageSize
-  return to > props.total ? props.total : to
-})
-
-const pageSizeSelectOptions = computed(() => {
-  const options = Array.from(
-    new Set([
-      ...getConfiguredTablePageSizeOptions(),
-      normalizeTablePageSize(props.pageSize)
-    ])
-  ).sort((a, b) => a - b)
-
-  return options.map((size) => ({
-    value: size,
-    label: String(size)
-  }))
-})
+const totalPages = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)))
+const fromItem = computed(() => props.total === 0 ? 0 : (props.page - 1) * props.pageSize + 1)
+const toItem = computed(() => Math.min(props.page * props.pageSize, props.total))
+const pageSizeSelectOptions = computed(() =>
+  [...new Set([...props.pageSizeOptions, props.pageSize])]
+    .sort((a, b) => a - b)
+    .map((size) => ({ value: size, label: String(size) }))
+)
 
 const jumpPage = ref('')
 
-const visiblePages = computed(() => {
-  const pages: (number | string)[] = []
-  const maxVisible = 7
-  const total = totalPages.value
-
-  if (total <= maxVisible) {
-    // Show all pages if total is small
-    for (let i = 1; i <= total; i++) {
-      pages.push(i)
-    }
-  } else {
-    // Always show first page
-    pages.push(1)
-
-    const start = Math.max(2, props.page - 2)
-    const end = Math.min(total - 1, props.page + 2)
-
-    // Add ellipsis before if needed
-    if (start > 2) {
-      pages.push('...')
-    }
-
-    // Add middle pages
-    for (let i = start; i <= end; i++) {
-      pages.push(i)
-    }
-
-    // Add ellipsis after if needed
-    if (end < total - 1) {
-      pages.push('...')
-    }
-
-    // Always show last page
-    pages.push(total)
-  }
-
-  return pages
-})
-
-const goToPage = (newPage: number) => {
+function goToPage(newPage: number) {
   if (newPage >= 1 && newPage <= totalPages.value && newPage !== props.page) {
     emit('update:page', newPage)
   }
 }
 
-const handlePageSizeChange = (value: string | number | boolean | null) => {
-  if (value === null || typeof value === 'boolean') return
-  const newPageSize = normalizeTablePageSize(typeof value === 'string' ? parseInt(value, 10) : value)
+function handlePageSizeChange(value: unknown) {
+  if (typeof value !== 'number') return
+  const newPageSize = normalizeTablePageSize(value)
   setPersistedPageSize(newPageSize)
   emit('update:pageSize', newPageSize)
 }
 
-const submitJump = () => {
-  const value = String(jumpPage.value).trim()
-  if (!value) return
-  const pageNum = Number.parseInt(value, 10)
+function submitJump() {
+  const pageNum = Number.parseInt(jumpPage.value.trim(), 10)
   if (Number.isNaN(pageNum)) return
-  const nextPage = Math.min(Math.max(pageNum, 1), totalPages.value)
   jumpPage.value = ''
-  goToPage(nextPage)
+  goToPage(Math.min(Math.max(pageNum, 1), totalPages.value))
 }
 </script>
 
 <style scoped>
-.page-size-select :deep(.select-trigger) {
-  @apply h-8 px-2.5 py-1 text-xs;
+.arco-pagination-bar {
+  border: 1px solid var(--app-border-subtle);
+  border-radius: var(--app-radius-xl, 12px);
+}
+
+.pagination-item-button {
+  display: inline-grid;
+  min-width: 1.5rem;
+  height: 100%;
+  place-items: center;
+  border-radius: var(--app-radius-sm);
+}
+
+.pagination-item-button:focus-visible {
+  outline: 2px solid rgb(var(--primary-6));
+  outline-offset: -2px;
+}
+</style>
+
+<style>
+:where(.table-page-layout, .arco-table-panel, .card, .rounded-2xl) .arco-pagination-bar {
+  border: 0;
+  border-top: 1px solid var(--app-border-subtle);
+  border-radius: 0;
+}
+
+.table-page-layout.mobile-mode .layout-section-pagination .arco-pagination-bar {
+  border-top: 0;
 }
 </style>

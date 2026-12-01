@@ -23,6 +23,12 @@ export interface PublicOrderVerifyResult {
   expires_at: string
 }
 
+export interface RefundQuote {
+  credit_amount: number
+  pay_amount: number
+  currency: string
+}
+
 export const paymentAPI = {
   /** Get payment configuration (enabled types, limits, etc.) */
   getConfig() {
@@ -79,9 +85,13 @@ export const paymentAPI = {
     return apiClient.post<PublicOrderVerifyResult>('/payment/public/orders/resolve', { resume_token: resumeToken })
   },
 
+  getRefundQuote(id: number) {
+    return apiClient.get<RefundQuote>(`/payment/orders/${id}/refund-quote`)
+  },
+
   /** Request a refund for a completed order */
-  requestRefund(id: number, data: { reason: string }) {
-    return apiClient.post(`/payment/orders/${id}/refund-request`, data)
+  requestRefund(id: number, data: { reason: string; quoted_amount?: number }) {
+    return apiClient.post<{ message: string; quote: RefundQuote }>(`/payment/orders/${id}/refund-request`, data)
   },
 
   /** Get provider instance IDs that allow user refund */

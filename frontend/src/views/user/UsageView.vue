@@ -68,13 +68,13 @@
       </div>
 
       <div class="card p-5">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-          <div v-if="activeTab === 'errors'" class="flex flex-1 flex-wrap items-end gap-3.5">
-            <div class="w-full sm:w-auto sm:min-w-[200px]">
+        <div class="usage-filter-toolbar" data-testid="usage-filter-toolbar">
+          <div v-if="activeTab === 'errors'" class="usage-filter-fields usage-filter-fields--errors">
+            <div class="min-w-0">
               <label class="input-label">{{ t('usage.errors.keyName') }}</label>
               <Select v-model="errorFilter.api_key_id" :options="errorKeyOptions" @change="applyErrorFilters" />
             </div>
-            <div class="w-full sm:w-auto sm:min-w-[200px]">
+            <div class="min-w-0">
               <label class="input-label">{{ t('usage.errors.model') }}</label>
               <Select
                 v-model="errorFilter.model"
@@ -86,84 +86,85 @@
                 @change="applyErrorFilters"
               />
             </div>
-            <div class="w-full sm:w-auto sm:min-w-[180px]">
+            <div class="min-w-0">
               <label class="input-label">{{ t('usage.errors.category') }}</label>
               <Select v-model="errorFilter.category" :options="errorCategoryOptions" @change="applyErrorFilters" />
             </div>
-            <div class="w-full sm:w-auto sm:min-w-[160px]">
+            <div class="min-w-0">
               <label class="input-label">{{ t('usage.errors.status') }}</label>
               <Select v-model="errorFilter.status_code" :options="errorStatusOptions" @change="applyErrorFilters" />
             </div>
           </div>
-          <div v-else class="flex flex-1 flex-wrap items-end gap-3.5">
-            <div class="w-full sm:w-auto sm:min-w-[200px]">
+          <div
+            v-else
+            class="usage-filter-fields"
+            :class="{ 'usage-filter-fields--no-subscriptions': !subscriptionFeatureEnabled }"
+            data-testid="usage-filter-fields"
+          >
+            <div class="min-w-0">
               <label class="input-label">{{ t('usage.apiKeyFilter') }}</label>
               <Select v-model="filters.api_key_id" :options="apiKeyOptions" @change="applyFilters" />
             </div>
-            <div class="w-full sm:w-auto sm:min-w-[200px]">
+            <div class="min-w-0">
               <label class="input-label">{{ t('usage.model') }}</label>
               <Select v-model="filters.model" :options="modelOptions" searchable @change="applyFilters" />
             </div>
-            <div class="w-full sm:w-auto sm:min-w-[180px]">
+            <div class="min-w-0">
               <label class="input-label">{{ t('admin.usage.group') }}</label>
               <Select v-model="filters.group_id" :options="groupOptions" searchable @change="applyFilters" />
             </div>
-            <div class="w-full sm:w-auto sm:min-w-[160px]">
+            <div class="min-w-0">
               <label class="input-label">{{ t('usage.type') }}</label>
               <Select v-model="filters.request_type" :options="requestTypeOptions" @change="applyFilters" />
             </div>
-            <div class="w-full sm:w-auto sm:min-w-[160px]">
+            <div class="min-w-0">
               <label class="input-label">{{ t('usage.compactionFilter') }}</label>
               <Select v-model="filters.native_compaction_v2" :options="compactionOptions" @change="applyFilters" />
             </div>
-            <div v-if="subscriptionFeatureEnabled" class="w-full sm:w-auto sm:min-w-[180px]">
+            <div v-if="subscriptionFeatureEnabled" class="min-w-0">
               <label class="input-label">{{ t('admin.usage.billingType') }}</label>
               <Select v-model="filters.billing_type" :options="billingTypeOptions" @change="applyFilters" />
             </div>
-            <div class="w-full sm:w-auto sm:min-w-[180px]">
+            <div class="min-w-0">
               <label class="input-label">{{ t('admin.usage.billingMode') }}</label>
               <Select v-model="filters.billing_mode" :options="billingModeOptions" @change="applyFilters" />
             </div>
           </div>
 
-          <div class="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
-            <button type="button" @click="refreshData" :disabled="activeTab === 'errors' ? errorLoading : loading" class="btn btn-secondary h-9">
+          <div class="ml-auto flex flex-wrap items-center justify-end gap-2" data-testid="usage-filter-actions">
+            <AButton type="outline" @click="refreshData" :disabled="activeTab === 'errors' ? errorLoading : loading">
               {{ t('common.refresh') }}
-            </button>
-            <button type="button" @click="resetFilters" class="btn btn-secondary h-9">
+            </AButton>
+            <AButton type="outline" @click="resetFilters">
               {{ t('common.reset') }}
-            </button>
-            <div class="relative" ref="columnDropdownRef">
-              <button
-                type="button"
+            </AButton>
+            <APopover v-model:popup-visible="showColumnDropdown" trigger="click" position="br">
+              <AButton
+                type="outline"
                 data-testid="usage-column-settings"
-                @click="showColumnDropdown = !showColumnDropdown"
-                class="btn btn-secondary h-9 px-2.5 md:px-3"
+                :aria-label="t('admin.users.columnSettings')"
+                :aria-expanded="showColumnDropdown"
                 :title="t('admin.users.columnSettings')"
+                @keydown.esc.stop="showColumnDropdown = false"
               >
-                <Icon name="grid" size="sm" />
+                <template #icon><Icon name="grid" size="sm" /></template>
                 <span class="hidden md:inline">{{ t('admin.users.columnSettings') }}</span>
-              </button>
-              <div
-                v-if="showColumnDropdown"
-                class="absolute right-0 top-full z-50 mt-1.5 max-h-80 w-48 overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md"
-              >
-                <button
-                  v-for="col in currentToggleableColumns"
-                  :key="col.key"
-                  type="button"
-                  :data-testid="`usage-column-toggle-${col.key}`"
-                  @click="toggleCurrentColumn(col.key)"
-                  class="flex w-full items-center justify-between rounded-sm px-2.5 py-1.5 text-left text-sm text-popover-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-                >
-                  <span>{{ col.label }}</span>
-                  <Icon v-if="isCurrentColumnVisible(col.key)" name="check" size="sm" class="text-foreground" :stroke-width="2" />
-                </button>
-              </div>
-            </div>
-            <button v-if="activeTab !== 'errors'" type="button" @click="exportToCSV" :disabled="exporting" class="btn btn-primary h-9">
+              </AButton>
+              <template #content>
+                <div class="grid max-h-72 w-48 gap-2 overflow-y-auto py-1" @keydown.esc.stop="showColumnDropdown = false">
+                  <ACheckbox
+                    v-for="col in currentToggleableColumns"
+                    :key="col.key"
+                    :data-testid="`usage-column-toggle-${col.key}`"
+                    :model-value="isCurrentColumnVisible(col.key)"
+                    @change="toggleCurrentColumn(col.key)"
+                  >{{ col.label }}</ACheckbox>
+                </div>
+              </template>
+            </APopover>
+            <AButton v-if="activeTab !== 'errors'" type="primary" @click="exportToCSV" :disabled="exporting">
               {{ exporting ? t('usage.exporting') : t('usage.exportCsv') }}
-            </button>
+            </AButton>
           </div>
         </div>
       </div>
@@ -180,6 +181,16 @@
       </div>
 
       <template v-if="activeTab === 'usage'">
+        <div
+          data-testid="usage-request-id-hint"
+          class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3.5 py-2 text-xs text-muted-foreground"
+        >
+          <span>{{ t('usage.requestIdSupportHint') }}</span>
+          <RouterLink to="/support" class="font-medium text-primary underline-offset-4 hover:underline">
+            {{ t('usage.requestIdSupportLink') }}
+          </RouterLink>
+        </div>
+
         <UsageTable
           :data="usageLogs"
           :loading="loading"
@@ -224,7 +235,14 @@
 <script setup lang="ts">
 import { formatUsageCacheRatePercent } from '@/utils/usageCacheRate'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import AButton from '@arco-design/web-vue/es/button'
+import ACheckbox from '@arco-design/web-vue/es/checkbox'
+import APopover from '@arco-design/web-vue/es/popover'
+import '@arco-design/web-vue/es/button/style/css.js'
+import '@arco-design/web-vue/es/checkbox/style/css.js'
+import '@arco-design/web-vue/es/popover/style/css.js'
 import { useAppStore } from '@/stores/app'
 import { FeatureFlags, resolveFeatureFlag } from '@/utils/featureFlags'
 import { keysAPI, usageAPI, userGroupsAPI } from '@/api'
@@ -678,6 +696,7 @@ const exportToCSV = async () => {
     }
     const headers = [
       'Time',
+      'Request ID',
       'API Key Name',
       'Model',
       'Reasoning Effort',
@@ -698,6 +717,7 @@ const exportToCSV = async () => {
     ]
     const rows = allLogs.map((log) => [
       log.created_at,
+      log.request_id || '',
       log.api_key?.name || '',
       log.model,
       formatReasoningEffort(log.reasoning_effort),
@@ -753,6 +773,7 @@ const allColumns = computed<Column[]>(() => [
   { key: 'cache_rate', label: t('usage.cacheRateColumn'), sortable: false },
   { key: 'cost', label: t('usage.cost'), sortable: false },
   { key: 'latency', label: t('usage.latency'), sortable: false },
+  { key: 'request_id', label: t('usage.requestId'), sortable: false },
   { key: 'created_at', label: t('usage.time'), sortable: true },
   { key: 'user_agent', label: t('usage.userAgent'), sortable: false },
 ])
@@ -836,12 +857,6 @@ const toggleCurrentColumn = (key: string) => {
 }
 
 const showColumnDropdown = ref(false)
-const columnDropdownRef = ref<HTMLElement | null>(null)
-const handleColumnClickOutside = (event: MouseEvent) => {
-  if (columnDropdownRef.value && !columnDropdownRef.value.contains(event.target as HTMLElement)) {
-    showColumnDropdown.value = false
-  }
-}
 
 const loadApiKeys = async () => {
   const firstPage = await keysAPI.list(1, 100)
@@ -928,17 +943,44 @@ const switchToErrors = () => {
 onMounted(() => {
   loadSavedColumns()
   loadSavedErrColumns()
-  document.addEventListener('click', handleColumnClickOutside)
   void loadFilterOptions()
   refreshData()
 })
 
 onUnmounted(() => {
   abortController?.abort()
-  document.removeEventListener('click', handleColumnClickOutside)
 })
 
 watch(endpointDistributionSource, () => {
   // Endpoint source switching is handled by the chart component using already loaded stats.
 })
 </script>
+
+<style scoped>
+.usage-filter-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: .75rem 1rem;
+}
+
+.usage-filter-fields {
+  --usage-field-width: 7.5rem;
+  --usage-field-gap: .75rem;
+  --usage-field-count: 7;
+  display: grid;
+  flex: 1 1 calc(var(--usage-field-count) * (var(--usage-field-width) + var(--usage-field-gap)) - var(--usage-field-gap));
+  min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--usage-field-width)), 1fr));
+  align-items: end;
+  gap: var(--usage-field-gap);
+}
+
+.usage-filter-fields--errors {
+  --usage-field-count: 4;
+}
+
+.usage-filter-fields--no-subscriptions {
+  --usage-field-count: 6;
+}
+</style>

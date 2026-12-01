@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 
 import type { AdminGroup } from '@/types'
 import GroupsView from '../GroupsView.vue'
+
+enableAutoUnmount(afterEach)
 
 const {
   listGroups,
@@ -194,6 +196,7 @@ const IconStub = {
 
 const mountView = async () => {
   const wrapper = mount(GroupsView, {
+    attachTo: document.body,
     global: {
       stubs: {
         AppLayout: AppLayoutStub,
@@ -224,12 +227,12 @@ const openColumnSettings = async (wrapper: ReturnType<typeof mount>) => {
   await wrapper.get('button[title="Column Settings"]').trigger('click')
 }
 
-const clickColumnToggle = async (wrapper: ReturnType<typeof mount>, label: string) => {
-  const button = wrapper
-    .findAll('button')
-    .find((item) => item.text().includes(label))
-  expect(button, `column toggle ${label}`).toBeTruthy()
-  await button!.trigger('click')
+const clickColumnToggle = async (label: string) => {
+  const popover = new DOMWrapper(document.body).get('.arco-popover')
+  const checkbox = popover.findAll('label').find(item => item.text().trim() === label)
+  expect(checkbox, `column toggle ${label}`).toBeTruthy()
+  const input = checkbox!.get<HTMLInputElement>('input[type="checkbox"]')
+  await input.setValue(!input.element.checked)
   await flushPromises()
 }
 
@@ -355,7 +358,7 @@ describe('admin GroupsView column settings', () => {
     const wrapper = await mountView()
 
     await openColumnSettings(wrapper)
-    await clickColumnToggle(wrapper, 'Usage')
+    await clickColumnToggle('Usage')
 
     expect(columnKeys(wrapper)).toEqual([
       'name',
@@ -377,7 +380,7 @@ describe('admin GroupsView column settings', () => {
     const wrapper = await mountView()
 
     await openColumnSettings(wrapper)
-    await clickColumnToggle(wrapper, 'ID')
+    await clickColumnToggle('ID')
 
     expect(columnKeys(wrapper)).toEqual([
       'name',
@@ -407,12 +410,12 @@ describe('admin GroupsView column settings', () => {
     expect(getCapacitySummary).not.toHaveBeenCalled()
 
     await openColumnSettings(wrapper)
-    await clickColumnToggle(wrapper, 'Usage')
+    await clickColumnToggle('Usage')
     expect(getUsageSummary).toHaveBeenCalledTimes(1)
     expect(getUsageSummary).toHaveBeenCalledWith()
     expect(getCapacitySummary).not.toHaveBeenCalled()
 
-    await clickColumnToggle(wrapper, 'Capacity')
+    await clickColumnToggle('Capacity')
     expect(getUsageSummary).toHaveBeenCalledTimes(1)
     expect(getCapacitySummary).toHaveBeenCalledTimes(1)
   })

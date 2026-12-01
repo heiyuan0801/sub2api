@@ -1,39 +1,33 @@
 <template>
-  <div class="flex items-center gap-1.5">
-    <span
-      :class="[
-        'inline-block h-2 w-2 rounded-full',
-        variantClass
-      ]"
-    ></span>
-    <span class="text-sm text-gray-700 dark:text-gray-300">
-      {{ label }}
-    </span>
-  </div>
+  <ABadge :status="arcoStatus" :text="label" class="arco-status-badge" />
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import ABadge from '@arco-design/web-vue/es/badge'
+import '@arco-design/web-vue/es/badge/style/css.js'
 
 const props = defineProps<{
   status: string
   label: string
 }>()
 
-const variantClass = computed(() => {
+const arcoStatus = computed<'success' | 'warning' | 'danger' | 'normal' | 'processing'>(() => {
   switch (props.status) {
     case 'active':
     case 'success':
-      return 'bg-green-500'
+      return 'success'
     case 'disabled':
     case 'inactive':
     case 'warning':
-      return 'bg-yellow-500'
+      return 'warning'
     case 'error':
     case 'danger':
-      return 'bg-red-500'
+      return 'danger'
+    case 'processing':
+      return 'processing'
     default:
-      return 'bg-gray-400'
+      return 'normal'
   }
 })
 </script>

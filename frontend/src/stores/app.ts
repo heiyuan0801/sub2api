@@ -20,6 +20,7 @@ export const useAppStore = defineStore('app', () => {
   const sidebarCollapsed = ref<boolean>(false)
   const mobileOpen = ref<boolean>(false)
   const sidebarScrollTop = ref<number>(0)
+  const sidebarFoldedSections = ref<string[]>([])
   const loading = ref<boolean>(false)
   const toasts = ref<Toast[]>([])
 
@@ -442,6 +443,7 @@ export const useAppStore = defineStore('app', () => {
     sidebarCollapsed,
     mobileOpen,
     sidebarScrollTop,
+    sidebarFoldedSections,
     loading,
     toasts,
 

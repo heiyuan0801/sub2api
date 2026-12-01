@@ -389,6 +389,7 @@ func shouldBypassEmbeddedFrontend(path string) bool {
 		strings.HasPrefix(trimmed, "/antigravity/") ||
 		strings.HasPrefix(trimmed, "/setup/") ||
 		trimmed == "/health" ||
+		trimmed == "/ingress-ready" ||
 		trimmed == "/readyz" ||
 		trimmed == "/models" ||
 		strings.HasPrefix(trimmed, "/models/") ||

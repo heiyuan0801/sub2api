@@ -39,23 +39,25 @@ function render() {
 // The scope/permission pickers are common Select instances; their panels teleport to body.
 // Closed panels remain in the DOM through their leave transition.
 async function openDropdown(wrapper: VueWrapper, id: string) {
-  for (const trigger of wrapper.findAll('button[aria-haspopup="true"]')) {
-    if (trigger.attributes('aria-expanded') === 'true') await trigger.trigger('click')
+  for (const trigger of wrapper.findAll('[role="combobox"][aria-expanded="true"]')) {
+    await trigger.trigger('keydown', { key: 'Escape' })
   }
   await nextTick()
-  await vi.waitFor(() => expect(document.body.querySelectorAll('.select-dropdown-portal')).toHaveLength(0))
+  await vi.waitFor(() => expect(document.body.querySelectorAll('.arco-select-dropdown')).toHaveLength(0))
   await wrapper.get(`#${id}`).trigger('click')
   await nextTick()
-  const portals = document.body.querySelectorAll<HTMLElement>('.select-dropdown-portal')
-  expect(portals.length, `expected exactly one open dropdown portal for #${id}, got ${portals.length}`).toBe(1)
-  return portals[0]
+  return vi.waitFor(() => {
+    const portals = document.body.querySelectorAll<HTMLElement>('.arco-select-dropdown')
+    expect(portals.length, `expected exactly one open dropdown portal for #${id}, got ${portals.length}`).toBe(1)
+    return portals[0]
+  })
 }
 
 async function pickOption(wrapper: VueWrapper, id: string, label: string) {
   const dropdown = await openDropdown(wrapper, id)
-  const option = [...dropdown.querySelectorAll('.select-option')].find((el) => el.textContent?.includes(label))
+  const option = [...dropdown.querySelectorAll<HTMLElement>('[role="option"]')].find((el) => el.textContent?.includes(label))
   expect(option, `option containing "${label}" not found`).toBeDefined()
-  ;(option as HTMLElement).click()
+  option!.click()
   await nextTick()
 }
 beforeEach(() => {
@@ -63,7 +65,7 @@ beforeEach(() => {
   auth.isAdmin = false
   routeState.current = reactive({ fullPath: '/oauth/mcp/authorize?request=1', query: { ...request } })
   previewAuthorization.mockResolvedValue({ ...consent })
-  authorize.mockResolvedValue({ redirect_url: redirectURL })
+  authorize.mockReset().mockResolvedValue({ redirect_url: redirectURL })
   Object.defineProperty(window, 'location', { configurable: true, value: { ...originalLocation, assign } })
 })
 afterEach(() => {
@@ -93,7 +95,7 @@ describe('MCP OAuth consent', () => {
     expect(assign).toHaveBeenCalledWith(redirectURL)
   })
 
-  it('renders the scope and permission pickers as themed custom dropdown panels', async () => {
+  it('renders the scope and permission pickers as Arco dropdowns', async () => {
     const wrapper = render()
     await flushPromises()
     const permissionsLabels = [...(await openDropdown(wrapper, 'mcp-consent-permissions')).querySelectorAll('.select-option-label')].map((el) => el.textContent?.trim())
@@ -175,7 +177,8 @@ describe('MCP OAuth consent', () => {
     authorize.mockRejectedValueOnce({ reason: 'STEP_UP_REQUIRED' }).mockResolvedValueOnce({ redirect_url: redirectURL })
     const wrapper = render()
     await flushPromises()
-    expect(wrapper.get('#mcp-consent-scope').text()).toContain('mcp.userScope')
+    const scopePicker = await openDropdown(wrapper, 'mcp-consent-scope')
+    expect(scopePicker.querySelector('[role="option"][aria-selected="true"]')?.textContent).toContain('mcp.userScope')
     await pickOption(wrapper, 'mcp-consent-scope', 'mcp.adminScope')
     await pickOption(wrapper, 'mcp-consent-permissions', 'mcp.readWrite')
     await wrapper.get('form').trigger('submit')

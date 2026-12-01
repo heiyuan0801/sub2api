@@ -445,6 +445,8 @@ const isDark = ref(document.documentElement.classList.contains('dark'))
 function toggleTheme() {
   isDark.value = !isDark.value
   document.documentElement.classList.toggle('dark', isDark.value)
+  if (isDark.value) document.body.setAttribute('arco-theme', 'dark')
+  else document.body.removeAttribute('arco-theme')
   localStorage.setItem('theme', isDark.value ? 'dark' : 'light')
 }
 
@@ -915,6 +917,7 @@ function initTheme() {
   if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
     isDark.value = true
     document.documentElement.classList.add('dark')
+    document.body.setAttribute('arco-theme', 'dark')
   }
 }
 

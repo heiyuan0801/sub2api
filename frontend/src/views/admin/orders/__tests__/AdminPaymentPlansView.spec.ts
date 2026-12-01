@@ -88,6 +88,7 @@ describe('AdminPaymentPlansView', () => {
         plugins: [createPinia()],
         stubs: {
           AppLayout: { template: '<div><slot /></div>' },
+          RouterLink: true,
           DataTable: DataTableStub,
           ConfirmDialog: true,
           GroupBadge: true,

@@ -54,6 +54,7 @@
             id="deduct-balance"
             v-model="form.deduct_balance"
             type="checkbox"
+            :disabled="userStripeRefund"
             class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
           />
           <label for="deduct-balance" class="text-sm text-gray-700 dark:text-gray-300">
@@ -75,20 +76,24 @@
         </div>
 
         <!-- Insufficient balance warning -->
-        <div
+        <AAlert
           v-if="form.deduct_balance && balanceInsufficient"
-          class="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-700 dark:bg-amber-900/20 dark:text-amber-300"
+          type="warning"
+          :show-icon="true"
+          class="mt-2"
         >
           {{ t('payment.admin.insufficientBalance') }}
-        </div>
+        </AAlert>
 
         <!-- No deduction info -->
-        <div
+        <AAlert
           v-if="!form.deduct_balance"
-          class="mt-2 rounded-lg bg-blue-50 p-3 text-sm text-blue-700 dark:bg-blue-900/20 dark:text-blue-300"
+          type="info"
+          :show-icon="true"
+          class="mt-2"
         >
           {{ t('payment.admin.noDeduction') }}
-        </div>
+        </AAlert>
       </div>
 
       <!-- Refund Amount -->
@@ -124,12 +129,9 @@
       </div>
 
       <!-- Warning -->
-      <div
-        v-if="warning"
-        class="rounded-lg bg-yellow-50 p-3 text-sm text-yellow-700 dark:bg-yellow-900/20 dark:text-yellow-300"
-      >
+      <AAlert v-if="warning" type="warning" :show-icon="true">
         {{ warning }}
-      </div>
+      </AAlert>
 
       <!-- Force Refund -->
       <div v-if="requireForce" class="flex items-center gap-2">
@@ -166,6 +168,8 @@
 <script setup lang="ts">
 import { reactive, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AAlert from '@arco-design/web-vue/es/alert'
+import '@arco-design/web-vue/es/alert/style/css.js'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import type { PaymentOrder } from '@/types/payment'
 import { formatOrderDateTime } from '@/components/payment/orderUtils'
@@ -190,6 +194,7 @@ const emit = defineEmits<{
 const creditedAmountSymbol = currencySymbol('USD')
 
 const paymentAmountSymbol = computed(() => currencySymbol(props.order?.currency))
+const userStripeRefund = computed(() => props.order?.payment_type === 'stripe' && Boolean(props.order.refund_requested_at))
 
 const form = reactive({
   amount: 0,
@@ -209,7 +214,8 @@ const actuallyRefunded = computed(() => {
 
 const maxRefundable = computed(() => {
   if (!props.order) return 0
-  return props.order.amount - actuallyRefunded.value
+  const remaining = props.order.amount - actuallyRefunded.value
+  return userStripeRefund.value ? Math.min(remaining, props.order.refund_amount) : remaining
 })
 
 const balanceInsufficient = computed(() => {

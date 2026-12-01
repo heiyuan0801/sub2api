@@ -1,25 +1,24 @@
 <template>
   <aside
-    class="sidebar"
+    class="sidebar console-sidebar"
     :class="[
       'w-[272px] border-r border-sidebar-border/80 lg:sticky lg:z-40 lg:shrink-0 lg:translate-x-0',
-      sidebarCollapsed ? 'lg:w-[56px]' : 'lg:w-[220px]',
-      { '-translate-x-full': !mobileOpen },
+      sidebarCollapsed ? 'lg:w-[60px]' : 'lg:w-[220px]',
+      { 'sidebar-mobile-closed -translate-x-full': !mobileOpen },
       themeStore.sidebarVariant === 'floating'
-        ? 'lg:my-2 lg:ml-2 lg:top-2 lg:h-[calc(100vh-1rem)] lg:rounded-xl lg:border lg:border-sidebar-border lg:shadow-sm'
+        ? 'lg:my-2 lg:ml-2 lg:top-2 lg:h-[calc(100vh-1rem)] lg:rounded-xl lg:border lg:border-sidebar-border lg:shadow-lg'
         : themeStore.sidebarVariant === 'inset'
           ? 'lg:top-0 lg:h-screen lg:border-r-0'
           : 'lg:top-0 lg:h-screen lg:border-r lg:border-sidebar-border/80'
     ]"
   >
-    <!-- Brand Header (compact, borderless, collapses smoothly to centered logo) -->
     <div
       class="sidebar-header"
       :class="effectiveCollapsed ? 'justify-center px-0' : ''"
     >
       <router-link
         :to="homePath"
-        class="sidebar-logo flex size-6 items-center justify-center overflow-hidden rounded-md transition-opacity hover:opacity-80"
+        class="sidebar-logo flex size-7 items-center justify-center overflow-hidden rounded-md transition-opacity hover:opacity-85"
         :title="effectiveCollapsed ? siteName : undefined"
         @click="handleMenuItemClick(homePath)"
       >
@@ -33,7 +32,8 @@
       <div v-if="!effectiveCollapsed" class="sidebar-brand">
         <router-link
           :to="homePath"
-          class="sidebar-brand-title text-foreground transition-colors hover:text-foreground/80"
+          class="sidebar-brand-title"
+          :title="siteName"
           @click="handleMenuItemClick(homePath)"
         >
           {{ siteName }}
@@ -43,397 +43,329 @@
     </div>
 
     <!-- Navigation -->
-    <nav ref="sidebarNavRef" class="sidebar-nav scrollbar-hide">
-      <TooltipProvider :delay-duration="120">
-        <!-- Admin View: Grouped admin menu first, then collapsible personal menu -->
-        <template v-if="isAdmin">
-          <div
-            v-for="section in adminNavGroups"
-            :key="section.key"
-            class="sidebar-section"
+    <nav id="console-navigation" ref="sidebarNavRef" class="sidebar-nav scrollbar-hide">
+      <!-- Admin View: Grouped admin menu first, then collapsible personal menu -->
+      <template v-if="isAdmin">
+        <div
+          v-for="section in adminNavGroups"
+          :key="section.key"
+          class="sidebar-section"
+        >
+          <button
+            type="button"
+            class="sidebar-section-title"
+            :class="{ 'sidebar-section-title-collapsed': effectiveCollapsed, 'sidebar-section-current': isSectionActive(section) }"
+            :aria-hidden="effectiveCollapsed || undefined"
+            :aria-expanded="isSectionExpanded(section)"
+            :aria-controls="`sidebar-admin-${section.key}`"
+            :disabled="effectiveCollapsed"
+            @click="toggleSection(section)"
           >
-            <div
-              class="sidebar-section-title"
-              :class="{ 'sidebar-section-title-collapsed': effectiveCollapsed }"
-              :aria-hidden="effectiveCollapsed ? 'true' : 'false'"
+            <span
+              class="sidebar-section-title-text"
+              :class="{ 'sidebar-section-title-text-collapsed': effectiveCollapsed }"
             >
-              <span
-                class="sidebar-section-title-text"
-                :class="{ 'sidebar-section-title-text-collapsed': effectiveCollapsed }"
-              >
-                {{ section.title }}
-              </span>
-            </div>
+              {{ section.title }}
+            </span>
+            <ChevronRight v-if="!effectiveCollapsed" :size="13" class="sidebar-chevron" :class="{ 'rotate-90': isSectionExpanded(section) }" />
+          </button>
 
-            <div class="space-y-0.5">
-              <template v-for="item in section.items" :key="item.path">
-                <!-- Collapsible group (has children) -->
-                <template v-if="item.children?.length">
-                  <!-- Collapsed desktop dropdown menu -->
-                  <DropdownMenuRoot v-if="effectiveCollapsed">
-                    <DropdownMenuTrigger as-child>
-                      <button
-                        type="button"
-                        class="group sidebar-link mx-auto size-8 justify-center px-0"
-                        :class="{ 'sidebar-link-active': isGroupActive(item) }"
-                        :title="item.label"
-                        :aria-label="item.label"
-                      >
-                        <component
-                          :is="item.icon"
-                          :stroke-width="1.75"
-                          class="size-[15px] shrink-0 transition-colors"
-                          :class="
-                            isGroupActive(item)
-                              ? 'text-foreground'
-                              : 'text-muted-foreground/80 group-hover:text-foreground'
-                          "
-                        />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuPortal>
-                      <DropdownMenuContent
-                        side="right"
-                        align="start"
-                        :side-offset="8"
-                        class="z-50 min-w-[180px] rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
-                      >
-                        <DropdownMenuLabel class="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
-                          {{ item.label }}
-                        </DropdownMenuLabel>
-                        <DropdownMenuSeparator class="my-1 h-px bg-border" />
-                        <DropdownMenuItem
-                          v-for="child in item.children"
-                          :key="child.path"
-                          as-child
-                        >
-                          <router-link
-                            :to="child.path"
-                            class="group flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 text-[13px] text-popover-foreground outline-none transition-colors hover:bg-muted/70 focus:bg-muted/70"
-                            :class="{
-                              'border-border bg-muted/85 font-medium text-foreground hover:bg-muted/85 focus:bg-muted/85 dark:border-white/10 dark:bg-white/[0.08] dark:text-white':
-                                route.path === child.path
-                            }"
-                            @click="handleMenuItemClick(child.path)"
-                          >
-                            <component
-                              :is="child.icon"
-                              :stroke-width="1.75"
-                              class="size-[14px] shrink-0 transition-colors"
-                              :class="
-                                route.path === child.path
-                                  ? 'text-foreground'
-                                  : 'text-muted-foreground/80 group-hover:text-foreground'
-                              "
-                            />
-                            <span class="truncate">{{ child.label }}</span>
-                          </router-link>
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenuPortal>
-                  </DropdownMenuRoot>
-
-                  <!-- Expanded collapsible parent + children -->
-                  <template v-else>
-                    <button
-                      type="button"
-                      class="group sidebar-link w-full"
-                      :class="{ 'sidebar-link-active': isGroupActive(item) && !isGroupExpanded(item) }"
-                      @click="handleGroupClick(item)"
-                    >
-                      <component
-                        :is="item.icon"
-                        :stroke-width="1.75"
-                        class="size-[15px] shrink-0 transition-colors"
-                        :class="
-                          isGroupActive(item) && !isGroupExpanded(item)
-                            ? 'text-foreground'
-                            : 'text-muted-foreground/80 group-hover:text-foreground'
-                        "
-                      />
-                      <span class="sidebar-label sidebar-label-flex">
-                        <span class="min-w-0 truncate">{{ item.label }}</span>
-                        <ChevronRight
-                          :size="14"
-                          :stroke-width="1.75"
-                          class="shrink-0 text-muted-foreground/60 transition-transform duration-200"
-                          :class="{ 'rotate-90': isGroupExpanded(item) }"
-                        />
-                      </span>
-                    </button>
-                    <div
-                      v-if="isGroupExpanded(item)"
-                      class="mx-3.5 mt-0.5 flex flex-col gap-0.5 border-l border-sidebar-border py-0.5 pl-2.5"
-                    >
-                      <router-link
+          <div v-show="isSectionExpanded(section)" :id="`sidebar-admin-${section.key}`" class="space-y-0.5">
+            <template v-for="item in section.items" :key="item.path">
+              <!-- Collapsible group (has children) -->
+              <template v-if="item.children?.length">
+                <!-- Collapsed desktop dropdown menu -->
+                <ADropdown v-if="effectiveCollapsed" position="br" trigger="click">
+                  <button
+                    type="button"
+                    class="group sidebar-link mx-auto size-8 justify-center px-0"
+                    :class="{ 'sidebar-link-active': isGroupActive(item) }"
+                    :title="item.label"
+                    :aria-label="item.label"
+                  >
+                    <component
+                      :is="item.icon"
+                      :stroke-width="1.75"
+                      class="size-[15px] shrink-0 sidebar-item-icon"
+                    />
+                  </button>
+                  <template #content>
+                    <div class="min-w-[180px] p-1">
+                      <div class="px-2.5 py-1.5 text-xs font-semibold text-muted-foreground">
+                        {{ item.label }}
+                      </div>
+                      <div class="my-1 h-px bg-border" />
+                      <ADoption
                         v-for="child in item.children"
                         :key="child.path"
-                        :to="child.path"
-                        class="group flex h-7 items-center gap-2 rounded-lg border border-transparent px-2.5 text-[13px] text-foreground/80 transition-colors hover:bg-muted/70 hover:text-foreground"
-                        :class="{
-                          'border-border bg-muted/85 font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:bg-muted/85 hover:text-foreground dark:border-white/10 dark:bg-white/[0.08] dark:text-white dark:hover:bg-white/[0.08] dark:hover:text-white':
-                            route.path === child.path
-                        }"
-                        @click="handleMenuItemClick(child.path)"
+                        class="!p-0"
                       >
-                        <component
-                          :is="child.icon"
-                          :stroke-width="1.75"
-                          class="size-[14px] shrink-0 transition-colors"
-                          :class="
-                            route.path === child.path
-                              ? 'text-foreground'
-                              : 'text-muted-foreground/80 group-hover:text-foreground'
-                          "
-                        />
-                        <span class="min-w-0 truncate">{{ child.label }}</span>
-                      </router-link>
+                        <router-link
+                          :to="child.path"
+                          class="group flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] text-popover-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                          :class="{
+                            'bg-primary/10 font-medium text-primary':
+                              route.path === child.path
+                          }"
+                          @click="handleMenuItemClick(child.path)"
+                        >
+                          <component
+                            :is="child.icon"
+                            :stroke-width="1.75"
+                            class="size-[14px] shrink-0"
+                          />
+                          <span class="truncate">{{ child.label }}</span>
+                        </router-link>
+                      </ADoption>
                     </div>
                   </template>
-                </template>
+                </ADropdown>
 
-                <!-- Normal item (no children) -->
-                <TooltipRoot v-else :disabled="!effectiveCollapsed">
-                  <TooltipTrigger as-child>
-                    <router-link
-                      :to="item.path"
-                      class="group sidebar-link"
-                      :class="[
-                        isActive(item.path) && 'sidebar-link-active',
-                        effectiveCollapsed && 'mx-auto size-8 justify-center px-0'
-                      ]"
-                      :aria-label="effectiveCollapsed ? item.label : undefined"
-                      :id="
-                        item.path === '/admin/accounts'
-                          ? 'sidebar-channel-manage'
-                          : item.path === '/admin/groups'
-                            ? 'sidebar-group-manage'
-                            : item.path === '/admin/redeem'
-                              ? 'sidebar-wallet'
-                              : undefined
-                      "
-                      :data-tour="item.path === '/keys' ? 'sidebar-my-keys' : undefined"
-                      @click="handleMenuItemClick(item.path)"
-                    >
-                      <span
-                        v-if="item.iconSvg"
-                        class="size-[15px] shrink-0 sidebar-svg-icon transition-colors"
-                        :class="
-                          isActive(item.path)
-                            ? 'text-foreground'
-                            : 'text-muted-foreground/80 group-hover:text-foreground'
-                        "
-                        v-html="sanitizeSvg(item.iconSvg)"
-                      ></span>
-                      <component
-                        v-else
-                        :is="item.icon"
+                <!-- Expanded collapsible parent + children -->
+                <template v-else>
+                  <button
+                    type="button"
+                    class="group sidebar-link w-full"
+                    :class="{ 'sidebar-link-active': isGroupActive(item) && !isGroupExpanded(item), 'sidebar-link-parent-current': isGroupActive(item) && isGroupExpanded(item) }"
+                    :aria-expanded="isGroupExpanded(item)"
+                    @click="handleGroupClick(item)"
+                  >
+                    <component
+                      :is="item.icon"
+                      :stroke-width="1.75"
+                      class="size-[15px] shrink-0 sidebar-item-icon"
+                    />
+                    <span class="sidebar-label sidebar-label-flex">
+                      <span class="min-w-0 truncate">{{ item.label }}</span>
+                      <ChevronRight
+                        :size="14"
                         :stroke-width="1.75"
-                        class="size-[15px] shrink-0 transition-colors"
-                        :class="
-                          isActive(item.path)
-                            ? 'text-foreground'
-                            : 'text-muted-foreground/80 group-hover:text-foreground'
-                        "
+                        class="shrink-0 sidebar-chevron transition-transform duration-200"
+                        :class="{ 'rotate-90': isGroupExpanded(item) }"
                       />
-                      <span v-if="!effectiveCollapsed" class="sidebar-label">{{ item.label }}</span>
-                    </router-link>
-                  </TooltipTrigger>
-                  <TooltipPortal>
-                    <TooltipContent
-                      side="right"
-                      :side-offset="8"
-                      class="z-50 rounded-md border border-border bg-popover px-2.5 py-1 text-xs font-medium text-popover-foreground shadow-md"
+                    </span>
+                  </button>
+                  <div
+                    v-if="isGroupExpanded(item)"
+                    class="sidebar-sub-branch mx-3.5 mt-0.5 flex flex-col gap-0.5 border-l border-sidebar-border py-0.5 pl-2.5"
+                  >
+                    <router-link
+                      v-for="child in item.children"
+                      :key="child.path"
+                      :to="child.path"
+                      class="sidebar-sub-link group flex h-7 items-center gap-2 rounded-md border border-transparent px-2.5 text-[13px] transition-colors"
+                      :class="{
+                        'sidebar-sub-link-active': route.path === child.path
+                      }"
+                      @click="handleMenuItemClick(child.path)"
                     >
-                      {{ item.label }}
-                    </TooltipContent>
-                  </TooltipPortal>
-                </TooltipRoot>
+                      <component
+                        :is="child.icon"
+                        :stroke-width="1.75"
+                        class="size-[14px] shrink-0 sidebar-item-icon"
+                      />
+                      <span class="min-w-0 truncate">{{ child.label }}</span>
+                    </router-link>
+                  </div>
+                </template>
               </template>
-            </div>
+
+              <!-- Normal item (no children) -->
+              <ATooltip v-else :content="item.label" position="right" :disabled="!effectiveCollapsed" mini>
+                <router-link
+                  :to="item.path"
+                  class="group sidebar-link"
+                  :class="[
+                    isActive(item.path) && 'sidebar-link-active',
+                    effectiveCollapsed && 'mx-auto size-8 justify-center px-0'
+                  ]"
+                  :aria-label="effectiveCollapsed ? item.label : undefined"
+                  :id="
+                    item.path === '/admin/accounts'
+                      ? 'sidebar-channel-manage'
+                      : item.path === '/admin/groups'
+                        ? 'sidebar-group-manage'
+                        : item.path === '/admin/redeem'
+                          ? 'sidebar-wallet'
+                          : undefined
+                  "
+                  :data-tour="item.path === '/keys' ? 'sidebar-my-keys' : undefined"
+                  @click="handleMenuItemClick(item.path)"
+                >
+                  <span
+                    v-if="item.iconSvg"
+                    class="size-[15px] shrink-0 sidebar-svg-icon sidebar-item-icon"
+                    v-html="sanitizeSvg(item.iconSvg)"
+                  ></span>
+                  <component
+                    v-else
+                    :is="item.icon"
+                    :stroke-width="1.75"
+                    class="size-[15px] shrink-0 sidebar-item-icon"
+                  />
+                  <span v-if="!effectiveCollapsed" class="sidebar-label">{{ item.label }}</span>
+                </router-link>
+              </ATooltip>
+            </template>
           </div>
+        </div>
 
-          <!-- Collapsible Personal Section for Admin (hidden in simple mode) -->
-          <div v-if="!authStore.isSimpleMode && personalNavItems.length" class="sidebar-section">
-            <button
-              v-if="!effectiveCollapsed"
-              type="button"
-              class="sidebar-section-title w-full justify-between rounded-md transition-colors hover:text-foreground"
-              :aria-expanded="isPersonalSectionExpanded"
-              @click="togglePersonalSection"
-            >
-              <span class="sidebar-section-title-text">
-                {{ t('nav.myAccount') }}
-              </span>
-              <ChevronRight
-                :size="13"
-                :stroke-width="1.75"
-                class="shrink-0 text-muted-foreground/60 transition-transform duration-200"
-                :class="{ 'rotate-90': isPersonalSectionExpanded }"
-              />
-            </button>
-            <div
-              v-else
-              class="sidebar-section-title sidebar-section-title-collapsed"
-              aria-hidden="true"
-            >
-              <span class="sidebar-section-title-text sidebar-section-title-text-collapsed">
-                {{ t('nav.myAccount') }}
-              </span>
-            </div>
-
-            <div v-if="effectiveCollapsed || isPersonalSectionExpanded" class="space-y-0.5">
-              <TooltipRoot
-                v-for="item in personalNavItems"
-                :key="item.path"
-                :disabled="!effectiveCollapsed"
-              >
-                <TooltipTrigger as-child>
-                  <router-link
-                    :to="item.path"
-                    class="group sidebar-link"
-                    :class="[
-                      isActive(item.path) && 'sidebar-link-active',
-                      effectiveCollapsed && 'mx-auto size-8 justify-center px-0'
-                    ]"
-                    :aria-label="effectiveCollapsed ? item.label : undefined"
-                    :data-tour="item.path === '/keys' ? 'sidebar-my-keys' : undefined"
-                    @click="handleMenuItemClick(item.path)"
-                  >
-                    <span
-                      v-if="item.iconSvg"
-                      class="size-[15px] shrink-0 sidebar-svg-icon transition-colors"
-                      :class="
-                        isActive(item.path)
-                          ? 'text-foreground'
-                          : 'text-muted-foreground/80 group-hover:text-foreground'
-                      "
-                      v-html="sanitizeSvg(item.iconSvg)"
-                    ></span>
-                    <component
-                      v-else
-                      :is="item.icon"
-                      :stroke-width="1.75"
-                      class="size-[15px] shrink-0 transition-colors"
-                      :class="
-                        isActive(item.path)
-                          ? 'text-foreground'
-                          : 'text-muted-foreground/80 group-hover:text-foreground'
-                      "
-                    />
-                    <span v-if="!effectiveCollapsed" class="sidebar-label">{{ item.label }}</span>
-                  </router-link>
-                </TooltipTrigger>
-                <TooltipPortal>
-                  <TooltipContent
-                    side="right"
-                    :side-offset="8"
-                    class="z-50 rounded-md border border-border bg-popover px-2.5 py-1 text-xs font-medium text-popover-foreground shadow-md"
-                  >
-                    {{ item.label }}
-                  </TooltipContent>
-                </TooltipPortal>
-              </TooltipRoot>
-            </div>
-          </div>
-        </template>
-
-        <!-- Regular User View -->
-        <template v-else-if="!appStore.backendModeEnabled">
-          <div
-            v-for="section in userNavGroups"
-            :key="section.key"
-            class="sidebar-section"
+        <!-- Collapsible Personal Section for Admin (hidden in simple mode) -->
+        <div v-if="!authStore.isSimpleMode && personalNavItems.length" class="sidebar-section">
+          <button
+            v-if="!effectiveCollapsed"
+            type="button"
+            class="sidebar-section-title"
+            :aria-expanded="isPersonalSectionExpanded"
+            aria-controls="sidebar-personal"
+            @click="togglePersonalSection"
           >
-            <div
-              class="sidebar-section-title"
-              :class="{ 'sidebar-section-title-collapsed': effectiveCollapsed }"
-              :aria-hidden="effectiveCollapsed ? 'true' : 'false'"
-            >
-              <span
-                class="sidebar-section-title-text"
-                :class="{ 'sidebar-section-title-text-collapsed': effectiveCollapsed }"
-              >
-                {{ section.title }}
-              </span>
-            </div>
-
-            <div class="space-y-0.5">
-              <TooltipRoot
-                v-for="item in section.items"
-                :key="item.path"
-                :disabled="!effectiveCollapsed"
-              >
-                <TooltipTrigger as-child>
-                  <router-link
-                    :to="item.path"
-                    class="group sidebar-link"
-                    :class="[
-                      isActive(item.path) && 'sidebar-link-active',
-                      effectiveCollapsed && 'mx-auto size-8 justify-center px-0'
-                    ]"
-                    :aria-label="effectiveCollapsed ? item.label : undefined"
-                    :data-tour="item.path === '/keys' ? 'sidebar-my-keys' : undefined"
-                    @click="handleMenuItemClick(item.path)"
-                  >
-                    <span
-                      v-if="item.iconSvg"
-                      class="size-[15px] shrink-0 sidebar-svg-icon transition-colors"
-                      :class="
-                        isActive(item.path)
-                          ? 'text-foreground'
-                          : 'text-muted-foreground/80 group-hover:text-foreground'
-                      "
-                      v-html="sanitizeSvg(item.iconSvg)"
-                    ></span>
-                    <component
-                      v-else
-                      :is="item.icon"
-                      :stroke-width="1.75"
-                      class="size-[15px] shrink-0 transition-colors"
-                      :class="
-                        isActive(item.path)
-                          ? 'text-foreground'
-                          : 'text-muted-foreground/80 group-hover:text-foreground'
-                      "
-                    />
-                    <span v-if="!effectiveCollapsed" class="sidebar-label">{{ item.label }}</span>
-                  </router-link>
-                </TooltipTrigger>
-                <TooltipPortal>
-                  <TooltipContent
-                    side="right"
-                    :side-offset="8"
-                    class="z-50 rounded-md border border-border bg-popover px-2.5 py-1 text-xs font-medium text-popover-foreground shadow-md"
-                  >
-                    {{ item.label }}
-                  </TooltipContent>
-                </TooltipPortal>
-              </TooltipRoot>
-            </div>
+            <span class="sidebar-section-title-text">
+              {{ t('nav.myAccount') }}
+            </span>
+            <ChevronRight
+              :size="13"
+              :stroke-width="1.75"
+              class="shrink-0 sidebar-chevron transition-transform duration-200"
+              :class="{ 'rotate-90': isPersonalSectionExpanded }"
+            />
+          </button>
+          <div
+            v-else
+            class="sidebar-section-title sidebar-section-title-collapsed"
+            aria-hidden="true"
+          >
+            <span class="sidebar-section-title-text sidebar-section-title-text-collapsed">
+              {{ t('nav.myAccount') }}
+            </span>
           </div>
-        </template>
-      </TooltipProvider>
+
+          <div v-show="effectiveCollapsed || isPersonalSectionExpanded" id="sidebar-personal" class="space-y-0.5">
+            <ATooltip
+              v-for="item in personalNavItems"
+              :key="item.path"
+              :content="item.label"
+              position="right"
+              :disabled="!effectiveCollapsed"
+              mini
+            >
+              <router-link
+                :to="item.path"
+                class="group sidebar-link"
+                :class="[
+                  isActive(item.path) && 'sidebar-link-active',
+                  effectiveCollapsed && 'mx-auto size-8 justify-center px-0'
+                ]"
+                :aria-label="effectiveCollapsed ? item.label : undefined"
+                :data-tour="item.path === '/keys' ? 'sidebar-my-keys' : undefined"
+                @click="handleMenuItemClick(item.path)"
+              >
+                <span
+                  v-if="item.iconSvg"
+                  class="size-[15px] shrink-0 sidebar-svg-icon sidebar-item-icon"
+                  v-html="sanitizeSvg(item.iconSvg)"
+                ></span>
+                <component
+                  v-else
+                  :is="item.icon"
+                  :stroke-width="1.75"
+                  class="size-[15px] shrink-0 sidebar-item-icon"
+                />
+                <span v-if="!effectiveCollapsed" class="sidebar-label">{{ item.label }}</span>
+              </router-link>
+            </ATooltip>
+          </div>
+        </div>
+      </template>
+
+      <!-- Regular User View -->
+      <template v-else-if="!appStore.backendModeEnabled">
+        <div
+          v-for="section in userNavGroups"
+          :key="section.key"
+          class="sidebar-section"
+        >
+          <button
+            type="button"
+            class="sidebar-section-title"
+            :class="{ 'sidebar-section-title-collapsed': effectiveCollapsed, 'sidebar-section-current': isSectionActive(section) }"
+            :aria-hidden="effectiveCollapsed || undefined"
+            :aria-expanded="isSectionExpanded(section)"
+            :aria-controls="`sidebar-user-${section.key}`"
+            :disabled="effectiveCollapsed"
+            @click="toggleSection(section)"
+          >
+            <span
+              class="sidebar-section-title-text"
+              :class="{ 'sidebar-section-title-text-collapsed': effectiveCollapsed }"
+            >
+              {{ section.title }}
+            </span>
+            <ChevronRight v-if="!effectiveCollapsed" :size="13" class="sidebar-chevron" :class="{ 'rotate-90': isSectionExpanded(section) }" />
+          </button>
+
+          <div v-show="isSectionExpanded(section)" :id="`sidebar-user-${section.key}`" class="space-y-0.5">
+            <ATooltip
+              v-for="item in section.items"
+              :key="item.path"
+              :content="item.label"
+              position="right"
+              :disabled="!effectiveCollapsed"
+              mini
+            >
+              <router-link
+                :to="item.path"
+                class="group sidebar-link"
+                :class="[
+                  isActive(item.path) && 'sidebar-link-active',
+                  effectiveCollapsed && 'mx-auto size-8 justify-center px-0'
+                ]"
+                :aria-label="effectiveCollapsed ? item.label : undefined"
+                :data-tour="item.path === '/keys' ? 'sidebar-my-keys' : undefined"
+                @click="handleMenuItemClick(item.path)"
+              >
+                <span
+                  v-if="item.iconSvg"
+                  class="size-[15px] shrink-0 sidebar-svg-icon sidebar-item-icon"
+                  v-html="sanitizeSvg(item.iconSvg)"
+                ></span>
+                <component
+                  v-else
+                  :is="item.icon"
+                  :stroke-width="1.75"
+                  class="size-[15px] shrink-0 sidebar-item-icon"
+                />
+                <span v-if="!effectiveCollapsed" class="sidebar-label">{{ item.label }}</span>
+              </router-link>
+            </ATooltip>
+          </div>
+        </div>
+      </template>
     </nav>
 
-    <!-- Interactive SidebarRail (desktop toggle edge) -->
-    <button
-      type="button"
-      tabindex="-1"
-      aria-label="Toggle Sidebar"
-      :title="sidebarCollapsed ? t('nav.expand') : t('nav.collapse')"
-      class="group absolute inset-y-0 -right-1.5 z-20 hidden w-3 cursor-ew-resize items-center justify-center lg:flex"
-      @click="toggleSidebar"
-    >
-      <span class="h-full w-px bg-transparent transition-colors group-hover:bg-sidebar-border" />
-    </button>
+    <div class="sidebar-footer hidden lg:flex" :class="{ 'justify-center': effectiveCollapsed }">
+      <button
+        type="button"
+        class="sidebar-link sidebar-collapse-button"
+        :class="{ 'mx-auto size-8 justify-center px-0': effectiveCollapsed }"
+        :aria-label="sidebarCollapsed ? t('nav.expand') : t('nav.collapse')"
+        :title="sidebarCollapsed ? t('nav.expand') : t('nav.collapse')"
+        :aria-expanded="!sidebarCollapsed"
+        aria-controls="console-navigation"
+        @click="toggleSidebar"
+      >
+        <PanelLeftOpen v-if="sidebarCollapsed" :size="16" :stroke-width="1.75" />
+        <PanelLeftClose v-else :size="16" :stroke-width="1.75" />
+        <span v-if="!effectiveCollapsed" class="sidebar-label">{{ t('nav.collapse') }}</span>
+      </button>
+    </div>
   </aside>
 
   <!-- Mobile Overlay -->
   <transition name="fade">
     <div
       v-if="mobileOpen"
-      class="fixed inset-0 z-[45] bg-black/50 lg:hidden"
+      class="fixed inset-0 z-[45] bg-slate-950/45 lg:hidden"
       @click="closeMobile"
     ></div>
   </transition>
@@ -461,8 +393,11 @@ import {
   Image,
   KeyRound,
   Layers,
+  LifeBuoy,
   Network,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   PieChart,
   Puzzle,
   Radio,
@@ -481,20 +416,11 @@ import {
   Users,
   Wallet,
 } from '@lucide/vue'
-import {
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuPortal,
-  DropdownMenuRoot,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  TooltipContent,
-  TooltipPortal,
-  TooltipProvider,
-  TooltipRoot,
-  TooltipTrigger,
-} from 'reka-ui'
+import ADropdown from '@arco-design/web-vue/es/dropdown'
+import ATooltip from '@arco-design/web-vue/es/tooltip'
+import '@arco-design/web-vue/es/dropdown/style/css.js'
+import '@arco-design/web-vue/es/tooltip/style/css.js'
+const ADoption = ADropdown.Option
 import { useAdminSettingsStore, useAppStore, useAuthStore, useOnboardingStore } from '@/stores'
 import { useThemeStore } from '@/stores/theme'
 import VersionBadge from '@/components/common/VersionBadge.vue'
@@ -633,6 +559,7 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
     { path: '/available-channels', label: t('nav.availableChannels'), icon: Radio, hideInSimpleMode: true, featureFlag: flagAvailableChannels, group: 'services' },
     { path: '/monitor', label: t('nav.channelStatus'), icon: Signal, featureFlag: flagChannelMonitor, group: 'services' },
     { path: '/notifications', label: t('operations.notifications'), icon: Bell, group: 'services' },
+    { path: '/tickets', label: t('nav.supportTickets'), icon: LifeBuoy, group: 'services' },
     { path: '/subscriptions', label: t('nav.mySubscriptions'), icon: CreditCard, hideInSimpleMode: true, featureFlag: flagSubscription, group: 'billing' },
     { path: '/purchase', label: purchaseNavLabel.value, icon: Wallet, hideInSimpleMode: true, featureFlag: flagPayment, group: 'billing' },
     { path: '/orders', label: t('nav.myOrders'), icon: Receipt, hideInSimpleMode: true, featureFlag: flagPayment, group: 'billing' },
@@ -757,6 +684,7 @@ const adminNavGroups = computed((): NavSection[] => {
       children: [
         { path: '/admin/orders/dashboard', label: t('nav.paymentDashboard'), icon: PieChart },
         { path: '/admin/orders', label: t('nav.orderManagement'), icon: Receipt },
+        { path: '/admin/orders/disputes', label: t('nav.stripeDisputes'), icon: ShieldAlert },
         { path: '/admin/orders/plans', label: t('nav.paymentPlans'), icon: Package },
       ],
     },
@@ -777,6 +705,7 @@ const adminNavGroups = computed((): NavSection[] => {
       ],
     },
     { path: '/admin/announcements', label: t('operations.notifications'), icon: Bell },
+    { path: '/admin/tickets', label: t('nav.ticketManagement'), icon: LifeBuoy },
     { path: '/admin/docs', label: t('docs.adminTitle'), icon: BookOpen, hideInSimpleMode: true },
   ]
 
@@ -865,6 +794,44 @@ function isGroupActive(item: NavItem): boolean {
   return item.children.some(child => route.path === child.path)
 }
 
+function isSectionActive(section: NavSection): boolean {
+  return section.items.some((item) => isActive(item.path) || isGroupActive(item))
+}
+
+function isSectionExpanded(section: NavSection): boolean {
+  return effectiveCollapsed.value || onboardingStore.isDriverActive() || !appStore.sidebarFoldedSections.includes(section.key)
+}
+
+function toggleSection(section: NavSection) {
+  const folded = appStore.sidebarFoldedSections
+  appStore.sidebarFoldedSections = folded.includes(section.key)
+    ? folded.filter((key) => key !== section.key)
+    : [...folded, section.key]
+}
+
+watch(() => route.path, () => {
+  const sections = isAdmin.value ? adminNavGroups.value : userNavGroups.value
+  const activeSection = sections.find(isSectionActive)
+  if (activeSection && appStore.sidebarFoldedSections.includes(activeSection.key)) {
+    appStore.sidebarFoldedSections = appStore.sidebarFoldedSections.filter((key) => key !== activeSection.key)
+  }
+}, { immediate: true })
+
+function closeMobileOnEscape(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || !mobileOpen.value) return
+  closeMobile()
+  document.getElementById('console-mobile-navigation-trigger')?.focus()
+}
+
+watch(mobileOpen, async (open) => {
+  if (!open) return
+  await nextTick()
+  const nav = sidebarNavRef.value
+  const currentLink = nav?.querySelector<HTMLElement>('a[aria-current="page"]')
+  const focusTarget = currentLink ?? nav?.querySelector<HTMLElement>('button:not(:disabled), a')
+  focusTarget?.focus()
+})
+
 function isGroupExpanded(item: NavItem): boolean {
   const override = groupExpandOverrides.value.get(item.path)
   if (override !== undefined) return override
@@ -907,6 +874,7 @@ watch(
 )
 
 onMounted(() => {
+  window.addEventListener('keydown', closeMobileOnEscape)
   void refreshBatchImageAccess()
   if (isAdmin.value) {
     adminSettingsStore.fetch()
@@ -922,6 +890,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', closeMobileOnEscape)
   if (sidebarNavRef.value) {
     appStore.sidebarScrollTop = sidebarNavRef.value.scrollTop
   }
@@ -930,8 +899,8 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .sidebar-logo {
-  flex: 0 0 1.5rem;
-  min-width: 1.5rem;
+  flex: 0 0 1.75rem;
+  min-width: 1.75rem;
 }
 
 .sidebar-brand {

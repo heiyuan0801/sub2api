@@ -74,7 +74,14 @@ const mountView = () =>
         TablePageLayout: {
           template: '<div><slot name="filters" /><slot name="table" /><slot name="pagination" /></div>'
         },
-        DataTable: true,
+        DataTable: {
+          props: ['data', 'columns', 'loading'],
+          template: `<div>
+            <div v-for="(row, idx) in (data || [])" :key="row.id ?? idx">
+              <slot name="cell-actions" :row="row" />
+            </div>
+          </div>`
+        },
         Pagination: true,
         ConfirmDialog: true,
         AccountTableActions: { template: '<div><slot name="beforeCreate" /><slot name="after" /></div>' },
@@ -110,7 +117,13 @@ describe('admin AccountsView — 外审 F2:spark 影子创建接线', () => {
     for (const fn of [listAccounts, listWithEtag, getBatchTodayStats, getAllProxies, getAllGroups, duplicateAccount, createSparkShadow, showSuccess, showError]) {
       fn.mockReset()
     }
-    listAccounts.mockResolvedValue({ items: [], total: 0, page: 1, page_size: 20, pages: 0 })
+    listAccounts.mockResolvedValue({
+      items: [{ id: 42, name: 'parent-acc', platform: 'openai', type: 'oauth', status: 'active' }],
+      total: 1,
+      page: 1,
+      page_size: 20,
+      pages: 1
+    })
     listWithEtag.mockResolvedValue({ notModified: true, etag: null, data: null })
     getBatchTodayStats.mockResolvedValue({ stats: {} })
     getAllProxies.mockResolvedValue([])

@@ -1,31 +1,32 @@
 <template>
-  <div
+  <ALayout
+    has-sider
     class="console-shell flex min-h-screen text-foreground"
     :class="sidebarVariant === 'inset' ? 'bg-sidebar' : 'bg-background'"
   >
-    <!-- Full-height Left Sidebar -->
     <AppSidebar />
 
-    <!-- Right Main Pane (Airy Header + Content) -->
-    <div
+    <ALayout
       class="console-main relative flex min-w-0 flex-1 flex-col transition-all duration-200"
       :class="mainPanelClasses"
     >
       <AppHeader />
 
-      <main class="console-content flex-1 p-4 md:px-7 md:py-5">
+      <ALayoutContent class="console-content flex-1 p-4 md:px-6 md:py-5">
         <slot />
-      </main>
-    </div>
+      </ALayoutContent>
+    </ALayout>
 
     <!-- Global Command Menu (⌘K / Ctrl+K) -->
     <CommandMenu />
-  </div>
+  </ALayout>
 </template>
 
 <script setup lang="ts">
 import '@/styles/onboarding.css'
 import { computed, onBeforeUnmount, onMounted } from 'vue'
+import ALayout from '@arco-design/web-vue/es/layout'
+import '@arco-design/web-vue/es/layout/style/css.js'
 import { useAppStore } from '@/stores'
 import { useAuthStore } from '@/stores/auth'
 import { useThemeStore } from '@/stores/theme'
@@ -34,6 +35,8 @@ import { useOnboardingStore } from '@/stores/onboarding'
 import AppSidebar from './AppSidebar.vue'
 import AppHeader from './AppHeader.vue'
 import CommandMenu from '@/components/common/CommandMenu.vue'
+
+const ALayoutContent = ALayout.Content
 
 const appStore = useAppStore()
 const authStore = useAuthStore()

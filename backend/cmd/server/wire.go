@@ -128,6 +128,7 @@ func provideCleanup(
 	scheduledTestRunner *service.ScheduledTestRunnerService,
 	backupSvc *service.BackupService,
 	paymentOrderExpiry *service.PaymentOrderExpiryService,
+	supportTicketEmail *service.SupportTicketEmailWorker,
 	planPriceWorker *service.PlanPriceWorker,
 	announcementDeliveryWorker *service.AnnouncementDeliveryWorker,
 	channelMonitorRunner *service.ChannelMonitorRunner,
@@ -387,6 +388,10 @@ func provideCleanup(
 				if paymentOrderExpiry != nil {
 					paymentOrderExpiry.Stop()
 				}
+				return nil
+			}},
+			{"SupportTicketEmailWorker", func() error {
+				supportTicketEmail.Stop()
 				return nil
 			}},
 			{"PlanPriceWorker", func() error {

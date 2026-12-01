@@ -15,15 +15,19 @@
       <div class="public-navigation-and-tools" :class="{ 'is-open': mobileOpen }">
         <nav v-if="isLanding" id="public-navigation" class="public-navigation" :class="{ 'is-open': mobileOpen }" :aria-label="t('publicSite.nav.mainNavigation')">
           <RouterLink v-if="showModels" :to="localizedPublicPath('/model-plaza', locale)" @click="mobileOpen = false">{{ t('publicSite.market.heading') }}</RouterLink>
-          <DropdownMenuRoot v-for="group in landingMenus" :key="group.label" :modal="false">
-            <DropdownMenuTrigger class="landing-menu-trigger">{{ group.label }} <Icon name="chevronDown" size="xs" aria-hidden="true" /></DropdownMenuTrigger>
-            <DropdownMenuContent class="landing-menu-items" :side-offset="10" :collision-padding="12" align="start">
-              <DropdownMenuItem v-for="item in group.items" :key="item.label" as-child>
-                <a v-if="typeof item.to === 'string' && item.to.startsWith('#')" :href="item.to" @click="mobileOpen = false">{{ item.label }}</a>
-                <RouterLink v-else :to="item.to" @click="mobileOpen = false">{{ item.label }}</RouterLink>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenuRoot>
+          <ADropdown v-for="group in landingMenus" :key="group.label" position="bl" trigger="click">
+            <button type="button" class="landing-menu-trigger">
+              {{ group.label }} <Icon name="chevronDown" size="xs" aria-hidden="true" />
+            </button>
+            <template #content>
+              <div class="landing-menu-items">
+                <ADoption v-for="item in group.items" :key="item.label" class="!p-0">
+                  <a v-if="typeof item.to === 'string' && item.to.startsWith('#')" :href="item.to" @click="mobileOpen = false">{{ item.label }}</a>
+                  <RouterLink v-else :to="item.to" @click="mobileOpen = false">{{ item.label }}</RouterLink>
+                </ADoption>
+              </div>
+            </template>
+          </ADropdown>
           <a href="#quick-start" @click="mobileOpen = false">API</a>
           <RouterLink :to="localizedPublicPath('/docs', locale)" @click="mobileOpen = false">{{ t('docs.title') }}</RouterLink>
           <RouterLink v-if="showModels" :to="localizedPublicPath('/model-plaza', locale)" @click="mobileOpen = false">{{ copy.pricing }}</RouterLink>
@@ -31,9 +35,11 @@
         <nav v-else id="public-navigation" class="public-navigation" :class="{ 'is-open': mobileOpen }" :aria-label="t('publicSite.nav.mainNavigation')">
           <RouterLink :to="localizedPublicPath('/home', locale)">{{ t('publicSite.market.home') }}</RouterLink>
           <RouterLink v-if="showModels" :to="localizedPublicPath('/model-plaza', locale)" @click="mobileOpen = false">{{ t('publicSite.market.heading') }}</RouterLink>
-          <RouterLink v-if="showMonitor" to="/monitor" @click="mobileOpen = false">{{ t('nav.channelStatus') }}</RouterLink>
-          <RouterLink :to="localizedPublicPath('/home#quick-start', locale)" @click="mobileOpen = false">{{ t('publicSite.nav.quickStart') }}</RouterLink>
+          <RouterLink :to="localizedPublicPath('/quickstart', locale)" @click="mobileOpen = false">{{ t('publicPortal.nav.quickstart') }}</RouterLink>
           <RouterLink :to="localizedPublicPath('/docs', locale)" @click="mobileOpen = false">{{ t('docs.title') }}</RouterLink>
+          <RouterLink :to="localizedPublicPath('/status', locale)" @click="mobileOpen = false">{{ t('publicPortal.nav.serviceStatus') }}</RouterLink>
+          <RouterLink :to="localizedPublicPath('/support', locale)" @click="mobileOpen = false">{{ t('publicPortal.nav.support') }}</RouterLink>
+          <RouterLink v-if="showMonitor" to="/monitor" @click="mobileOpen = false">{{ t('nav.channelStatus') }}</RouterLink>
           <a v-if="docUrl" :href="docUrl" target="_blank" rel="noopener noreferrer" @click="mobileOpen = false">{{ t('publicSite.nav.helpCenter') }} <Icon name="externalLink" size="xs" /></a>
         </nav>
 
@@ -74,8 +80,10 @@ import { Button } from '@/components/ui/button'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { getActivePinia } from 'pinia'
 import { Monitor, Moon, Sun } from '@lucide/vue'
-import { DropdownMenuContent, DropdownMenuItem, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui'
+import ADropdown from '@arco-design/web-vue/es/dropdown'
+import '@arco-design/web-vue/es/dropdown/style/css.js'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+const ADoption = ADropdown.Option
 import { useI18n } from 'vue-i18n'
 import { localizedPublicPath } from '@/i18n/localeConfig'
 import Icon from '@/components/icons/Icon.vue'
@@ -134,8 +142,11 @@ const landingMenus = computed(() => [
     { label: t('publicHome.actions.dashboard'), to: dashboardTarget.value },
   ] },
   { label: copy.value.resources, items: [
-    { label: t('publicSite.nav.quickStart'), to: '#quick-start' },
+    { label: t('publicPortal.nav.quickstart'), to: localizedPublicPath('/quickstart', locale.value) },
     { label: t('publicSite.nav.apiDocs'), to: localizedPublicPath('/docs/api', locale.value) },
+    { label: t('publicPortal.nav.serviceStatus'), to: localizedPublicPath('/status', locale.value) },
+    { label: t('publicPortal.nav.support'), to: localizedPublicPath('/support', locale.value) },
+    { label: t('publicPortal.nav.terms'), to: localizedPublicPath('/terms', locale.value) },
     ...(showMonitor.value ? [{ label: t('nav.channelStatus'), to: '/monitor' }] : []),
     { label: t('publicSite.footer.usage'), to: '/key-usage' },
   ] },
@@ -152,6 +163,8 @@ function synchronizeTheme() {
     fallbackThemeMode.value === 'dark' ||
     (fallbackThemeMode.value === 'system' && Boolean(systemTheme?.matches))
   document.documentElement.classList.toggle('dark', fallbackIsDark.value)
+  if (fallbackIsDark.value) document.body.setAttribute('arco-theme', 'dark')
+  else document.body.removeAttribute('arco-theme')
 }
 
 function applyTheme(mode: ThemeMode) {
@@ -193,13 +206,13 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .public-header {
-  --public-nav-bg: rgb(250 250 252 / 90%);
-  --public-nav-panel: #fafafc;
-  --public-nav-ink: #1d1d1f;
-  --public-nav-muted: #56565b;
-  --public-nav-line: rgb(0 0 0 / 9%);
-  --public-nav-hover: rgb(0 0 0 / 5%);
-  --public-nav-accent: #0066cc;
+  --public-nav-bg: rgb(255 255 255 / 92%);
+  --public-nav-panel: #ffffff;
+  --public-nav-ink: #1d2129;
+  --public-nav-muted: #4e5969;
+  --public-nav-line: #e5e8ef;
+  --public-nav-hover: rgb(22 93 255 / 6%);
+  --public-nav-accent: #165dff;
   position: sticky;
   top: 0;
   z-index: 40;
@@ -209,13 +222,13 @@ onBeforeUnmount(() => {
   backdrop-filter: saturate(160%) blur(20px);
 }
 .dark .public-header {
-  --public-nav-bg: rgb(22 22 23 / 90%);
-  --public-nav-panel: #161617;
-  --public-nav-ink: #f5f5f7;
-  --public-nav-muted: #b5b5bd;
-  --public-nav-line: rgb(255 255 255 / 12%);
-  --public-nav-hover: rgb(255 255 255 / 8%);
-  --public-nav-accent: #2997ff;
+  --public-nav-bg: rgb(20 27 41 / 92%);
+  --public-nav-panel: #171f2e;
+  --public-nav-ink: #edf2fa;
+  --public-nav-muted: #9aa7bd;
+  --public-nav-line: #253147;
+  --public-nav-hover: rgb(64 128 255 / 12%);
+  --public-nav-accent: #4080ff;
 }
 .public-header-inner {
   display: flex;
@@ -300,12 +313,12 @@ onBeforeUnmount(() => {
 }
 .public-icon-button:hover { background: var(--public-nav-hover); }
 .public-header-primary {
-  border-radius: 999px;
-  background: #0066cc;
+  border-radius: 8px;
+  background: #165dff;
   color: #fff;
   font-weight: 500;
 }
-.public-header-primary:hover { background: #0059b3; color: #fff; }
+.public-header-primary:hover { background: #0e42d2; color: #fff; }
 .public-header-login { border-radius: 999px; color: var(--public-nav-muted); }
 .public-menu-toggle { display: none; }
 .public-language :deep(button) { color: var(--public-nav-muted); }

@@ -1,10 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DOMWrapper, enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 
 import type { ApiKey } from '@/types'
 import { keysAPI } from '@/api'
 import KeysView from '../KeysView.vue'
+
+enableAutoUnmount(afterEach)
 
 const {
   listKeys,
@@ -223,8 +225,9 @@ const IconStub = {
   template: '<span data-test="icon">{{ name }}</span>',
 }
 
-const mountView = async () => {
+const mountView = async (attachTo?: HTMLElement) => {
   const wrapper = mount(KeysView, {
+    attachTo,
     global: {
       stubs: {
         AppLayout: AppLayoutStub,
@@ -248,7 +251,7 @@ const mountView = async () => {
         EndpointPopover: true,
         GroupBadge: true,
         GroupOptionItem: true,
-        Teleport: true,
+        Teleport: !attachTo,
       },
     },
   })
@@ -432,10 +435,10 @@ describe('user KeysView column settings', () => {
   })
 
   it('shows a hidden column when toggled and persists the preference', async () => {
-    const wrapper = await mountView()
+    const wrapper = await mountView(document.body)
 
     await wrapper.get('button[title="Column Settings"]').trigger('click')
-    await getButtonByText(wrapper, 'Rate Limit').trigger('click')
+    await new DOMWrapper(document.body).get('[data-testid="keys-column-toggle-rate_limit"] input').setValue(true)
     await nextTick()
 
     expect(visibleColumnKeys(wrapper)).toContain('rate_limit')
@@ -446,10 +449,10 @@ describe('user KeysView column settings', () => {
   })
 
   it('shows the API key ID column when toggled', async () => {
-    const wrapper = await mountView()
+    const wrapper = await mountView(document.body)
 
     await wrapper.get('button[title="Column Settings"]').trigger('click')
-    await getButtonByText(wrapper, 'ID').trigger('click')
+    await new DOMWrapper(document.body).get('[data-testid="keys-column-toggle-id"] input').setValue(true)
     await nextTick()
 
     expect(visibleColumnKeys(wrapper)).toContain('id')
@@ -465,10 +468,10 @@ describe('user KeysView column settings', () => {
       page_size: 20,
       pages: 1,
     })
-    const wrapper = await mountView()
+    const wrapper = await mountView(document.body)
 
     await wrapper.get('button[title="Column Settings"]').trigger('click')
-    await getButtonByText(wrapper, 'Last Used IP').trigger('click')
+    await new DOMWrapper(document.body).get('[data-testid="keys-column-toggle-last_used_ip"] input').setValue(true)
     await nextTick()
 
     expect(visibleColumnKeys(wrapper)).toContain('last_used_ip')
@@ -499,12 +502,12 @@ describe('user KeysView column settings', () => {
   })
 
   it('does not include always-visible columns in the toggleable menu', async () => {
-    const wrapper = await mountView()
+    const wrapper = await mountView(document.body)
 
     await wrapper.get('button[title="Column Settings"]').trigger('click')
     await nextTick()
 
-    const columnMenuText = wrapper.text()
+    const columnMenuText = new DOMWrapper(document.body).get('.arco-popover').text()
     expect(columnMenuText).toContain('API Key')
     expect(columnMenuText).toContain('ID')
     expect(columnMenuText).toContain('Current Concurrency')

@@ -88,6 +88,7 @@ export default {
       "priceNote": "卡片展示所列群組的標準時段基礎價格。開啟詳情可查看其他符合條件的群組及完整計費規則。",
       "offerCount": "{count} 筆群組報價",
       "comparisonPriceNote": "表中為標準時段價格，選取模型可查看完整計費規則。",
+      "unitPrice": "單次 / 單張價格",
       "scrollPrices": "橫向滑動查看所有報價"
     },
     "modelDetail": {
@@ -729,6 +730,251 @@ export default {
       "navigate": "切換",
       "select": "確認",
       "close": "關閉"
+    }
+  },
+  "publicPortal": {
+    "nav": {
+      "quickstart": "快速開始",
+      "serviceStatus": "服務狀態",
+      "support": "技術支援",
+      "terms": "客戶條款"
+    },
+    "quickstart": {
+      "documentTitle": "快速開始指南",
+      "eyebrow": "串接指南",
+      "title": "從模型定價到第一個串流請求",
+      "subtitle": "依照以下六個步驟查看模型目錄與定價、註冊登入、儲值付款、建立 API 金鑰、送出第一個串流請求並核對用量與請求 ID。",
+      "primaryCtaAuthenticated": "進入控制台",
+      "primaryCtaRegister": "建立帳號",
+      "primaryCtaLogin": "登入",
+      "secondaryCtaModels": "瀏覽模型目錄",
+      "secondaryCtaDocs": "閱讀文件",
+      "copyBaseUrl": "複製 Base URL",
+      "baseUrlCopied": "已複製 Base URL",
+      "firstRequestTitle": "首個串流請求範例",
+      "placeholdersHint": "預留位置說明：請將 YOUR_API_KEY 替換為控制台金鑰，將 MODEL_ID 替換為目錄中的可用模型 ID；本頁不虛構模型名稱或價格。",
+      "stepsOutlineTitle": "接入步驟",
+      "jumpToSnippet": "前往頂部請求範例",
+      "endpointsSummary": "相容端點：{openai} · {anthropic}",
+      "registrationDisabledBadge": "暫未開放自助註冊",
+      "paymentDisabledBadge": "僅支援兌換碼",
+      "stepShort": {
+        "pricing": "模型與定價",
+        "account": "帳號登入",
+        "payment": "餘額與兌換",
+        "apiKey": "建立金鑰",
+        "stream": "串流首請求",
+        "usage": "用量與請求 ID",
+      },
+      "stepLabel": "第 {step} 步",
+      "steps": {
+        "pricing": {
+          "title": "1. 查看定價與模型目錄",
+          "description": "在開始呼叫前，先查看可用群組、計費模式（Token、按次、圖片或影片）與價格。",
+          "actionModels": "開啟模型目錄",
+          "actionLoginModels": "登入後查看模型",
+          "actionDocs": "開啟文件",
+          "noteProtected": "此部署需要登入後才可存取模型目錄。"
+        },
+        "account": {
+          "title": "2. 註冊或登入帳號",
+          "description": "建立新帳號或登入現有帳號以管理金鑰、付款與用量紀錄。繼續前可先查閱站點設定的客戶協議。",
+          "actionRegister": "建立帳號",
+          "actionLogin": "登入",
+          "actionConsole": "前往控制台",
+          "actionTerms": "客戶條款",
+          "registrationClosedNote": "目前未開放自助註冊，請使用既有帳號登入。"
+        },
+        "payment": {
+          "title": "3. 儲值餘額或購買方案",
+          "description": "使用本站設定的付款方式儲值餘額或購買適用方案。",
+          "actionPayment": "前往付款",
+          "actionRedeem": "兌換餘額碼",
+          "actionOrders": "查看我的訂單",
+          "noteRedeemOnly": "本站未啟用線上付款，請使用兌換碼或聯絡支援。"
+        },
+        "apiKey": {
+          "title": "4. 建立 API 金鑰",
+          "description": "在控制台產生 API 金鑰，並選擇包含目標模型的可用群組。",
+          "actionKeys": "建立 API 金鑰",
+          "tip": "請妥善保管金鑰，避免在前端程式碼公開。建議為不同應用建立獨立金鑰以便單獨限額與撤銷。"
+        },
+        "stream": {
+          "title": "5. 送出第一個串流請求",
+          "description": "將 OpenAI 或 Anthropic 相容用戶端指向本閘道 Base URL 並啟用 stream。在 curl 加上 -i 可檢視 X-Client-Request-ID 回應標頭。",
+          "baseUrlLabel": "閘道 Base URL",
+          "copySnippet": "複製範例",
+          "copied": "已複製",
+          "openaiTab": "OpenAI 對話（串流）",
+          "anthropicTab": "Anthropic Messages（串流）",
+          "curlNote": "請將 YOUR_API_KEY 替換為您的金鑰，將 MODEL_ID 替換為目錄中的可用模型 ID。"
+        },
+        "usage": {
+          "title": "6. 核對用量並複製請求 ID",
+          "description": "開啟控制台的「用量紀錄」確認 Token、延遲與費用；需要排障支援時可直接從記錄列複製持久化請求 ID。",
+          "actionUsage": "開啟用量紀錄",
+          "actionKeyUsage": "公開金鑰用量查詢",
+          "actionSupport": "需要協助？聯絡支援",
+          "requestIdNote": "標準 HTTP 請求會在回應標頭回傳 X-Client-Request-ID，並於用量紀錄持久化為 client:<X-Client-Request-ID>；WebSocket 或非同步任務可能記錄專屬請求 ID。"
+        }
+      },
+      "resourcesTitle": "相關資源",
+      "resourcesSubtitle": "查看即時服務就緒狀態、查閱營運商設定的條款，或攜帶請求 ID 聯絡支援。"
+    },
+    "status": {
+      "documentTitle": "服務狀態",
+      "eyebrow": "即時就緒探測",
+      "title": "服務狀態",
+      "subtitle": "優先透過 HA 邊緣就緒介面（/ingress-ready）檢測，單機或未設定邊緣時回退至 /api/v1/status，並區分探測範圍與未觀測項。",
+      "refresh": "立即重新檢測",
+      "checking": "檢測中...",
+      "probeTarget": "檢測端點",
+      "httpStatus": "HTTP 狀態碼",
+      "latency": "探測延遲",
+      "lastChecked": "最後檢測時間",
+      "notAvailable": "無資料",
+      "scopeBadges": {
+        "haIngress": "HA 邊緣入口",
+        "nodeStatus": "目前入口節點"
+      },
+      "states": {
+        "checking": {
+          "badge": "檢測中",
+          "title": "正在檢測即時就緒狀態...",
+          "description": "優先探測 /ingress-ready，未設定時回退至 /api/v1/status。"
+        },
+        "ready": {
+          "badge": "就緒"
+        },
+        "readyIngress": {
+          "title": "HA 邊緣入口已就緒",
+          "description": "HA 邊緣從 /ingress-ready 回傳 HTTP 200（ready），涵蓋管理端、常規推理與 Responses 路由。"
+        },
+        "readyNode": {
+          "title": "目前入口節點已就緒",
+          "description": "回應節點從 /api/v1/status 回傳 HTTP 200（ready），僅代表目前入口節點本地依賴檢查通過。"
+        },
+        "notReady": {
+          "badge": "不可用"
+        },
+        "notReadyIngress": {
+          "title": "HA 邊緣回報不可用",
+          "description": "HA 邊緣從 /ingress-ready 回傳 HTTP 503（unavailable），至少一類核心路由目前不可用。"
+        },
+        "notReadyNode": {
+          "title": "目前入口節點未就緒",
+          "description": "/api/v1/status 回傳 HTTP 503（not_ready），可能處於依賴異常、維護模式或排空狀態。"
+        },
+        "unobserved": {
+          "badge": "未觀測",
+          "title": "無法從公開網路觀測即時就緒狀態",
+          "description": "/ingress-ready 與 /api/v1/status 皆未回傳約定的就緒格式（最近 HTTP {status}）。"
+        },
+        "timeout": {
+          "badge": "偵測逾時",
+          "title": "就緒檢查請求逾時",
+          "description": "瀏覽器在限定時間內未收到 /ingress-ready 或 /api/v1/status 的回應，請檢查網路連線或稍後重試。",
+        },
+        "unreachable": {
+          "badge": "無法連線",
+          "title": "無法連線至就緒檢查端點",
+          "description": "瀏覽器請求失敗或逾時，可能是網路中斷、代理阻擋或閘道異常。"
+        }
+      },
+      "fallbackTrace": "已偵測 /ingress-ready（HTTP {ingressStatus}），自動回退至 /api/v1/status",
+      "fallbackTraceError": "/ingress-ready 無法連線，已自動回退至 /api/v1/status",
+      "probeBreakdownTitle": "即時偵測明細",
+      "probeRows": {
+        "haIngressName": "HA 邊緣入口就緒",
+        "nodeStatusName": "目前入口節點狀態",
+        "notConfiguredFallback": "未啟用（HTTP {status}），已回退節點檢測",
+        "skippedCovered": "已由 HA 邊緣涵蓋",
+        "timeout": "請求逾時",
+        "failed": "連線失敗",
+        "unexpected": "非預期回應（HTTP {status}）",
+      },
+      "notObservedTag": "未觀測",
+      "monitorAuthNote": "檢視管道監控需先登入帳號",
+      "nextStepsTitle": "相關入口",
+      "scopeTitle": "已觀測與未觀測範圍",
+      "observedTitle": "目前觀測內容",
+      "observedItems": {
+        "haIngress": "HA 邊緣就緒（/ingress-ready）：不走快取的即時檢測，涵蓋管理端、常規推理與 Responses 路由。",
+        "nodeStatus": "入口節點狀態（/api/v1/status）：不走快取的即時檢測，僅探測目前回應節點的資料庫、Redis 與維護/排空狀態。"
+      },
+      "unobservedTitle": "本頁未觀測內容",
+      "unobservedItems": {
+        "history": "不記錄也不顯示歷史可用率百分比、SLA 指標或事件時間軸。",
+        "upstreams": "不量測各別上游 AI 供應商或單一模型的健康狀態。",
+        "regions": "不觀測跨區延遲或個別帳號限流配額。"
+      },
+      "channelMonitorCta": "開啟渠道監控",
+      "supportCta": "附上請求 ID 回報問題",
+      "quickstartCta": "返回快速開始"
+    },
+    "support": {
+      "documentTitle": "技術支援",
+      "eyebrow": "客戶支援",
+      "title": "取得協助與提供請求 ID",
+      "subtitle": "請優先提供從「用量紀錄」頁複製的持久化請求 ID；若請求失敗未入庫，請同時提供 X-Request-ID 與 X-Client-Request-ID 回應標頭。",
+      "contactTitle": "站點聯絡方式",
+      "contactConfiguredHint": "來自本站點公開聯絡方式設定。",
+      "contactEmptyTitle": "尚未設定公開聯絡方式",
+      "contactEmptyDescription": "管理員尚未發布公開的 contact_info 聯絡資訊，請留意控制台公告或聯絡您的管理員。",
+      "copyContact": "複製聯絡方式",
+      "copied": "已複製",
+      "requestIdTitle": "如何找到並複製請求 ID",
+      "requestIdSteps": {
+        "fromUsageTitle": "方式一：優先從用量紀錄頁複製（建議）",
+        "fromUsageBody": "登入後開啟「用量紀錄」，找到對應呼叫並點擊「請求 ID」欄位的複製按鈕（標準 HTTP 呼叫通常為 client:<X-Client-Request-ID>）。",
+        "fromHeaderTitle": "方式二：請求失敗時同時提供 X-Request-ID 與 X-Client-Request-ID",
+        "fromHeaderBody": "若請求在寫入用量前失敗，請同時截取 HTTP 回應標頭中的 X-Request-ID 與 X-Client-Request-ID 以便快速關聯日誌。"
+      },
+      "openUsageCta": "開啟用量紀錄",
+      "openKeyUsageCta": "公開金鑰用量查詢",
+      "openStatusCta": "查看服務狀態",
+      "helperTitle": "支援摘要整理工具",
+      "helperDescription": "貼上用量請求 ID（或失敗請求的 X-Request-ID 與 X-Client-Request-ID）、模型與說明以複製摘要。",
+      "requestIdInputLabel": "用量請求 ID（或 X-Client-Request-ID / X-Request-ID）",
+      "requestIdInputPlaceholder": "例如：client:550e8400-e29b-41d4-a716-446655440000",
+      "modelInputLabel": "模型（選填）",
+      "modelInputPlaceholder": "例如：gpt-4o / claude-sonnet-4-5",
+      "issueInputLabel": "問題說明（選填）",
+      "issueInputPlaceholder": "HTTP 狀態碼、失敗時的 X-Request-ID、錯誤訊息或串流中斷情況",
+      "copySummary": "複製支援摘要",
+      "summaryCopied": "摘要已複製",
+      "channelsLabel": "可用聯絡管道",
+      "operatorNoteLabel": "營運方原備註",
+      "openLink": "開啟連結",
+      "sendEmail": "寄送郵件",
+      "selfServiceTitle": "可用自助排查入口",
+      "openDocsCta": "查閱使用文件",
+      "openHelpCenterCta": "說明中心",
+      "copyValue": "複製",
+      "timeInputLabel": "發生時間（選填）",
+      "timeInputPlaceholder": "例如：2026-12-01 14:30 UTC+8",
+      "fillCurrentTime": "填入目前時間",
+      "clearForm": "清空",
+      "copyFailed": "複製失敗，請手動選取摘要文字複製",
+      "copyOnlyNote": "本頁僅用於整理並複製排障摘要，不會自動建立工單或發送訊息；複製後請透過上方可用聯絡管道傳送。",
+      "summaryPreviewLabel": "摘要預覽"
+    },
+    "terms": {
+      "documentTitle": "客戶條款與協議",
+      "eyebrow": "政策與協議",
+      "title": "客戶條款與協議",
+      "subtitle": "展示本站點營運者透過登入協議設定發布的正式文件。",
+      "updatedAt": "最後更新：{date}",
+      "openDocument": "閱讀全文",
+      "availableDocumentsTitle": "已設定的協議文件",
+      "pendingReviewTitle": "客戶條款待營運審核發布",
+      "pendingReviewDescription": "目前尚未設定公開的登入協議文件。本頁不會虛構佔位法律條文，請待營運發布後查閱或聯絡營運者。",
+      "emptyDocumentBadge": "待補充內容",
+      "contactNoteTitle": "對條款或計費有疑問？",
+      "contactNoteEmpty": "尚未設定公開聯絡方式。",
+      "backToQuickstart": "快速開始指南",
+      "goToSupport": "技術支援",
+      "goToLogin": "登入"
     }
   }
 }

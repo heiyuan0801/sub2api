@@ -21,7 +21,7 @@ async function open(searchable: boolean | 'auto' = 'auto') {
       { value: 'beta', label: 'Beta' },
     ] },
   })
-  wrapper.get<HTMLButtonElement>('button').element.focus()
+  wrapper.get<HTMLInputElement>('.arco-select-view-input').element.focus()
   await press('ArrowDown')
   await nextTick()
 }
@@ -29,27 +29,32 @@ async function open(searchable: boolean | 'auto' = 'auto') {
 describe('Select keyboard focus', () => {
   it.each([false, 'auto'] as const)('selects an enabled option without a search input (%s)', async (searchable) => {
     await open(searchable)
-    expect(document.activeElement).toBe(document.querySelector('[role="listbox"]'))
+    const input = wrapper.get<HTMLInputElement>('.arco-select-view-input').element
+    expect(document.activeElement).toBe(input)
     await press('ArrowDown')
     await press('Enter')
+    await nextTick()
     expect(wrapper.emitted('update:modelValue')).toEqual([['beta']])
-    expect(wrapper.get('button').attributes('aria-expanded')).toBe('false')
-    expect(document.activeElement).toBe(wrapper.get('button').element)
+    expect(input.getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(input)
   })
 
   it('allows Escape to close a non-searchable dropdown and restore trigger focus', async () => {
     await open(false)
+    const input = wrapper.get<HTMLInputElement>('.arco-select-view-input').element
     await press('Escape')
-    expect(wrapper.get('button').attributes('aria-expanded')).toBe('false')
-    expect(document.activeElement).toBe(wrapper.get('button').element)
+    await nextTick()
+    expect(input.getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(input)
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
   it('keeps focus in the search input when search is enabled', async () => {
     await open(true)
-    expect(document.activeElement).toBe(document.querySelector('.select-search-input'))
+    expect(document.activeElement).toBe(wrapper.get<HTMLInputElement>('.arco-select-view-input').element)
     await press('ArrowDown')
     await press('Enter')
+    await nextTick()
     expect(wrapper.emitted('update:modelValue')).toEqual([['beta']])
   })
 })

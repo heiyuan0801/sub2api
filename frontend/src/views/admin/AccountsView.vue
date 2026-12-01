@@ -18,16 +18,17 @@
           >
             <template #after>
               <!-- Auto Refresh Dropdown -->
-              <div class="relative" ref="autoRefreshDropdownRef">
-                <button
-                  @click="
-                    showAutoRefreshDropdown = !showAutoRefreshDropdown;
-                    showAccountToolsDropdown = false
-                  "
-                  class="btn btn-secondary px-2.5 md:px-3"
+              <APopover v-model:popup-visible="showAutoRefreshDropdown" trigger="click" position="br">
+                <AButton
+                  type="outline"
                   :title="t('admin.accounts.autoRefresh')"
+                  :aria-label="t('admin.accounts.autoRefresh')"
+                  :aria-expanded="showAutoRefreshDropdown"
+                  @keydown.esc.stop="showAutoRefreshDropdown = false"
                 >
-                  <Icon name="refresh" size="sm" :class="[autoRefreshEnabled ? 'animate-spin' : '']" />
+                  <template #icon>
+                    <Icon name="refresh" size="sm" :class="{ 'animate-spin': autoRefreshEnabled }" />
+                  </template>
                   <span class="hidden md:inline tabular-nums">
                     {{
                       autoRefreshEnabled
@@ -35,52 +36,41 @@
                         : t('admin.accounts.autoRefresh')
                     }}
                   </span>
-                </button>
-                <div
-                  v-if="showAutoRefreshDropdown"
-                  class="absolute right-0 z-50 mt-1.5 w-56 origin-top-right rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md"
-                >
-                  <button
-                    @click="setAutoRefreshEnabled(!autoRefreshEnabled)"
-                    class="flex w-full items-center justify-between rounded-sm px-2.5 py-1.5 text-sm text-popover-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-                  >
-                    <span>{{ t('admin.accounts.enableAutoRefresh') }}</span>
-                    <Icon v-if="autoRefreshEnabled" name="check" size="sm" class="text-primary" />
-                  </button>
-                  <div class="my-1 border-t border-border"></div>
-                  <button
-                    v-for="sec in autoRefreshIntervals"
-                    :key="sec"
-                    @click="setAutoRefreshInterval(sec)"
-                    class="flex w-full items-center justify-between rounded-sm px-2.5 py-1.5 text-sm text-popover-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-                  >
-                    <span class="tabular-nums">{{ autoRefreshIntervalLabel(sec) }}</span>
-                    <Icon v-if="autoRefreshIntervalSeconds === sec" name="check" size="sm" class="text-primary" />
-                  </button>
-                </div>
-              </div>
+                </AButton>
+                <template #content>
+                  <div class="grid w-48 gap-2" @keydown.esc.stop="showAutoRefreshDropdown = false">
+                    <ACheckbox :model-value="autoRefreshEnabled" @change="setAutoRefreshEnabled(!autoRefreshEnabled)">
+                      {{ t('admin.accounts.enableAutoRefresh') }}
+                    </ACheckbox>
+                    <ADivider class="!my-1" />
+                    <ARadioGroup :model-value="autoRefreshIntervalSeconds" direction="vertical" @change="onAutoRefreshIntervalChange">
+                      <ARadio v-for="sec in autoRefreshIntervals" :key="sec" :value="sec">
+                        {{ autoRefreshIntervalLabel(sec) }}
+                      </ARadio>
+                    </ARadioGroup>
+                  </div>
+                </template>
+              </APopover>
 
               <!-- More Tools Dropdown -->
-              <div class="relative" ref="accountToolsDropdownRef">
-                <button
-                  ref="accountToolsTriggerRef"
-                  @click="toggleAccountToolsDropdown"
-                  class="btn btn-secondary px-2.5 md:px-3"
+              <APopover v-model:popup-visible="showAccountToolsDropdown" trigger="click" position="br">
+                <AButton
+                  type="outline"
                   :title="t('admin.accounts.moreActions')"
+                  :aria-label="t('admin.accounts.moreActions')"
                   :aria-expanded="showAccountToolsDropdown"
+                  @keydown.esc.stop="showAccountToolsDropdown = false"
                 >
-                  <Icon name="more" size="sm" />
+                  <template #icon><Icon name="more" size="sm" /></template>
                   <span class="hidden md:inline">{{ t('admin.accounts.moreActions') }}</span>
-                  <Icon name="chevronDown" size="xs" class="hidden md:inline text-muted-foreground" />
-                </button>
-                <Teleport to="body">
+                </AButton>
+                <template #content>
                   <div
-                    v-if="showAccountToolsDropdown"
-                    class="fixed z-[9999] origin-top-right overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md"
-                    :style="accountToolsDropdownStyle"
-                    @click.stop
+                    data-testid="account-tools-menu"
+                    class="max-h-[min(62dvh,30rem)] w-[min(18rem,calc(100vw_-_4rem))] overflow-y-auto"
+                    @keydown.esc.stop="showAccountToolsDropdown = false"
                   >
-                    <div class="overflow-y-auto p-1.5" :style="{ maxHeight: `${accountToolsDropdownPosition.maxHeight}px` }">
+                    <div class="p-1">
                       <div class="px-2 py-1.5">
                         <div class="text-[11px] font-medium text-muted-foreground">
                           {{ t('admin.accounts.dataActions') }}
@@ -142,20 +132,18 @@
                         </div>
                       </div>
                       <div class="grid grid-cols-1 gap-0.5">
-                        <button
+                        <ACheckbox
                           v-for="col in toggleableColumns"
                           :key="col.key"
-                          @click="toggleColumn(col.key)"
-                          class="flex w-full items-center justify-between rounded-sm px-2.5 py-1.5 text-sm text-popover-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-                        >
-                          <span class="truncate">{{ col.label }}</span>
-                          <Icon v-if="isColumnVisible(col.key)" name="check" size="sm" class="shrink-0 text-primary" />
-                        </button>
+                          :model-value="isColumnVisible(col.key)"
+                          class="px-2.5 py-1.5"
+                          @change="toggleColumn(col.key)"
+                        >{{ col.label }}</ACheckbox>
                       </div>
                     </div>
                   </div>
-                </Teleport>
-              </div>
+                </template>
+              </APopover>
             </template>
           </AccountTableActions>
         </div>
@@ -459,10 +447,21 @@
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>
                 <span class="text-xs">{{ t('common.delete') }}</span>
               </button>
-              <button @click="openMenu(row, $event)" class="flex flex-col items-center gap-0.5 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 12a.75.75 0 11-1.5 0 .75.75 0 011.5 0zM12.75 12a.75.75 0 11-1.5 0 .75.75 0 011.5 0zM18.75 12a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" /></svg>
-                <span class="text-xs">{{ t('common.more') }}</span>
-              </button>
+              <AccountActionMenu
+                :account="row"
+                :popup-visible="openActionMenuAccountId === row.id"
+                @update:popup-visible="handleActionMenuVisibleChange(row.id, $event)"
+                @test="handleTest"
+                @stats="handleViewStats"
+                @schedule="handleSchedule"
+                @duplicate="handleDuplicateAccount"
+                @reauth="handleReAuth"
+                @refresh-token="handleRefresh"
+                @recover-state="handleRecoverState"
+                @reset-quota="handleResetQuota"
+                @set-privacy="handleSetPrivacy"
+                @create-spark-shadow="handleCreateSparkShadow"
+              />
             </div>
           </template>
         </DataTable>
@@ -476,7 +475,6 @@
     <AccountTestModal v-if="showTest" :show="showTest" :account="testingAcc" @close="closeTestModal" />
     <AccountStatsModal v-if="showStats" :show="showStats" :account="statsAcc" @close="closeStatsModal" />
     <ScheduledTestsPanel v-if="showSchedulePanel" :show="showSchedulePanel" :account-id="scheduleAcc?.id ?? null" :model-options="scheduleModelOptions" @close="closeSchedulePanel" />
-    <AccountActionMenu :show="menu.show" :account="menu.acc" :anchor-rect="menu.anchorRect" @close="menu.show = false" @test="handleTest" @stats="handleViewStats" @schedule="handleSchedule" @duplicate="handleDuplicateAccount" @reauth="handleReAuth" @refresh-token="handleRefresh" @recover-state="handleRecoverState" @reset-quota="handleResetQuota" @set-privacy="handleSetPrivacy" @create-spark-shadow="handleCreateSparkShadow" />
     <SyncFromCrsModal v-if="showSync" :show="showSync" @close="showSync = false" @synced="reload" />
     <ImportDataModal v-if="showImportData" :show="showImportData" @close="showImportData = false" @imported="handleDataImported" />
     <BulkEditAccountModal v-if="showBulkEdit"
@@ -511,6 +509,15 @@ import UpstreamBalanceCell from '@/components/account/UpstreamBalanceCell.vue'
 import { defineAsyncComponent, ref, reactive, computed, onMounted, onUnmounted, toRaw, watch } from 'vue'
 import { useIntervalFn } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
+import AButton from '@arco-design/web-vue/es/button'
+import ACheckbox from '@arco-design/web-vue/es/checkbox'
+import ADivider from '@arco-design/web-vue/es/divider'
+import APopover from '@arco-design/web-vue/es/popover'
+import ARadio, { RadioGroup as ARadioGroup } from '@arco-design/web-vue/es/radio'
+import '@arco-design/web-vue/es/checkbox/style/css.js'
+import '@arco-design/web-vue/es/divider/style/css.js'
+import '@arco-design/web-vue/es/popover/style/css.js'
+import '@arco-design/web-vue/es/radio/style/css.js'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { adminAPI } from '@/api/admin'
@@ -558,7 +565,6 @@ import { formatDateTime, formatRelativeTime } from '@/utils/format'
 import { proxyExpiryBadgeClass, proxyExpiryLabelKey } from '@/utils/proxyExpiry'
 import { extractApiErrorMessage } from '@/utils/apiError'
 import { sanitizeUrl } from '@/utils/url'
-import { getFloatingPanelPosition } from '@/utils/floatingPanel'
 import { formatMultiplier } from '@/utils/formatters'
 import type { Account, AccountListItem, AccountPlatform, AccountSchedulerGroupScore, AccountType, AccountUsageInfo, Proxy as AccountProxy, AdminGroup, WindowStats, ClaudeModel, UpstreamBillingProbeSnapshot } from '@/types'
 
@@ -672,7 +678,15 @@ const showSchedulePanel = ref(false)
 const scheduleAcc = ref<Account | null>(null)
 const scheduleModelOptions = ref<SelectOption[]>([])
 const togglingSchedulable = ref<number | null>(null)
-const menu = reactive<{show:boolean, acc:Account|null, anchorRect:DOMRect|null}>({ show: false, acc: null, anchorRect: null })
+const openActionMenuAccountId = ref<number | null>(null)
+const isActionMenuOpen = computed(() => openActionMenuAccountId.value !== null)
+const handleActionMenuVisibleChange = (accountId: number, visible: boolean) => {
+  if (visible) {
+    openActionMenuAccountId.value = accountId
+  } else if (openActionMenuAccountId.value === accountId) {
+    openActionMenuAccountId.value = null
+  }
+}
 const exportingData = ref(false)
 const probingUpstreamBilling = reactive(new Set<number>())
 const syncingUpstreamGroup = reactive(new Set<number>())
@@ -685,21 +699,6 @@ useIntervalFn(() => { upstreamBillingNow.value = Date.now() }, 60_000)
 
 // Account tools dropdown
 const showAccountToolsDropdown = ref(false)
-const accountToolsDropdownRef = ref<HTMLElement | null>(null)
-const accountToolsTriggerRef = ref<HTMLElement | null>(null)
-const accountToolsDropdownPosition = reactive({
-  top: null as number | null,
-  bottom: null as number | null,
-  left: 16,
-  width: 320,
-  maxHeight: 0
-})
-const accountToolsDropdownStyle = computed(() => ({
-  top: accountToolsDropdownPosition.top == null ? 'auto' : `${accountToolsDropdownPosition.top}px`,
-  bottom: accountToolsDropdownPosition.bottom == null ? 'auto' : `${accountToolsDropdownPosition.bottom}px`,
-  left: `${accountToolsDropdownPosition.left}px`,
-  width: `${accountToolsDropdownPosition.width}px`
-}))
 const hiddenColumns = reactive<Set<string>>(new Set())
 const DEFAULT_HIDDEN_COLUMNS = ['today_stats', 'proxy', 'notes', 'scheduler_score', 'rate_multiplier']
 const HIDDEN_COLUMNS_KEY = 'account-hidden-columns'
@@ -771,7 +770,6 @@ const sortState = reactive<AccountSortState>(loadInitialAccountSortState())
 
 // Auto refresh settings
 const showAutoRefreshDropdown = ref(false)
-const autoRefreshDropdownRef = ref<HTMLElement | null>(null)
 const AUTO_REFRESH_STORAGE_KEY = 'account-auto-refresh'
 const autoRefreshIntervals = [5, 10, 15, 30] as const
 const autoRefreshEnabled = ref(false)
@@ -1118,6 +1116,11 @@ const setAutoRefreshInterval = (seconds: (typeof autoRefreshIntervals)[number]) 
   }
 }
 
+function onAutoRefreshIntervalChange(value: string | number | boolean) {
+  const interval = autoRefreshIntervals.find(seconds => seconds === value)
+  if (interval !== undefined) setAutoRefreshInterval(interval)
+}
+
 const toggleColumn = (key: string) => {
   const wasHidden = hiddenColumns.has(key)
   if (hiddenColumns.has(key)) {
@@ -1329,7 +1332,7 @@ const refreshUpstreamBillingRates = async (force = false) => {
   if (!force && (
     probingUpstreamBilling.size > 0 ||
     isAnyModalOpen.value ||
-    menu.show ||
+    isActionMenuOpen.value ||
     showAccountToolsDropdown.value ||
     showAutoRefreshDropdown.value ||
     (typeof document !== 'undefined' && document.hidden)
@@ -1496,7 +1499,6 @@ const syncAccountRefs = (nextAccount: Account) => {
   if (reAuthAcc.value?.id === nextAccount.id) reAuthAcc.value = nextAccount
   if (tempUnschedAcc.value?.id === nextAccount.id) tempUnschedAcc.value = nextAccount
   if (deletingAcc.value?.id === nextAccount.id) deletingAcc.value = nextAccount
-  if (menu.acc?.id === nextAccount.id) menu.acc = nextAccount
 }
 
 const mergeAccountsIncrementally = (nextRows: Account[]) => {
@@ -1589,25 +1591,6 @@ const closeAccountToolsDropdown = () => {
   showAccountToolsDropdown.value = false
 }
 
-const updateAccountToolsDropdownPosition = () => {
-  const trigger = accountToolsTriggerRef.value
-  if (!trigger) return
-
-  const position = getFloatingPanelPosition(
-    trigger.getBoundingClientRect(),
-    document.documentElement.clientWidth || window.innerWidth,
-    window.innerHeight
-  )
-  Object.assign(accountToolsDropdownPosition, position)
-}
-
-const toggleAccountToolsDropdown = () => {
-  const nextVisible = !showAccountToolsDropdown.value
-  showAutoRefreshDropdown.value = false
-  if (nextVisible) updateAccountToolsDropdownPosition()
-  showAccountToolsDropdown.value = nextVisible
-}
-
 const openSyncFromCrs = () => {
   closeAccountToolsDropdown()
   showSync.value = true
@@ -1646,7 +1629,7 @@ const { pause: pauseAutoRefresh, resume: resumeAutoRefresh } = useIntervalFn(
     if (document.hidden) return
     if (loading.value || autoRefreshFetching.value) return
     if (isAnyModalOpen.value) return
-    if (menu.show || showAccountToolsDropdown.value || showAutoRefreshDropdown.value) return
+    if (isActionMenuOpen.value || showAccountToolsDropdown.value || showAutoRefreshDropdown.value) return
     if (inAutoRefreshSilentWindow()) {
       autoRefreshCountdown.value = Math.max(
         0,
@@ -1935,12 +1918,6 @@ const handleEdit = async (a: AccountListItem) => {
   if (!account) return
   edAcc.value = account
   showEdit.value = true
-}
-const openMenu = (a: Account, e: MouseEvent) => {
-  menu.acc = a
-  const target = e.currentTarget as HTMLElement
-  menu.anchorRect = target.getBoundingClientRect()
-  menu.show = true
 }
 const toggleSelectAllVisible = (event: Event) => {
   const target = event.target as HTMLInputElement
@@ -2300,9 +2277,8 @@ const patchAccountInList = (updatedAccount: Account) => {
     accounts.value = accounts.value.filter(account => account.id !== mergedAccount.id)
     syncPaginationAfterLocalRemoval()
     removeSelectedAccounts([mergedAccount.id])
-    if (menu.acc?.id === mergedAccount.id) {
-      menu.show = false
-      menu.acc = null
+    if (openActionMenuAccountId.value === mergedAccount.id) {
+      openActionMenuAccountId.value = null
     }
     return
   }
@@ -2620,26 +2596,15 @@ const proxyExpiryText = (p: AccountProxy): string => {
   return params ? t(key, params) : t(key)
 }
 
-// 表格滚动时关闭行操作菜单，并让顶部工具菜单继续贴紧触发按钮。
+// Keep the row action menu tied to its scrollable table row.
 const handleScroll = (event: Event) => {
-  if (event.target instanceof Element && event.target.closest('.action-menu-content')) return
-  menu.show = false
-  if (showAccountToolsDropdown.value) updateAccountToolsDropdownPosition()
-}
-
-const handleViewportResize = () => {
-  if (showAccountToolsDropdown.value) updateAccountToolsDropdownPosition()
-}
-
-// 点击外部关闭顶部下拉菜单
-const handleClickOutside = (event: MouseEvent) => {
-  const target = event.target as HTMLElement
-  if (accountToolsDropdownRef.value && !accountToolsDropdownRef.value.contains(target)) {
-    showAccountToolsDropdown.value = false
+  if (
+    event.target instanceof Element &&
+    event.target.closest('.account-action-menu-dropdown, .arco-dropdown')
+  ) {
+    return
   }
-  if (autoRefreshDropdownRef.value && !autoRefreshDropdownRef.value.contains(target)) {
-    showAutoRefreshDropdown.value = false
-  }
+  openActionMenuAccountId.value = null
 }
 
 onMounted(async () => {
@@ -2668,8 +2633,6 @@ onMounted(async () => {
     console.error('Failed to load groups:', groupsResult.reason)
   }
   window.addEventListener('scroll', handleScroll, true)
-  window.addEventListener('resize', handleViewportResize)
-  document.addEventListener('click', handleClickOutside)
 
   if (autoRefreshEnabled.value) {
     autoRefreshCountdown.value = autoRefreshIntervalSeconds.value
@@ -2687,8 +2650,6 @@ onUnmounted(() => {
   }
   pendingUsageBatchIds.clear()
   window.removeEventListener('scroll', handleScroll, true)
-  window.removeEventListener('resize', handleViewportResize)
-  document.removeEventListener('click', handleClickOutside)
   if (desktopViewportMediaQuery && desktopViewportListener) {
     if (typeof desktopViewportMediaQuery.removeEventListener === 'function') {
       desktopViewportMediaQuery.removeEventListener('change', desktopViewportListener)

@@ -88,6 +88,7 @@ export default {
       "priceNote": "カードには掲載グループの基本料金を表示しています。他の対応グループや詳しい課金ルールは詳細画面で確認できます。",
       "offerCount": "{count} 件のグループ料金",
       "comparisonPriceNote": "表には通常時間帯の料金を表示しています。モデルを選択すると、詳しい課金ルールを確認できます。",
+      "unitPrice": "単価",
       "scrollPrices": "横にスワイプしてすべての料金を表示"
     },
     "modelDetail": {
@@ -729,6 +730,251 @@ export default {
       "navigate": "移動",
       "select": "選択",
       "close": "閉じる"
+    }
+  },
+  "publicPortal": {
+    "nav": {
+      "quickstart": "クイックスタート",
+      "serviceStatus": "サービスステータス",
+      "support": "サポート",
+      "terms": "利用規約"
+    },
+    "quickstart": {
+      "documentTitle": "クイックスタートガイド",
+      "eyebrow": "導入ガイド",
+      "title": "モデル料金の確認から最初のストリーミングリクエストまで",
+      "subtitle": "以下の6ステップで、モデルと料金の確認、アカウント登録、入金、APIキー作成、ストリーミング送信、リクエストIDによる利用確認を行えます。",
+      "primaryCtaAuthenticated": "コンソールを開く",
+      "primaryCtaRegister": "アカウント作成",
+      "primaryCtaLogin": "ログイン",
+      "secondaryCtaModels": "モデル一覧を見る",
+      "secondaryCtaDocs": "ドキュメントを読む",
+      "copyBaseUrl": "Base URLをコピー",
+      "baseUrlCopied": "Base URLをコピーしました",
+      "firstRequestTitle": "最初のストリーミングリクエスト",
+      "placeholdersHint": "プレースホルダー：YOUR_API_KEY は発行したキーに、MODEL_ID はモデル一覧の利用可能なIDに置き換えてください。架空のモデルや料金は表示しません。",
+      "stepsOutlineTitle": "導入ステップ",
+      "jumpToSnippet": "上部のコード例へ移動",
+      "endpointsSummary": "互換エンドポイント：{openai} · {anthropic}",
+      "registrationDisabledBadge": "セルフ登録停止中",
+      "paymentDisabledBadge": "引き換えコードのみ",
+      "stepShort": {
+        "pricing": "モデルと料金",
+        "account": "アカウント",
+        "payment": "残高・引き換え",
+        "apiKey": "APIキー作成",
+        "stream": "初回ストリーミング",
+        "usage": "利用履歴とID",
+      },
+      "stepLabel": "ステップ {step}",
+      "steps": {
+        "pricing": {
+          "title": "1. 料金とモデル一覧を確認",
+          "description": "リクエスト送信前に、利用可能なグループ、課金方式（トークン・リクエスト・画像・動画）、単価を確認します。",
+          "actionModels": "モデル一覧を開く",
+          "actionLoginModels": "ログインしてモデルを見る",
+          "actionDocs": "ドキュメントを開く",
+          "noteProtected": "この環境ではモデル一覧の閲覧にログインが必要です。"
+        },
+        "account": {
+          "title": "2. アカウント登録またはログイン",
+          "description": "アカウントを作成またはログインしてキー管理、支払い、利用履歴にアクセスします。続行前に公開中の規約を確認してください。",
+          "actionRegister": "アカウント作成",
+          "actionLogin": "ログイン",
+          "actionConsole": "ダッシュボードへ",
+          "actionTerms": "利用規約",
+          "registrationClosedNote": "現在セルフ登録は停止中です。既存アカウントでログインしてください。"
+        },
+        "payment": {
+          "title": "3. 残高チャージまたはプラン購入",
+          "description": "本サイトで有効な決済方法を使って残高を追加するか、対象プランを購入します。",
+          "actionPayment": "支払いページへ",
+          "actionRedeem": "引き換えコードを使う",
+          "actionOrders": "注文履歴を見る",
+          "noteRedeemOnly": "オンライン決済はこの環境で無効です。引き換えコードを使用するかサポートへお問い合わせください。"
+        },
+        "apiKey": {
+          "title": "4. APIキーを作成",
+          "description": "コンソールでAPIキーを発行し、利用したいモデルを含むグループを選択します。",
+          "actionKeys": "APIキーを作成",
+          "tip": "APIキーはサーバーやローカル環境で安全に保管してください。アプリごとにキーを分けると上限管理や失効が容易です。"
+        },
+        "stream": {
+          "title": "5. 最初のストリーミングリクエストを送信",
+          "description": "OpenAIまたはAnthropic互換クライアントのベースURLにゲートウェイを指定し、streamを有効にして送信します。curlに-iを付けるとX-Client-Request-IDヘッダーを確認できます。",
+          "baseUrlLabel": "ゲートウェイ ベースURL",
+          "copySnippet": "コピー",
+          "copied": "コピーしました",
+          "openaiTab": "OpenAI Chat（ストリーミング）",
+          "anthropicTab": "Anthropic Messages（ストリーミング）",
+          "curlNote": "YOUR_API_KEY を発行したキーに、MODEL_ID を利用可能なモデルIDに置き換えてください。"
+        },
+        "usage": {
+          "title": "6. 利用履歴を確認しリクエストIDをコピー",
+          "description": "コンソールの「利用履歴」でトークン数、レイテンシ、課金額を確認します。問い合わせ時は各行の永続リクエストIDをコピーできます。",
+          "actionUsage": "利用履歴を開く",
+          "actionKeyUsage": "公開キー利用状況",
+          "actionSupport": "お困りですか？サポートへ",
+          "requestIdNote": "通常のHTTPリクエストはレスポンスヘッダーにX-Client-Request-IDを返し、利用履歴ではclient:<X-Client-Request-ID>として保存されます。WebSocketや非同期タスクでは固有のIDが記録される場合があります。"
+        }
+      },
+      "resourcesTitle": "関連リソース",
+      "resourcesSubtitle": "稼働状況の確認、公開中の規約、リクエストIDを添えたサポート問い合わせへ進めます。"
+    },
+    "status": {
+      "documentTitle": "サービスステータス",
+      "eyebrow": "リアルタイム準備状況",
+      "title": "サービスステータス",
+      "subtitle": "HAエッジの /ingress-ready を優先確認し、単機構成では /api/v1/status へフォールバックして観測範囲を明示します。",
+      "refresh": "再チェック",
+      "checking": "確認中...",
+      "probeTarget": "確認対象エンドポイント",
+      "httpStatus": "HTTPステータス",
+      "latency": "応答時間",
+      "lastChecked": "最終確認",
+      "notAvailable": "なし",
+      "scopeBadges": {
+        "haIngress": "HAエッジ入口",
+        "nodeStatus": "応答ノードのみ"
+      },
+      "states": {
+        "checking": {
+          "badge": "確認中",
+          "title": "ライブ準備状況を確認しています...",
+          "description": "/ingress-ready を優先確認し、未設定の場合は /api/v1/status を確認します。"
+        },
+        "ready": {
+          "badge": "準備完了"
+        },
+        "readyIngress": {
+          "title": "HA入口は準備完了です",
+          "description": "HAエッジの /ingress-ready が HTTP 200（ready）を返しました（管理・通常推論・Responses 対象）。"
+        },
+        "readyNode": {
+          "title": "入口ゲートウェイノードは準備完了です",
+          "description": "応答ノードが /api/v1/status から HTTP 200（ready）を返しました（当該ノード依存のみ確認）。"
+        },
+        "notReady": {
+          "badge": "利用不可"
+        },
+        "notReadyIngress": {
+          "title": "HA入口が利用不可を返しました",
+          "description": "HAエッジの /ingress-ready が HTTP 503（unavailable）を返しました。"
+        },
+        "notReadyNode": {
+          "title": "入口ノードが未準備を返しました",
+          "description": "/api/v1/status が HTTP 503（not_ready）を返しました。依存障害・メンテナンス・ドレイン中の可能性があります。"
+        },
+        "unobserved": {
+          "badge": "未観測",
+          "title": "稼働シグナルを外部から観測できません",
+          "description": "/ingress-ready と /api/v1/status のいずれも既定形式を返しませんでした（最終 HTTP {status}）。"
+        },
+        "timeout": {
+          "badge": "タイムアウト",
+          "title": "準備状況チェックがタイムアウトしました",
+          "description": "/ingress-ready または /api/v1/status から制限時間内に応答がありませんでした。ネットワークを確認して再試行してください。",
+        },
+        "unreachable": {
+          "badge": "到達不可",
+          "title": "ステータスエンドポイントに接続できません",
+          "description": "ブラウザからのリクエストが失敗またはタイムアウトしました。"
+        }
+      },
+      "fallbackTrace": "/ingress-ready（HTTP {ingressStatus}）を確認し、/api/v1/status にフォールバックしました",
+      "fallbackTraceError": "/ingress-ready に到達できないため /api/v1/status にフォールバックしました",
+      "probeBreakdownTitle": "リアルタイム確認内訳",
+      "probeRows": {
+        "haIngressName": "HA エッジ入口",
+        "nodeStatusName": "現在の入口ノード",
+        "notConfiguredFallback": "未設定（HTTP {status}）・ノード確認へフォールバック",
+        "skippedCovered": "HAエッジでカバー済み",
+        "timeout": "タイムアウト",
+        "failed": "接続失敗",
+        "unexpected": "予期しない応答（HTTP {status}）",
+      },
+      "notObservedTag": "未観測",
+      "monitorAuthNote": "チャネル監視の確認にはログインが必要です",
+      "nextStepsTitle": "関連リンク",
+      "scopeTitle": "観測範囲と未観測範囲",
+      "observedTitle": "現在観測している内容",
+      "observedItems": {
+        "haIngress": "HAエッジ（/ingress-ready）：管理・通常推論・Responses 経路を対象とするキャッシュなしチェック。",
+        "nodeStatus": "入口ノード状態（/api/v1/status）：応答ノード単体のDB・Redis・メンテナンス/ドレイン状態チェック。"
+      },
+      "unobservedTitle": "このページで未観測の内容",
+      "unobservedItems": {
+        "history": "過去の稼働率（SLA％）や障害タイムラインは記録・表示していません。",
+        "upstreams": "個別の外部AIプロバイダーやモデル単位の稼働状況はここでは測定されません。",
+        "regions": "リージョン別遅延やアカウント別レート制限残量はここでは観測されません。"
+      },
+      "channelMonitorCta": "チャネル監視を開く",
+      "supportCta": "リクエストIDを添えて問題を報告",
+      "quickstartCta": "クイックスタートへ戻る"
+    },
+    "support": {
+      "documentTitle": "サポート",
+      "eyebrow": "カスタマーサポート",
+      "title": "サポートとリクエストIDの共有",
+      "subtitle": "利用履歴からコピーしたリクエストIDを優先してお知らせください。記録前に失敗した場合は X-Request-ID と X-Client-Request-ID の両方を添えてください。",
+      "contactTitle": "設定済みのサポート連絡先",
+      "contactConfiguredHint": "サイト運営者が設定した公開連絡先です。",
+      "contactEmptyTitle": "公開サポート連絡先は未設定です",
+      "contactEmptyDescription": "管理者により contact_info がまだ公開されていません。コンソールのお知らせまたは組織管理者へご確認ください。",
+      "copyContact": "連絡先をコピー",
+      "copied": "コピーしました",
+      "requestIdTitle": "リクエストIDの確認とコピー方法",
+      "requestIdSteps": {
+        "fromUsageTitle": "方法1：利用履歴ページからコピー（優先）",
+        "fromUsageBody": "ログイン後に利用履歴を開き、対象行の「リクエストID」列からコピーしてください（通常HTTPは client:<X-Client-Request-ID>）。",
+        "fromHeaderTitle": "方法2：失敗時は X-Request-ID と X-Client-Request-ID の両方を共有",
+        "fromHeaderBody": "利用履歴に記録される前に失敗した場合は、HTTPレスポンスヘッダーの X-Request-ID と X-Client-Request-ID の両方を共有してください。"
+      },
+      "openUsageCta": "利用履歴を開く",
+      "openKeyUsageCta": "公開キー利用状況",
+      "openStatusCta": "サービスステータスを確認",
+      "helperTitle": "サポート用サマリー作成",
+      "helperDescription": "利用履歴のリクエストID（失敗時は X-Request-ID / X-Client-Request-ID）、モデル名、事象メモから問い合わせ要約をコピーできます。",
+      "requestIdInputLabel": "利用履歴リクエストID（または X-Client-Request-ID / X-Request-ID）",
+      "requestIdInputPlaceholder": "例: client:550e8400-e29b-41d4-a716-446655440000",
+      "modelInputLabel": "モデル（任意）",
+      "modelInputPlaceholder": "例: gpt-4o / claude-sonnet-4-5",
+      "issueInputLabel": "発生した事象（任意）",
+      "issueInputPlaceholder": "HTTPステータス、失敗時の X-Request-ID、エラー内容など",
+      "copySummary": "サマリーをコピー",
+      "summaryCopied": "コピーしました",
+      "channelsLabel": "利用可能な連絡先",
+      "operatorNoteLabel": "運営者メモ",
+      "openLink": "リンクを開く",
+      "sendEmail": "メールを送る",
+      "selfServiceTitle": "利用可能なセルフ確認リンク",
+      "openDocsCta": "ドキュメントを見る",
+      "openHelpCenterCta": "ヘルプセンター",
+      "copyValue": "コピー",
+      "timeInputLabel": "発生日時（任意）",
+      "timeInputPlaceholder": "例：2026-12-01 14:30 JST",
+      "fillCurrentTime": "現在時刻を入力",
+      "clearForm": "クリア",
+      "copyFailed": "コピーに失敗しました。手動で選択してコピーしてください",
+      "copyOnlyNote": "このフォームは問い合わせ用サマリーをコピーするための補助ツールです。チケットの自動送信は行いません。",
+      "summaryPreviewLabel": "プレビュー"
+    },
+    "terms": {
+      "documentTitle": "利用規約・同意文書",
+      "eyebrow": "ポリシーと規約",
+      "title": "利用規約・同意文書",
+      "subtitle": "サイト運営者がログイン同意設定を通じて公開している公式文書です。",
+      "updatedAt": "最終更新：{date}",
+      "openDocument": "文書を読む",
+      "availableDocumentsTitle": "公開中の規約文書",
+      "pendingReviewTitle": "利用規約は運営確認・公開待ちです",
+      "pendingReviewDescription": "現在公開設定されたログイン同意文書はありません。仮の規約文面は自動生成せず、運営による正式公開後に掲載されます。",
+      "emptyDocumentBadge": "本文未登録",
+      "contactNoteTitle": "規約や課金に関するお問い合わせ",
+      "contactNoteEmpty": "公開連絡先はまだ設定されていません。",
+      "backToQuickstart": "クイックスタート",
+      "goToSupport": "サポート",
+      "goToLogin": "ログイン"
     }
   }
 }

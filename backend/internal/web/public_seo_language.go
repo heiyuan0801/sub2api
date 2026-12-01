@@ -46,4 +46,28 @@ var seoLanguages = []seoLanguage{
 		market: seoText{"모델 마켓", "AI 모델의 입력, 출력, 캐시 요금을 그룹별로 비교하세요."},
 		docs:   seoText{"API 문서", "AI API 연동, 클라이언트 설정, API 키 관리 가이드를 확인하세요."},
 	},
+	{
+		code: "es", tag: "es", openGraph: "es_ES",
+		home:   seoText{"Pasarela API para modelos de IA", "Accede a modelos de IA mediante una API unificada y consulta precios y guías de integración."},
+		market: seoText{"Catálogo de modelos", "Compara modelos de IA y consulta los precios de entrada, salida y caché por grupo."},
+		docs:   seoText{"Documentación de la API", "Aprende a conectarte a la API, configurar clientes y gestionar claves de API."},
+	},
+	{
+		code: "fr", tag: "fr", openGraph: "fr_FR",
+		home:   seoText{"Passerelle API pour les modèles d’IA", "Accédez aux modèles d’IA via une API unifiée et consultez les tarifs et guides d’intégration."},
+		market: seoText{"Catalogue des modèles", "Comparez les modèles d’IA et les tarifs d’entrée, de sortie et de cache par groupe."},
+		docs:   seoText{"Documentation de l’API", "Connectez-vous à l’API, configurez vos clients et gérez vos clés d’API."},
+	},
+	{
+		code: "de", tag: "de", openGraph: "de_DE",
+		home:   seoText{"API-Gateway für KI-Modelle", "Greifen Sie über eine einheitliche API auf KI-Modelle zu und finden Sie Preise und Integrationsanleitungen."},
+		market: seoText{"Modellkatalog", "Vergleichen Sie KI-Modelle sowie Eingabe-, Ausgabe- und Cachepreise nach Gruppe."},
+		docs:   seoText{"API-Dokumentation", "Richten Sie den API-Zugriff ein, konfigurieren Sie Clients und verwalten Sie API-Schlüssel."},
+	},
+	{
+		code: "pt-BR", tag: "pt-BR", openGraph: "pt_BR",
+		home:   seoText{"Gateway de API para modelos de IA", "Acesse modelos de IA por uma API unificada e consulte preços e guias de integração."},
+		market: seoText{"Catálogo de modelos", "Compare modelos de IA e consulte os preços de entrada, saída e cache por grupo."},
+		docs:   seoText{"Documentação da API", "Saiba como acessar a API, configurar clientes e gerenciar chaves de API."},
+	},
 }

@@ -97,6 +97,15 @@ func (s *PaymentOrderExpiryService) runOnce() {
 	}
 	defer release()
 
+	if s.db != nil {
+		disputeCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		err := s.paymentSvc.retryStripeDisputeWork(disputeCtx)
+		cancel()
+		if err != nil {
+			slog.Warn("[PaymentOrderExpiry] Stripe dispute work incomplete", "error", err)
+		}
+	}
+
 	reconcileCtx, cancel := context.WithTimeout(context.Background(), expiryCheckTimeout)
 	recovered, err := s.paymentSvc.ReconcilePendingPaymentOrders(reconcileCtx)
 	cancel()

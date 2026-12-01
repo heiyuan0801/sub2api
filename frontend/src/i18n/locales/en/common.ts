@@ -203,6 +203,7 @@ export default {
     myOrders: 'My Orders',
     orderManagement: 'Orders',
     paymentDashboard: 'Payment Dashboard',
+    stripeDisputes: 'Stripe Disputes',
     paymentConfig: 'Payment Config',
     paymentPlans: 'Plans',
     channelManagement: 'Channels',
@@ -214,6 +215,8 @@ export default {
     contentModeration: 'Content Moderation',
     promptAudit: 'Prompt Audit',
     auditLogs: 'Audit Logs',
+    supportTickets: 'Support Tickets',
+    ticketManagement: 'Tickets',
     sections: {
       overview: 'Overview',
       resources: 'Resources',

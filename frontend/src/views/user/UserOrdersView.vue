@@ -81,7 +81,7 @@
     </BaseDialog>
 
     <!-- Refund Dialog -->
-    <BaseDialog :show="!!refundTarget" :title="t('payment.orders.requestRefund')" @close="refundTarget = null">
+    <BaseDialog :show="!!refundTarget" :title="t('payment.orders.requestRefund')" @close="closeRefundDialog">
       <div v-if="refundTarget" class="space-y-4">
         <div class="divide-y divide-border/70 rounded-xl border border-border/80 bg-muted/40 px-4">
           <div class="flex justify-between py-3 text-sm">
@@ -92,7 +92,21 @@
             <span class="text-muted-foreground">{{ t('payment.orders.amount') }}</span>
             <span class="font-semibold tabular-nums text-foreground">${{ refundTarget.amount.toFixed(2) }}</span>
           </div>
+          <template v-if="refundQuote">
+            <div class="flex justify-between py-3 text-sm">
+              <span class="text-muted-foreground">{{ t('payment.refundQuoteCredits') }}</span>
+              <span class="font-semibold tabular-nums text-foreground">{{ formatPaymentAmount(refundQuote.credit_amount, 'USD', locale) }}</span>
+            </div>
+            <div class="flex justify-between py-3 text-sm">
+              <span class="text-muted-foreground">{{ t('payment.refundQuotePayment') }}</span>
+              <span class="font-semibold tabular-nums text-foreground">{{ formatPaymentAmount(refundQuote.pay_amount, refundQuote.currency, locale) }}</span>
+            </div>
+          </template>
         </div>
+        <p v-if="refundQuoteLoading" class="text-sm text-muted-foreground" role="status">{{ t('common.loading') }}</p>
+        <AAlert v-else-if="refundQuoteError" type="error" :show-icon="true" role="alert">
+          {{ refundQuoteError }}
+        </AAlert>
         <div>
           <label class="mb-1.5 block text-sm font-medium text-foreground">{{ t('payment.refundReason') }}</label>
           <textarea
@@ -105,8 +119,8 @@
       </div>
       <template #footer>
         <div class="flex justify-end gap-2.5">
-          <button type="button" class="btn btn-secondary h-9 px-3.5 text-sm" @click="refundTarget = null">{{ t('common.cancel') }}</button>
-          <button type="button" class="btn btn-primary h-9 px-3.5 text-sm" :disabled="actionLoading || !refundReason.trim()" @click="confirmRefund">{{ actionLoading ? t('common.processing') : t('payment.orders.requestRefund') }}</button>
+          <button type="button" class="btn btn-secondary h-9 px-3.5 text-sm" :disabled="actionLoading" @click="closeRefundDialog">{{ t('common.cancel') }}</button>
+          <button type="button" class="btn btn-primary h-9 px-3.5 text-sm" :disabled="actionLoading || !refundQuote || !refundReason.trim()" @click="confirmRefund">{{ actionLoading ? t('common.processing') : t('payment.orders.requestRefund') }}</button>
         </div>
       </template>
     </BaseDialog>
@@ -118,9 +132,11 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores'
-import { paymentAPI } from '@/api/payment'
-import { extractI18nErrorMessage } from '@/utils/apiError'
+import { paymentAPI, type RefundQuote } from '@/api/payment'
+import { extractApiErrorCode, extractI18nErrorMessage } from '@/utils/apiError'
 import type { PaymentOrder } from '@/types/payment'
+import AAlert from '@arco-design/web-vue/es/alert'
+import '@arco-design/web-vue/es/alert/style/css.js'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import Pagination from '@/components/common/Pagination.vue'
@@ -128,8 +144,9 @@ import BaseDialog from '@/components/common/BaseDialog.vue'
 import Select from '@/components/common/Select.vue'
 import Icon from '@/components/icons/Icon.vue'
 import OrderTable from '@/components/payment/OrderTable.vue'
+import { formatPaymentAmount } from '@/components/payment/currency'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const appStore = useAppStore()
 
@@ -141,6 +158,10 @@ const currentFilter = ref('')
 const cancelTargetId = ref<number | null>(null)
 const refundTarget = ref<PaymentOrder | null>(null)
 const refundReason = ref('')
+const refundQuote = ref<RefundQuote | null>(null)
+const refundQuoteLoading = ref(false)
+const refundQuoteError = ref('')
+let refundQuoteRequest = 0
 const pagination = reactive({ page: 1, page_size: 20, total: 0 })
 
 const statusFilters = computed(() => [
@@ -188,26 +209,58 @@ async function confirmCancel() {
   }
 }
 
-function openRefundDialog(order: PaymentOrder) { refundTarget.value = order; refundReason.value = '' }
+function openRefundDialog(order: PaymentOrder) {
+  refundTarget.value = order
+  refundReason.value = ''
+  void loadRefundQuote(order.id)
+}
+
+function closeRefundDialog() {
+  if (actionLoading.value) return
+  refundQuoteRequest++
+  refundTarget.value = null
+}
+
+async function loadRefundQuote(orderId: number) {
+  const request = ++refundQuoteRequest
+  refundQuote.value = null
+  refundQuoteLoading.value = true
+  refundQuoteError.value = ''
+  try {
+    const { data } = await paymentAPI.getRefundQuote(orderId)
+    if (request === refundQuoteRequest) refundQuote.value = data
+  } catch (err: unknown) {
+    if (request === refundQuoteRequest) {
+      refundQuoteError.value = extractI18nErrorMessage(err, t, 'payment.errors', t('common.error'))
+    }
+  } finally {
+    if (request === refundQuoteRequest) refundQuoteLoading.value = false
+  }
+}
 
 async function confirmRefund() {
-  if (!refundTarget.value || !refundReason.value.trim()) return
+  if (!refundTarget.value || !refundQuote.value || !refundReason.value.trim() || actionLoading.value) return
+  const orderId = refundTarget.value.id
   actionLoading.value = true
   try {
-    await paymentAPI.requestRefund(refundTarget.value.id, { reason: refundReason.value.trim() })
+    await paymentAPI.requestRefund(orderId, { reason: refundReason.value.trim(), quoted_amount: refundQuote.value.credit_amount })
     appStore.showSuccess(t('common.success'))
     refundTarget.value = null
     refundReason.value = ''
     await fetchOrders()
   } catch (err: unknown) {
     appStore.showError(extractI18nErrorMessage(err, t, 'payment.errors', t('common.error')))
+    const code = extractApiErrorCode(err)
+    if (code === 'REFUND_QUOTE_CHANGED' || code === 'BALANCE_NOT_ENOUGH') {
+      await loadRefundQuote(orderId)
+    }
   } finally {
     actionLoading.value = false
   }
 }
 
 function canRequestRefund(order: PaymentOrder): boolean {
-  if (order.status !== 'COMPLETED') return false
+  if (order.status !== 'COMPLETED' || order.order_type !== 'balance') return false
   if (!order.provider_instance_id) return false
   return refundEligibleProviders.value.has(order.provider_instance_id)
 }

@@ -64,7 +64,31 @@ func (h *PaymentWebhookHandler) WxpayNotify(c *gin.Context) {
 // StripeWebhook handles Stripe webhook events.
 // POST /api/v1/payment/webhook/stripe
 func (h *PaymentWebhookHandler) StripeWebhook(c *gin.Context) {
-	h.handleNotify(c, payment.TypeStripe)
+	signature := c.GetHeader("Stripe-Signature")
+	if signature == "" {
+		c.String(http.StatusBadRequest, "verify failed")
+		return
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, maxWebhookBodySize))
+	if err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			c.String(http.StatusRequestEntityTooLarge, "webhook body too large")
+			return
+		}
+		c.String(http.StatusBadRequest, "failed to read body")
+		return
+	}
+	err = h.paymentService.HandleStripeWebhook(c.Request.Context(), string(body), map[string]string{"stripe-signature": signature})
+	switch {
+	case errors.Is(err, service.ErrStripeSignature):
+		c.String(http.StatusBadRequest, "verify failed")
+	case err != nil:
+		slog.Error("Stripe webhook processing failed", "error", err)
+		c.String(http.StatusInternalServerError, "handle failed")
+	default:
+		writeSuccessResponse(c, payment.TypeStripe)
+	}
 }
 
 // AirwallexWebhook 处理空中云汇 Webhook 事件。

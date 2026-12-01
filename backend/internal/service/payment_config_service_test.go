@@ -440,6 +440,27 @@ func (s *paymentConfigSettingRepoStub) GetAll(context.Context) (map[string]strin
 }
 func (s *paymentConfigSettingRepoStub) Delete(context.Context, string) error { return nil }
 
+func TestUpdatePaymentConfigRefreshesPublicSettingsAfterWrite(t *testing.T) {
+	repo := &paymentConfigSettingRepoStub{values: map[string]string{}}
+	refreshes := 0
+	svc := &PaymentConfigService{
+		settingRepo: repo,
+		publicSettingsChanged: func() {
+			refreshes++
+			if repo.values[SettingPaymentEnabled] != "true" || repo.values[SettingBalancePayDisabled] != "true" {
+				t.Fatal("public settings refreshed before payment settings were saved")
+			}
+		},
+	}
+	enabled := true
+	err := svc.UpdatePaymentConfig(context.Background(), UpdatePaymentConfigRequest{
+		Enabled: &enabled, BalanceDisabled: &enabled,
+	})
+	if err != nil || refreshes != 1 {
+		t.Fatalf("update error = %v, public settings refreshed %d times", err, refreshes)
+	}
+}
+
 func TestUpdatePaymentConfig_PersistsVisibleMethodRouting(t *testing.T) {
 	repo := &paymentConfigSettingRepoStub{values: map[string]string{
 		SettingPaymentVisibleMethodAlipayEnabled: "false",

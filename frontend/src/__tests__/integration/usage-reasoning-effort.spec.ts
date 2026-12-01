@@ -139,6 +139,7 @@ vi.mock('vue-i18n', async () => {
 })
 
 vi.mock('vue-router', () => ({
+  RouterLink: { template: '<a><slot /></a>' },
   useRoute: () => ({ query: {} }),
 }))
 

@@ -1,151 +1,150 @@
 <template>
-  <DialogRoot :open="themeStore.commandMenuOpen" @update:open="handleOpenChange">
-    <DialogPortal>
-      <DialogOverlay
-        class="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
-      />
-      <DialogContent
-        class="fixed left-1/2 top-[15vh] z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-2xl outline-none duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
-        @keydown="handleDialogKeydown"
-      >
-        <DialogTitle class="sr-only">
-          {{ t('commandMenu.title') }}
-        </DialogTitle>
-        <DialogDescription class="sr-only">
-          {{ t('commandMenu.placeholder') }}
-        </DialogDescription>
+  <AModal
+    :visible="themeStore.commandMenuOpen"
+    :width="540"
+    :top="'15vh'"
+    :align-center="false"
+    :footer="false"
+    :hide-title="true"
+    :closable="false"
+    :mask-closable="true"
+    :esc-to-close="true"
+    :unmount-on-close="true"
+    modal-class="arco-command-modal max-w-[calc(100vw-2rem)] overflow-hidden"
+    body-class="!p-0"
+    @cancel="handleOpenChange(false)"
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      :aria-label="t('commandMenu.title')"
+      class="overflow-hidden rounded-xl bg-popover text-popover-foreground outline-none"
+      @keydown="handleDialogKeydown"
+    >
+      <!-- Search Bar -->
+      <div class="flex items-center gap-2.5 border-b border-border px-3.5 py-2.5">
+        <Search class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <input
+          ref="inputRef"
+          v-model="query"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          class="h-6 w-full bg-transparent text-sm text-popover-foreground placeholder:text-muted-foreground focus:outline-none"
+          :placeholder="t('commandMenu.placeholder')"
+          :aria-label="t('commandMenu.placeholder')"
+        />
+        <kbd
+          class="hidden shrink-0 rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground sm:inline-block"
+        >
+          ESC
+        </kbd>
+      </div>
 
-        <!-- Search Bar -->
-        <div class="flex items-center gap-2.5 border-b border-border px-3.5 py-2.5">
-          <Search class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <input
-            ref="inputRef"
-            v-model="query"
-            type="text"
-            autocomplete="off"
-            spellcheck="false"
-            class="h-6 w-full bg-transparent text-sm text-popover-foreground placeholder:text-muted-foreground focus:outline-none"
-            :placeholder="t('commandMenu.placeholder')"
-            :aria-label="t('commandMenu.placeholder')"
-          />
-          <kbd
-            class="hidden shrink-0 rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground sm:inline-block"
-          >
-            ESC
-          </kbd>
+      <!-- Results List -->
+      <div
+        ref="listRef"
+        role="listbox"
+        class="max-h-[min(60vh,380px)] overflow-y-auto overscroll-contain p-1.5"
+      >
+        <div
+          v-if="groupedItems.length === 0"
+          class="px-4 py-10 text-center text-sm text-muted-foreground"
+        >
+          {{ t('commandMenu.empty') }}
         </div>
 
-        <!-- Results List -->
-        <div
-          ref="listRef"
-          role="listbox"
-          class="max-h-[min(60vh,380px)] overflow-y-auto overscroll-contain p-1.5"
-        >
+        <template v-else>
           <div
-            v-if="groupedItems.length === 0"
-            class="px-4 py-10 text-center text-sm text-muted-foreground"
+            v-for="group in groupedItems"
+            :key="group.key"
+            class="mb-1.5 last:mb-0"
           >
-            {{ t('commandMenu.empty') }}
-          </div>
-
-          <template v-else>
-            <div
-              v-for="group in groupedItems"
-              :key="group.key"
-              class="mb-1.5 last:mb-0"
-            >
-              <div class="px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground">
-                {{ group.title }}
-              </div>
-              <div class="space-y-0.5">
-                <button
-                  v-for="item in group.items"
-                  :key="item.id"
-                  type="button"
-                  role="option"
-                  :data-command-index="item.flatIndex"
-                  :aria-selected="activeIndex === item.flatIndex"
-                  class="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-sm transition-colors"
-                  :class="
-                    activeIndex === item.flatIndex
-                      ? 'bg-accent text-accent-foreground'
-                      : 'text-popover-foreground hover:bg-accent/60'
-                  "
-                  @mouseenter="activeIndex = item.flatIndex"
-                  @click="executeItem(item)"
-                >
-                  <span class="flex min-w-0 items-center gap-2.5">
-                    <component
-                      :is="item.icon"
-                      class="size-4 shrink-0"
-                      :class="
-                        activeIndex === item.flatIndex
-                          ? 'text-accent-foreground'
-                          : 'text-muted-foreground'
-                      "
-                      aria-hidden="true"
-                    />
-                    <span class="truncate font-medium">{{ item.label }}</span>
-                  </span>
-                  <span
-                    v-if="item.path"
-                    class="hidden shrink-0 font-mono text-[11px] text-muted-foreground sm:inline"
-                  >
-                    {{ item.path }}
-                  </span>
-                  <CornerDownLeft
-                    v-else-if="activeIndex === item.flatIndex"
-                    class="size-3.5 shrink-0 text-muted-foreground"
+            <div class="px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground">
+              {{ group.title }}
+            </div>
+            <div class="space-y-0.5">
+              <button
+                v-for="item in group.items"
+                :key="item.id"
+                type="button"
+                role="option"
+                :data-command-index="item.flatIndex"
+                :aria-selected="activeIndex === item.flatIndex"
+                class="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-sm transition-colors"
+                :class="
+                  activeIndex === item.flatIndex
+                    ? 'bg-accent text-accent-foreground'
+                    : 'text-popover-foreground hover:bg-accent/60'
+                "
+                @mouseenter="activeIndex = item.flatIndex"
+                @click="executeItem(item)"
+              >
+                <span class="flex min-w-0 items-center gap-2.5">
+                  <component
+                    :is="item.icon"
+                    class="size-4 shrink-0"
+                    :class="
+                      activeIndex === item.flatIndex
+                        ? 'text-accent-foreground'
+                        : 'text-muted-foreground'
+                    "
                     aria-hidden="true"
                   />
-                </button>
-              </div>
+                  <span class="truncate font-medium">{{ item.label }}</span>
+                </span>
+                <span
+                  v-if="item.path"
+                  class="hidden shrink-0 font-mono text-[11px] text-muted-foreground sm:inline"
+                >
+                  {{ item.path }}
+                </span>
+                <CornerDownLeft
+                  v-else-if="activeIndex === item.flatIndex"
+                  class="size-3.5 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              </button>
             </div>
-          </template>
-        </div>
-
-        <!-- Keyboard Hints Footer -->
-        <div
-          class="hidden items-center justify-between border-t border-border bg-muted/30 px-3.5 py-2 text-[11px] text-muted-foreground sm:flex"
-        >
-          <div class="flex items-center gap-3">
-            <span class="inline-flex items-center gap-1">
-              <kbd class="rounded border border-border bg-background px-1 py-0.5 font-mono text-[10px]">
-                ↑↓
-              </kbd>
-              <span>{{ t('commandMenu.hints.navigate') }}</span>
-            </span>
-            <span class="inline-flex items-center gap-1">
-              <kbd class="rounded border border-border bg-background px-1 py-0.5 font-mono text-[10px]">
-                ↵
-              </kbd>
-              <span>{{ t('commandMenu.hints.select') }}</span>
-            </span>
           </div>
+        </template>
+      </div>
+
+      <!-- Keyboard Hints Footer -->
+      <div
+        class="hidden items-center justify-between border-t border-border bg-muted/30 px-3.5 py-2 text-[11px] text-muted-foreground sm:flex"
+      >
+        <div class="flex items-center gap-3">
           <span class="inline-flex items-center gap-1">
             <kbd class="rounded border border-border bg-background px-1 py-0.5 font-mono text-[10px]">
-              ESC
+              ↑↓
             </kbd>
-            <span>{{ t('commandMenu.hints.close') }}</span>
+            <span>{{ t('commandMenu.hints.navigate') }}</span>
+          </span>
+          <span class="inline-flex items-center gap-1">
+            <kbd class="rounded border border-border bg-background px-1 py-0.5 font-mono text-[10px]">
+              ↵
+            </kbd>
+            <span>{{ t('commandMenu.hints.select') }}</span>
           </span>
         </div>
-      </DialogContent>
-    </DialogPortal>
-  </DialogRoot>
+        <span class="inline-flex items-center gap-1">
+          <kbd class="rounded border border-border bg-background px-1 py-0.5 font-mono text-[10px]">
+            ESC
+          </kbd>
+          <span>{{ t('commandMenu.hints.close') }}</span>
+        </span>
+      </div>
+    </div>
+  </AModal>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import {
-  DialogContent,
-  DialogDescription,
-  DialogOverlay,
-  DialogPortal,
-  DialogRoot,
-  DialogTitle
-} from 'reka-ui'
+import AModal from '@arco-design/web-vue/es/modal'
+import '@arco-design/web-vue/es/modal/style/css.js'
 import {
   Activity,
   BarChart3,
@@ -532,6 +531,15 @@ const navigationEntries = computed<CommandEntry[]>(() => {
         path: '/admin/orders',
         label: t('nav.orderManagement'),
         icon: Receipt,
+        groupKey: 'operations',
+        groupTitle: t('nav.sections.operations'),
+        hideInSimpleMode: true,
+        featureFlag: () => adminSettingsStore.paymentEnabled
+      },
+      {
+        path: '/admin/orders/disputes',
+        label: t('nav.stripeDisputes'),
+        icon: Shield,
         groupKey: 'operations',
         groupTitle: t('nav.sections.operations'),
         hideInSimpleMode: true,

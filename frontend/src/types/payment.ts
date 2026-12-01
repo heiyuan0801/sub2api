@@ -301,3 +301,93 @@ export interface DashboardStats {
   payment_methods: PaymentMethodStats[]
   top_users: Record<string, TopUserPaymentStats[]>
 }
+
+// ==================== Stripe Disputes & Payment Exceptions ====================
+
+export type StripeDisputeResolveAction = 'release' | 'restrict' | 'retry_alert' | 'rematch'
+
+export interface StripeDisputeRecord {
+  id: number
+  provider_instance_id: number | string | null
+  stripe_dispute_id: string
+  charge_id: string
+  payment_intent_id: string
+  order_id: number | null
+  user_id: number | null
+  status: string
+  match_status: 'matched' | 'unmatched' | string
+  restricted: boolean
+  restriction_override?: string | null
+  /** Stripe smallest currency unit (e.g. cents for USD) */
+  amount: number
+  amount_major: number
+  currency: string
+  reason: string
+  last_event_at?: string | null
+  alert_status: 'pending' | 'sent' | 'failed' | string
+  alert_attempts?: number
+  alert_error?: string
+  updated_at: string
+  created_at?: string
+}
+
+export interface StripeDisputeEvent {
+  id?: number
+  stripe_event_id?: string
+  event_type?: string
+  status?: string
+  charge_id?: string
+  payment_intent_id?: string
+  detail?: string | null
+  event_at?: string | null
+  received_at?: string | null
+  applied?: boolean
+  created_at?: string
+}
+
+export interface StripeDisputeActionLog {
+  id?: number
+  action: string
+  reason?: string | null
+  operator?: string | null
+  actor_id?: number | null
+  admin_user_id?: number | null
+  restricted_before?: boolean
+  restricted_after?: boolean
+  created_at?: string
+}
+
+export interface StripeDisputeDetailResponse extends Partial<StripeDisputeRecord> {
+  dispute?: StripeDisputeRecord
+  events?: StripeDisputeEvent[]
+  actions?: StripeDisputeActionLog[]
+}
+
+export type StripeExceptionReason =
+  | 'unmatched_payment_intent'
+  | 'unsupported_stripe_account'
+  | 'ambiguous_provider'
+  | 'order_reference_mismatch'
+  | 'currency_mismatch'
+  | 'amount_mismatch'
+  | 'charge_mismatch'
+  | 'payment_after_expiry'
+
+export interface StripePaymentException {
+  id: number
+  /** 0 indicates verification provider instance ambiguity */
+  provider_instance_id: number
+  stripe_account: string
+  livemode: boolean
+  stripe_event_id: string
+  payment_intent_id: string
+  charge_id: string
+  order_id: number | null
+  expected_order_ref: string
+  /** Major currency unit */
+  amount: number
+  currency: string
+  reason: StripeExceptionReason | string
+  event_at?: string | null
+  created_at: string
+}

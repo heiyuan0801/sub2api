@@ -423,7 +423,26 @@ func (h *PaymentHandler) CancelOrder(c *gin.Context) {
 
 // RefundRequestBody is the request body for requesting a refund.
 type RefundRequestBody struct {
-	Reason string `json:"reason"`
+	Reason       string   `json:"reason"`
+	QuotedAmount *float64 `json:"quoted_amount,omitempty"`
+}
+
+// GET /api/v1/payment/orders/:id/refund-quote
+func (h *PaymentHandler) GetRefundQuote(c *gin.Context) {
+	subject, ok := requireAuth(c)
+	if !ok {
+		return
+	}
+	orderID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "Invalid order ID")
+		return
+	}
+	quote, err := h.paymentService.GetUserRefundQuote(c.Request.Context(), orderID, subject.UserID)
+	if !response.ErrorFrom(c, err) {
+		c.Header("Cache-Control", "no-store")
+		response.Success(c, quote)
+	}
 }
 
 // RequestRefund submits a refund request for a completed order.
@@ -446,11 +465,12 @@ func (h *PaymentHandler) RequestRefund(c *gin.Context) {
 		return
 	}
 
-	if err := h.paymentService.RequestRefund(c.Request.Context(), orderID, subject.UserID, req.Reason); err != nil {
+	quote, err := h.paymentService.RequestRefund(c.Request.Context(), orderID, subject.UserID, req.Reason, req.QuotedAmount)
+	if err != nil {
 		response.ErrorFrom(c, err)
 		return
 	}
-	response.Success(c, gin.H{"message": "refund requested"})
+	response.Success(c, gin.H{"message": "refund requested", "quote": quote})
 }
 
 // GetRefundEligibleProviders returns provider instance IDs that allow user refund.

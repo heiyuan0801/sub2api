@@ -1,13 +1,13 @@
 <template>
-  <div class="space-y-4">
-    <div class="card p-4">
-      <div class="flex flex-wrap items-center gap-3">
-        <div class="flex-1 sm:max-w-64">
+  <div class="arco-table-panel overflow-hidden rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)]">
+    <div class="border-b border-[var(--app-border-subtle)] px-4 py-3 sm:px-5">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="min-w-[180px] flex-1 sm:max-w-64">
           <input
             v-model="searchQuery"
             type="text"
             :placeholder="t('payment.admin.searchOrders')"
-            class="input"
+            class="input !h-[34px] !rounded-[var(--app-radius-md,6px)] !text-[13px]"
             @input="handleSearch"
           />
         </div>
@@ -33,10 +33,10 @@
           <button
             @click="emit('refresh')"
             :disabled="loading"
-            class="btn btn-secondary"
+            class="btn btn-secondary !h-[34px] !rounded-[var(--app-radius-md,6px)]"
             :title="t('common.refresh')"
           >
-            <Icon name="refresh" size="md" :class="loading ? 'animate-spin' : ''" />
+            <Icon name="refresh" size="sm" :class="loading ? 'animate-spin' : ''" />
           </button>
         </div>
       </div>

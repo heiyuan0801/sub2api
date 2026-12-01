@@ -4,43 +4,43 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%; --foreground: 0 0% 9%;
-    --card: 0 0% 100%; --card-foreground: 0 0% 9%;
-    --popover: 0 0% 100%; --popover-foreground: 0 0% 9%;
-    --primary: 0 0% 9%; --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96%; --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96%; --muted-foreground: 0 0% 45%;
-    --accent: 0 0% 96%; --accent-foreground: 0 0% 9%;
-    --destructive: 0 72% 51%; --destructive-foreground: 0 0% 100%;
-    --border: 0 0% 91%; --input: 0 0% 89%; --ring: 0 0% 60%;
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 0 0% 24%;
-    --sidebar-primary: 0 0% 9%; --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 0 0% 96%;
-    --sidebar-accent-foreground: 0 0% 7%;
-    --sidebar-border: 0 0% 90%;
-    --radius: 0.625rem;
-    --skeleton-base: 0 0% 94%;
-    --skeleton-highlight: 0 0% 98%;
+    --background: 218 33% 96.5%; --foreground: 220 17% 14%;
+    --card: 0 0% 100%; --card-foreground: 220 17% 14%;
+    --popover: 0 0% 100%; --popover-foreground: 220 17% 14%;
+    --primary: 222 100% 54%; --primary-foreground: 0 0% 100%;
+    --secondary: 220 20% 94%; --secondary-foreground: 220 17% 18%;
+    --muted: 220 20% 94%; --muted-foreground: 218 11% 45%;
+    --accent: 214 100% 96%; --accent-foreground: 222 86% 45%;
+    --destructive: 356 88% 55%; --destructive-foreground: 0 0% 100%;
+    --border: 220 20% 90%; --input: 220 18% 85%; --ring: 222 100% 54%;
+    --sidebar-background: 219 40% 13%;
+    --sidebar-foreground: 216 32% 84%;
+    --sidebar-primary: 222 100% 54%; --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 42% 20%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 218 34% 21%;
+    --radius: 0.5rem;
+    --skeleton-base: 220 18% 92%;
+    --skeleton-highlight: 220 24% 97%;
   }
   .dark {
-    --background: 0 0% 9%; --foreground: 0 0% 96%;
-    --card: 0 0% 11.5%; --card-foreground: 0 0% 96%;
-    --popover: 0 0% 13%; --popover-foreground: 0 0% 96%;
-    --primary: 0 0% 96%; --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 16%; --secondary-foreground: 0 0% 96%;
-    --muted: 0 0% 15%; --muted-foreground: 0 0% 64%;
-    --accent: 0 0% 16%; --accent-foreground: 0 0% 96%;
-    --destructive: 0 63% 48%; --destructive-foreground: 0 0% 100%;
-    --border: 0 0% 19%; --input: 0 0% 23%; --ring: 0 0% 50%;
-    --sidebar-background: 0 0% 8.5%;
-    --sidebar-foreground: 0 0% 76%;
-    --sidebar-primary: 0 0% 96%; --sidebar-primary-foreground: 0 0% 9%;
-    --sidebar-accent: 0 0% 15%;
-    --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 0 0% 18%;
-    --skeleton-base: 0 0% 16%;
-    --skeleton-highlight: 0 0% 22%;
+    --background: 221 33% 9.5%; --foreground: 216 33% 95%;
+    --card: 220 33% 13.5%; --card-foreground: 216 33% 95%;
+    --popover: 220 33% 16%; --popover-foreground: 216 33% 95%;
+    --primary: 220 100% 63%; --primary-foreground: 0 0% 100%;
+    --secondary: 219 29% 19%; --secondary-foreground: 216 33% 95%;
+    --muted: 219 29% 18%; --muted-foreground: 217 19% 64%;
+    --accent: 221 44% 22%; --accent-foreground: 216 95% 80%;
+    --destructive: 356 80% 56%; --destructive-foreground: 0 0% 100%;
+    --border: 219 29% 21%; --input: 219 26% 26%; --ring: 220 100% 63%;
+    --sidebar-background: 220 39% 8%;
+    --sidebar-foreground: 216 28% 82%;
+    --sidebar-primary: 220 100% 63%; --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 42% 16%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 220 34% 17%;
+    --skeleton-base: 220 26% 18%;
+    --skeleton-highlight: 220 24% 24%;
   }
 
   * {
@@ -804,31 +804,31 @@
   }
 }
 
-/* Shared shadcn tokens also keep legacy business controls visually consistent. */
+/* Unified Arco Design tokens keep legacy business controls visually consistent. */
 @layer components {
   .btn {
     @apply rounded-md px-3.5 py-2 text-sm font-medium;
-    min-height: 36px;
+    min-height: 34px;
   }
   .btn-primary {
     @apply border border-primary bg-primary text-primary-foreground shadow-sm;
     @apply hover:border-primary/90 hover:bg-primary/90;
   }
   .btn-secondary {
-    @apply border border-input bg-background text-foreground shadow-sm;
-    @apply hover:bg-accent hover:text-accent-foreground;
+    @apply border border-border bg-card text-foreground shadow-sm;
+    @apply hover:border-primary/40 hover:bg-accent/60 hover:text-primary;
   }
   .btn-ghost {
     @apply bg-transparent text-muted-foreground;
-    @apply hover:bg-accent hover:text-accent-foreground;
+    @apply hover:bg-muted/80 hover:text-foreground;
   }
   .btn-sm {
     @apply rounded-md px-3 py-1.5 text-xs;
-    min-height: 32px;
+    min-height: 30px;
   }
   .btn-md {
     @apply rounded-md px-3.5 py-2 text-sm;
-    min-height: 36px;
+    min-height: 34px;
   }
   .btn-lg {
     @apply rounded-md px-5 py-2.5 text-sm;
@@ -836,24 +836,24 @@
   }
   .btn-icon {
     @apply rounded-md p-2;
-    min-height: 36px;
-    min-width: 36px;
+    min-height: 34px;
+    min-width: 34px;
   }
   .input {
-    @apply rounded-md border-input bg-background px-3 py-1.5 text-sm text-foreground shadow-sm;
+    @apply rounded-md border-input bg-card px-3 py-1.5 text-sm text-foreground shadow-sm;
   }
   .input:where(:not(textarea)) {
     @apply h-9;
   }
   .input:focus {
-    @apply border-ring ring-ring/25;
+    @apply border-primary ring-primary/20;
   }
   .input-label {
     @apply mb-1.5 block text-xs font-medium text-muted-foreground;
   }
   .card,
   .glass-card {
-    @apply rounded-xl border border-border bg-card text-card-foreground shadow-sm;
+    @apply rounded-xl border border-border bg-card text-card-foreground shadow-card;
   }
   .card-header {
     @apply border-b border-border px-5 py-4;
@@ -866,13 +866,13 @@
   }
   .card-hover:hover {
     transform: none;
-    @apply border-border shadow-sm;
+    @apply border-primary/35 shadow-card-hover;
   }
   .badge {
     @apply rounded-md px-2 py-0.5 text-xs font-medium;
   }
   .badge-primary {
-    @apply border border-border bg-secondary text-secondary-foreground;
+    @apply border border-primary/20 bg-primary/10 text-primary;
   }
   .badge-gray {
     @apply border border-border/80 bg-muted text-muted-foreground;
@@ -887,20 +887,20 @@
     @apply border border-red-500/20 bg-red-500/10 text-red-700 dark:text-red-400;
   }
   .tabs {
-    @apply inline-flex items-center gap-1 rounded-lg bg-muted p-1;
+    @apply inline-flex items-center gap-1 rounded-lg border border-border bg-card p-1;
   }
   .tab {
     @apply rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground transition-all;
     @apply hover:text-foreground;
   }
   .tab-active {
-    @apply bg-background text-foreground shadow-sm;
+    @apply bg-primary text-primary-foreground shadow-sm;
   }
   .stat-card {
     @apply relative flex-col gap-2 rounded-xl p-5;
   }
   .stat-card .stat-icon {
-    @apply absolute right-4 top-4 size-8 rounded-md bg-muted/80 p-1.5 text-muted-foreground;
+    @apply absolute right-4 top-4 size-8 rounded-lg bg-primary/10 p-1.5 text-primary;
   }
   .stat-card .stat-label {
     @apply pr-10 text-xs font-medium text-muted-foreground;
@@ -922,37 +922,36 @@
     @apply px-2.5 pb-3 pt-1;
   }
   .sidebar-link {
-    @apply h-8 gap-2.5 rounded-lg border border-transparent px-2.5 py-1.5 text-[13px] font-normal text-foreground/80 transition-colors;
-    @apply hover:bg-muted/70 hover:text-foreground;
+    @apply h-8 gap-2.5 rounded-lg border border-transparent px-2.5 py-1.5 text-[13px] font-normal text-sidebar-foreground transition-colors;
+    @apply hover:bg-white/[0.07] hover:text-white;
   }
   .sidebar-link > svg {
     @apply size-[15px] shrink-0;
   }
   .sidebar-link-active {
-    @apply border-border bg-muted/85 font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)];
-    @apply hover:bg-muted/85 hover:text-foreground;
-    @apply dark:border-white/10 dark:bg-white/[0.08] dark:text-white dark:hover:bg-white/[0.08] dark:hover:text-white;
+    @apply border-primary/40 bg-primary/20 font-medium text-white;
+    @apply hover:bg-primary/25 hover:text-white;
   }
   .sidebar-section {
     @apply mb-3.5 last:mb-0;
   }
   .sidebar-section-title {
-    @apply mb-1 px-2.5 text-[11px] font-medium tracking-normal text-muted-foreground/60;
+    @apply mb-1 px-2.5 text-[11px] font-medium tracking-wide text-sidebar-foreground/55;
   }
   .console-content {
     @apply min-w-0;
   }
   .console-content .table-wrapper thead {
-    @apply bg-muted/40;
+    @apply bg-muted/60;
   }
   .console-content .table-wrapper tbody tr:hover {
-    @apply bg-muted/40;
+    @apply bg-accent/40;
   }
   .modal-overlay {
-    @apply bg-black/50 backdrop-blur-[2px];
+    @apply bg-slate-950/55 backdrop-blur-[2px];
   }
   .modal-content {
-    @apply rounded-xl border border-border bg-background shadow-xl;
+    @apply rounded-xl border border-border bg-card shadow-2xl;
   }
   .modal-header {
     @apply border-b border-border px-6 py-4;
@@ -964,10 +963,10 @@
     @apply border-t border-border bg-muted/30 px-6 py-3.5;
   }
   .dropdown {
-    @apply rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md;
+    @apply rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg;
   }
   .dropdown-item {
-    @apply rounded-sm px-2.5 py-1.5 text-sm text-popover-foreground;
+    @apply rounded-md px-2.5 py-1.5 text-sm text-popover-foreground;
     @apply hover:bg-accent hover:text-accent-foreground;
   }
   .code {

@@ -152,6 +152,21 @@ func TestPasskeyLoginAuditUsesCanonicalLoginActionAndOmitsCredentialBody(t *test
 	require.Contains(t, auditBodyOmittedRoutes, route)
 }
 
+func TestSupportTicketAuditProtectsConversationBodies(t *testing.T) {
+	for _, route := range []string{
+		"POST /api/v1/support/tickets",
+		"POST /api/v1/support/tickets/:id/messages",
+		"POST /api/v1/support/tickets/:id/close",
+		"POST /api/v1/admin/support/tickets/:id/messages",
+		"POST /api/v1/admin/support/tickets/:id/close",
+	} {
+		require.Contains(t, auditBodyOmittedRoutes, route)
+	}
+	require.Equal(t, "admin.support_tickets.list", auditSensitiveReads["GET /api/v1/admin/support/tickets"])
+	require.Equal(t, "admin.support_tickets.read", auditSensitiveReads["GET /api/v1/admin/support/tickets/:id"])
+	require.Equal(t, "admin.support_tickets.attachment.read", auditSensitiveReads["GET /api/v1/admin/support/tickets/:id/attachments/:attachmentId"])
+}
+
 // Ollama 会话保存的请求体整体就是浏览器 Cookie 明文，键级脱敏清单曾漏掉裸键
 // "session"，必须走整体不入库路径，防止会话凭证长期留存在 audit_logs。
 func TestOllamaCloudUsageSessionRouteOmitsAuditBody(t *testing.T) {

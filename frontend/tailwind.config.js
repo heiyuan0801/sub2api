@@ -1,5 +1,3 @@
-import animate from 'tailwindcss-animate'
-
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{vue,js,ts,jsx,tsx}'],
@@ -41,75 +39,72 @@ export default {
           'accent-foreground': 'hsl(var(--sidebar-accent-foreground) / <alpha-value>)',
           border: 'hsl(var(--sidebar-border) / <alpha-value>)'
         },
-        // 中性色主调，与公开页面保持一致；语义状态色独立保留。
+        // Arco Brand Blue scale for unified international AI API platform identity
         primary: {
           DEFAULT: 'hsl(var(--primary) / <alpha-value>)',
           foreground: 'hsl(var(--primary-foreground) / <alpha-value>)',
-          50: '#fafafa',
-          100: '#f5f5f5',
-          200: '#e5e5e5',
-          300: '#d4d4d4',
-          400: '#a3a3a3',
-          500: '#525252',
-          600: '#262626',
-          700: '#171717',
-          800: '#141414',
-          900: '#111111',
-          950: '#0a0a0a'
+          50: '#e8f3ff',
+          100: '#d4e5ff',
+          200: '#bedaff',
+          300: '#94bfff',
+          400: '#6aa1ff',
+          500: '#4080ff',
+          600: '#165dff',
+          700: '#0e42d2',
+          800: '#072ca6',
+          900: '#031a79',
+          950: '#000d4d'
         },
         gray: {
-          50: '#fafafa',
-          100: '#f5f5f5',
-          200: '#e5e5e5',
-          300: '#d4d4d4',
-          400: '#a3a3a3',
-          500: '#737373',
-          600: '#525252',
-          700: '#404040',
-          800: '#262626',
-          900: '#171717',
-          950: '#0a0a0a'
+          50: '#f7f8fa',
+          100: '#f2f3f5',
+          200: '#e5e6eb',
+          300: '#c9cdd4',
+          400: '#a9aeb8',
+          500: '#86909c',
+          600: '#6b7785',
+          700: '#4e5969',
+          800: '#272e3b',
+          900: '#1d2129',
+          950: '#111622'
         },
-        // 辅助色与深色面板均使用中性灰，避免深色模式偏蓝。
         accent: {
           DEFAULT: 'hsl(var(--accent) / <alpha-value>)',
           foreground: 'hsl(var(--accent-foreground) / <alpha-value>)',
-          50: '#fafafa',
-          100: '#f5f5f5',
-          200: '#e5e5e5',
-          300: '#d4d4d4',
-          400: '#a3a3a3',
-          500: '#737373',
-          600: '#525252',
-          700: '#404040',
-          800: '#262626',
-          900: '#171717',
-          950: '#0a0a0a'
+          50: '#e8f3ff',
+          100: '#d4e5ff',
+          200: '#bedaff',
+          300: '#94bfff',
+          400: '#6aa1ff',
+          500: '#4080ff',
+          600: '#165dff',
+          700: '#0e42d2',
+          800: '#072ca6',
+          900: '#031a79',
+          950: '#000d4d'
         },
-        // 深色模式背景
+        // Deep blue-slate dark surfaces aligned with Arco dark palette
         dark: {
-          50: '#fafafa',
-          100: '#f5f5f5',
-          200: '#e5e5e5',
-          300: '#d4d4d4',
-          400: '#a3a3a3',
-          500: '#737373',
-          600: '#525252',
-          700: '#363636',
-          800: '#242424',
-          900: '#171717',
-          950: '#101010'
+          50: '#f2f5fa',
+          100: '#e2e8f0',
+          200: '#cbd5e1',
+          300: '#94a3b8',
+          400: '#64748b',
+          500: '#475569',
+          600: '#334155',
+          700: '#253045',
+          800: '#1b2434',
+          900: '#141b29',
+          950: '#0d121d'
         }
       },
       fontFamily: {
         sans: [
-          'system-ui',
+          'Inter',
           '-apple-system',
           'BlinkMacSystemFont',
           'Segoe UI',
           'Roboto',
-          'Helvetica Neue',
-          'Arial',
           'PingFang SC',
           'Hiragino Sans GB',
           'Microsoft YaHei',
@@ -118,29 +113,29 @@ export default {
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
       },
       boxShadow: {
-        glass: '0 8px 32px rgba(0, 0, 0, 0.08)',
-        'glass-sm': '0 4px 16px rgba(0, 0, 0, 0.06)',
-        glow: '0 2px 12px rgba(0, 0, 0, 0.08)',
-        'glow-lg': '0 4px 24px rgba(0, 0, 0, 0.1)',
-        card: '0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06)',
-        'card-hover': '0 10px 40px rgba(0, 0, 0, 0.08)',
-        'inner-glow': 'inset 0 1px 0 rgba(255, 255, 255, 0.1)'
+        glass: '0 8px 28px rgba(15, 23, 42, 0.08)',
+        'glass-sm': '0 4px 14px rgba(15, 23, 42, 0.05)',
+        glow: '0 2px 12px rgba(22, 93, 255, 0.14)',
+        'glow-lg': '0 6px 24px rgba(22, 93, 255, 0.2)',
+        card: '0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03)',
+        'card-hover': '0 8px 24px rgba(15, 23, 42, 0.08)',
+        'inner-glow': 'inset 0 1px 0 rgba(255, 255, 255, 0.08)'
       },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
-        'gradient-primary': 'linear-gradient(135deg, #262626 0%, #171717 100%)',
-        'gradient-dark': 'linear-gradient(135deg, #242424 0%, #171717 100%)',
+        'gradient-primary': 'linear-gradient(135deg, #165dff 0%, #0e42d2 100%)',
+        'gradient-dark': 'linear-gradient(135deg, #1b2434 0%, #111827 100%)',
         'gradient-glass':
-          'linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%)',
+          'linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.04) 100%)',
         'mesh-gradient':
-          'radial-gradient(at 40% 20%, rgba(0, 0, 0, 0.02) 0px, transparent 50%)'
+          'radial-gradient(at 40% 20%, rgba(22, 93, 255, 0.05) 0px, transparent 55%)'
       },
       animation: {
-        'fade-in': 'fadeIn 0.3s ease-out',
-        'slide-up': 'slideUp 0.3s ease-out',
-        'slide-down': 'slideDown 0.3s ease-out',
-        'slide-in-right': 'slideInRight 0.3s ease-out',
-        'scale-in': 'scaleIn 0.2s ease-out',
+        'fade-in': 'fadeIn 0.2s ease-out',
+        'slide-up': 'slideUp 0.22s ease-out',
+        'slide-down': 'slideDown 0.22s ease-out',
+        'slide-in-right': 'slideInRight 0.22s ease-out',
+        'scale-in': 'scaleIn 0.18s ease-out',
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         shimmer: 'shimmer 2s linear infinite',
         glow: 'glow 2s ease-in-out infinite alternate'
@@ -151,19 +146,19 @@ export default {
           '100%': { opacity: '1' }
         },
         slideUp: {
-          '0%': { opacity: '0', transform: 'translateY(10px)' },
+          '0%': { opacity: '0', transform: 'translateY(8px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' }
         },
         slideDown: {
-          '0%': { opacity: '0', transform: 'translateY(-10px)' },
+          '0%': { opacity: '0', transform: 'translateY(-8px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' }
         },
         slideInRight: {
-          '0%': { opacity: '0', transform: 'translateX(20px)' },
+          '0%': { opacity: '0', transform: 'translateX(16px)' },
           '100%': { opacity: '1', transform: 'translateX(0)' }
         },
         scaleIn: {
-          '0%': { opacity: '0', transform: 'scale(0.95)' },
+          '0%': { opacity: '0', transform: 'scale(0.96)' },
           '100%': { opacity: '1', transform: 'scale(1)' }
         },
         shimmer: {
@@ -171,8 +166,8 @@ export default {
           '100%': { backgroundPosition: '200% 0' }
         },
         glow: {
-          '0%': { boxShadow: '0 2px 12px rgba(0, 0, 0, 0.06)' },
-          '100%': { boxShadow: '0 4px 20px rgba(0, 0, 0, 0.1)' }
+          '0%': { boxShadow: '0 2px 12px rgba(22, 93, 255, 0.12)' },
+          '100%': { boxShadow: '0 4px 20px rgba(22, 93, 255, 0.22)' }
         }
       },
       backdropBlur: {
@@ -183,5 +178,5 @@ export default {
       }
     }
   },
-  plugins: [animate]
+  plugins: []
 }

@@ -9,41 +9,46 @@
             <h1 class="truncate text-xl font-semibold tracking-tight text-foreground">
               {{ user?.username ? `${t('auth.welcomeBack')}, ${user.username}` : t('dashboard.title') }}
             </h1>
-            <span
+            <ATag
               v-if="user?.id != null"
-              class="inline-flex items-center rounded-md border border-border bg-muted/50 px-2 py-0.5 text-xs text-muted-foreground tabular-nums"
+              size="small"
+              color="arcoblue"
+              bordered
+              class="tabular-nums"
             >
               ID: {{ user.id }}
-            </span>
-            <span
+            </ATag>
+            <ATag
               v-if="user?.email"
-              class="inline-flex max-w-[240px] items-center truncate rounded-md border border-border bg-muted/50 px-2 py-0.5 text-xs text-muted-foreground tabular-nums"
+              size="small"
+              bordered
+              class="max-w-[240px] truncate tabular-nums"
               :title="user.email"
             >
               {{ user.email }}
-            </span>
+            </ATag>
           </div>
           <p class="text-sm text-muted-foreground">
             {{ t('dashboard.welcomeMessage') }}
           </p>
         </div>
         <div class="flex shrink-0 flex-wrap items-center gap-2">
-          <router-link
-            to="/keys"
-            class="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted/60"
-          >
-            <Icon name="key" size="xs" :stroke-width="1.75" />
-            <span>{{ t('dashboard.apiKeys') }}</span>
-          </router-link>
-          <button
+          <Button as-child variant="outline" size="sm">
+            <router-link to="/keys">
+              <Icon name="key" size="xs" :stroke-width="1.75" />
+              <span>{{ t('dashboard.apiKeys') }}</span>
+            </router-link>
+          </Button>
+          <Button
             type="button"
-            class="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted/60 disabled:pointer-events-none disabled:opacity-50"
+            variant="outline"
+            size="sm"
             :disabled="loading || loadingCharts"
             @click="refreshAll"
           >
             <Icon name="refresh" size="xs" :stroke-width="1.75" :class="loading || loadingCharts ? 'animate-spin' : ''" />
             <span>{{ t('common.refresh') }}</span>
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -107,8 +112,11 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { usageAPI, type UserDashboardStats as UserStatsType } from '@/api/usage'
+import ATag from '@arco-design/web-vue/es/tag'
+import '@arco-design/web-vue/es/tag/style/css.js'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import Icon from '@/components/icons/Icon.vue'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import UserDashboardStats from '@/components/user/dashboard/UserDashboardStats.vue'
 import UserDashboardCharts from '@/components/user/dashboard/UserDashboardCharts.vue'

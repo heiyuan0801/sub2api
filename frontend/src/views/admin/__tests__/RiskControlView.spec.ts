@@ -272,10 +272,9 @@ describe('admin RiskControlView', () => {
     const wrapper = mount(RiskControlView, { global: { stubs: { AppLayout: AppLayoutStub, BaseDialog: BaseDialogStub, Icon: true, Select: true, Toggle: true, Pagination: true, ModelWhitelistSelector: ModelWhitelistSelectorStub, ProxySelector: true } } })
     await flushPromises()
 
-    const badge = wrapper.findAll('span.rounded-md').find((el) => el.text() === 'admin.riskControl.action.imageSafety')
-    expect(badge).toBeDefined()
-    expect(badge!.classes()).toContain('bg-pink-100')
-    expect(badge!.classes()).not.toContain('bg-amber-100')
+    const resultRow = wrapper.findAll('tbody tr').find((el) => el.text().includes('gpt-image-2'))
+    expect(resultRow?.text()).toContain('admin.riskControl.action.imageSafety')
+    expect(resultRow?.text()).not.toContain('admin.riskControl.action.error')
   })
 
   it('shows an empty key panel for an unconfigured draft engine', async () => {

@@ -64,6 +64,8 @@ type ContextPricingScheduleInput struct {
 	// Platform 为请求的具体平台（composite 分组传模型所属平台），
 	// 决定渠道定价查找与平台旧规则的适用。
 	Platform string
+	// resolved 允许广场使用与模型目录来自同一次读取的定价快照。
+	resolved *ResolvedPricing
 }
 
 var errContextPricingResolverRequired = errors.New("context pricing schedule: resolver is required")
@@ -91,12 +93,14 @@ func (s *BillingService) ResolveContextPricingSchedule(ctx context.Context, reso
 		ctx = WithResolvedTargetPlatform(ctx, in.Platform)
 	}
 
-	pricingInput := PricingInput{Model: in.Model, Group: in.Group}
-	if in.Group != nil {
-		gid := in.Group.ID
-		pricingInput.GroupID = &gid
+	resolved := in.resolved
+	if resolved == nil {
+		pricingInput := PricingInput{Model: in.Model, Group: in.Group}
+		if in.Group != nil {
+			pricingInput.GroupID = &in.Group.ID
+		}
+		resolved = resolver.Resolve(ctx, pricingInput)
 	}
-	resolved := resolver.Resolve(ctx, pricingInput)
 	if resolved == nil {
 		return nil, ErrModelPricingUnavailable
 	}

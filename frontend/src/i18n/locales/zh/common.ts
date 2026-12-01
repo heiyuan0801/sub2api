@@ -203,6 +203,7 @@ export default {
     myOrders: '我的订单',
     orderManagement: '订单管理',
     paymentDashboard: '支付概览',
+    stripeDisputes: 'Stripe 争议',
     paymentConfig: '支付配置',
     paymentPlans: '订阅套餐',
     channelManagement: '渠道管理',
@@ -214,6 +215,8 @@ export default {
     contentModeration: '内容审计',
     promptAudit: '提示词审计',
     auditLogs: '操作日志',
+    supportTickets: '在线工单',
+    ticketManagement: '工单管理',
     sections: {
       overview: '概览与监控',
       resources: '用户与资源',

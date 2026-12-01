@@ -297,6 +297,12 @@ func TestDatabaseConnectionDSNsUseConfiguredTargetAndLegacyBootstrapDatabase(t *
 	if !strings.Contains(bootstrapDSN, "dbname=postgres") {
 		t.Fatalf("bootstrap DSN = %q, want legacy postgres bootstrap database", bootstrapDSN)
 	}
+
+	cfg.Password = ""
+	want := "host=db port=5432 user=sub2api dbname=sub2api sslmode=disable"
+	if got := buildPostgresDSN(cfg, cfg.DBName); got != want {
+		t.Fatalf("passwordless target DSN = %q, want %q", got, want)
+	}
 }
 
 func TestIsDatabaseNotFoundError(t *testing.T) {

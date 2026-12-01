@@ -3,11 +3,11 @@
     <TablePageLayout>
       <template #filters>
         <div
-          class="flex flex-col justify-between gap-2.5 lg:flex-row lg:items-start"
+          class="flex flex-wrap items-center justify-between gap-2.5"
         >
-          <!-- Left: fuzzy search + filters (can wrap to multiple lines) -->
-          <div class="flex flex-1 flex-wrap items-center gap-2.5">
-            <div class="relative w-full sm:w-64">
+          <!-- Left: search + grouped filter selects (3 selects always stay together in one row) -->
+          <div class="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5">
+            <div class="relative w-full sm:w-52 lg:w-56">
               <Icon
                 name="search"
                 size="sm"
@@ -21,33 +21,47 @@
                 @input="handleSearch"
               />
             </div>
-            <Select
-              v-model="filters.platform"
-              :options="platformFilterOptions"
-              :placeholder="t('admin.groups.allPlatforms')"
-              class="w-44"
-              @change="loadGroups"
-            />
-            <Select
-              v-model="filters.status"
-              :options="statusOptions"
-              :placeholder="t('admin.groups.allStatus')"
-              class="w-40"
-              @change="loadGroups"
-            />
-            <Select
-              v-if="!authStore.isSimpleMode"
-              v-model="filters.is_exclusive"
-              :options="exclusiveOptions"
-              :placeholder="t('admin.groups.allGroups')"
-              class="w-44"
-              @change="loadGroups"
-            />
+            <div
+              data-testid="groups-filter-select-group"
+              :class="[
+                'groups-filter-trio grid w-full min-w-0 gap-1.5 sm:flex sm:w-auto sm:flex-nowrap sm:items-center sm:gap-2',
+                authStore.isSimpleMode ? 'grid-cols-2' : 'grid-cols-3'
+              ]"
+            >
+              <Select
+                v-model="filters.platform"
+                :options="platformFilterOptions"
+                :placeholder="t('admin.groups.allPlatforms')"
+                :aria-label="t('admin.groups.allPlatforms')"
+                data-testid="groups-platform-filter"
+                class="min-w-0 sm:w-[132px] lg:w-[140px]"
+                @change="loadGroups"
+              />
+              <Select
+                v-model="filters.status"
+                :options="statusOptions"
+                :placeholder="t('admin.groups.allStatus')"
+                :aria-label="t('admin.groups.allStatus')"
+                data-testid="groups-status-filter"
+                class="min-w-0 sm:w-[124px] lg:w-[132px]"
+                @change="loadGroups"
+              />
+              <Select
+                v-if="!authStore.isSimpleMode"
+                v-model="filters.is_exclusive"
+                :options="exclusiveOptions"
+                :placeholder="t('admin.groups.allGroups')"
+                :aria-label="t('admin.groups.allGroups')"
+                data-testid="groups-exclusive-filter"
+                class="min-w-0 sm:w-[132px] lg:w-[140px]"
+                @change="loadGroups"
+              />
+            </div>
           </div>
 
           <!-- Right: actions -->
           <div
-            class="flex w-full flex-shrink-0 flex-wrap items-center justify-end gap-2 lg:w-auto"
+            class="flex w-full flex-shrink-0 flex-wrap items-center justify-end gap-2 xl:w-auto"
           >
             <button
               @click="loadGroups"
@@ -61,38 +75,28 @@
                 :class="loading ? 'animate-spin' : ''"
               />
             </button>
-            <div class="relative" ref="columnDropdownRef">
-              <button
-                @click="showColumnDropdown = !showColumnDropdown"
-                class="btn btn-secondary px-2.5 md:px-3"
+            <APopover v-model:popup-visible="showColumnDropdown" trigger="click" position="br">
+              <AButton
+                type="outline"
                 :title="t('admin.groups.columnSettings')"
+                :aria-label="t('admin.groups.columnSettings')"
+                :aria-expanded="showColumnDropdown"
+                @keydown.esc.stop="showColumnDropdown = false"
               >
-                <Icon name="grid" size="sm" />
-                <span class="hidden md:inline">{{
-                  t("admin.groups.columnSettings")
-                }}</span>
-              </button>
-              <div
-                v-if="showColumnDropdown"
-                class="absolute right-0 top-full z-50 mt-1.5 max-h-80 w-48 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
-              >
-                <button
-                  v-for="col in toggleableColumns"
-                  :key="col.key"
-                  @click="toggleColumn(col.key)"
-                  class="flex w-full items-center justify-between rounded-sm px-2.5 py-1.5 text-left text-sm text-popover-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-                >
-                  <span class="truncate">{{ col.label }}</span>
-                  <Icon
-                    v-if="isColumnVisible(col.key)"
-                    name="check"
-                    size="sm"
-                    class="shrink-0 text-primary"
-                    :stroke-width="2"
-                  />
-                </button>
-              </div>
-            </div>
+                <template #icon><Icon name="grid" size="sm" /></template>
+                <span class="hidden md:inline">{{ t('admin.groups.columnSettings') }}</span>
+              </AButton>
+              <template #content>
+                <div class="grid max-h-72 w-48 gap-2 overflow-y-auto py-1" @keydown.esc.stop="showColumnDropdown = false">
+                  <ACheckbox
+                    v-for="col in toggleableColumns"
+                    :key="col.key"
+                    :model-value="isColumnVisible(col.key)"
+                    @change="toggleColumn(col.key)"
+                  >{{ col.label }}</ACheckbox>
+                </div>
+              </template>
+            </APopover>
             <button
               v-if="!authStore.isSimpleMode"
               @click="openSortModal"
@@ -101,6 +105,17 @@
             >
               <Icon name="arrowsUpDown" size="sm" />
               {{ t("admin.groups.sortOrder") }}
+            </button>
+            <button
+              @click="showTranslationSettingsModal = true"
+              class="btn btn-secondary px-2.5 md:px-3"
+              data-testid="groups-translation-settings-btn"
+              :title="t('admin.groups.translationSettings.title')"
+            >
+              <Icon name="sparkles" size="sm" />
+              <span class="hidden md:inline">{{
+                t("admin.groups.translationSettings.button")
+              }}</span>
             </button>
             <button
               @click="openCreateModal"
@@ -486,11 +501,14 @@
           <GroupI18nField
             v-model="createForm.name"
             v-model:i18n="createForm.i18n"
+            :source-description="createForm.description"
+            :show-settings-action="true"
             :label="t('admin.groups.form.name')"
             field="name"
             required
             :placeholder="t('admin.groups.enterGroupName')"
             data-tour="group-form-name"
+            @open-settings="showTranslationSettingsModal = true"
           />
         </div>
         <GroupDisplayTagPicker
@@ -501,6 +519,8 @@
           <GroupI18nField
             v-model="createForm.description"
             v-model:i18n="createForm.i18n"
+            :source-name="createForm.name"
+            :show-auto-translate="false"
             :label="t('admin.groups.form.description')"
             field="description"
             multiline
@@ -566,35 +586,12 @@
             </span>
           </div>
           <!-- 分组选择下拉 -->
-          <select
-            class="input"
-            @change="
-              (e) => {
-                const val = Number((e.target as HTMLSelectElement).value);
-                if (
-                  val &&
-                  !createForm.copy_accounts_from_group_ids.includes(val)
-                ) {
-                  createForm.copy_accounts_from_group_ids.push(val);
-                }
-                (e.target as HTMLSelectElement).value = '';
-              }
-            "
-          >
-            <option value="">
-              {{ t("admin.groups.copyAccounts.selectPlaceholder") }}
-            </option>
-            <option
-              v-for="opt in copyAccountsGroupOptions"
-              :key="opt.value"
-              :value="opt.value"
-              :disabled="
-                createForm.copy_accounts_from_group_ids.includes(opt.value)
-              "
-            >
-              {{ opt.label }}
-            </option>
-          </select>
+          <Select
+            :model-value="null"
+            :placeholder="t('admin.groups.copyAccounts.selectPlaceholder')"
+            :options="copyAccountsGroupOptions"
+            @change="value => addCopyAccountsSource(createForm.copy_accounts_from_group_ids, value)"
+          />
           <p class="input-hint">{{ t("admin.groups.copyAccounts.hint") }}</p>
         </div>
         <template v-if="!authStore.isSimpleMode">
@@ -2089,10 +2086,13 @@
           <GroupI18nField
             v-model="editForm.name"
             v-model:i18n="editForm.i18n"
+            :source-description="editForm.description"
+            :show-settings-action="true"
             :label="t('admin.groups.form.name')"
             field="name"
             required
             data-tour="edit-group-form-name"
+            @open-settings="showTranslationSettingsModal = true"
           />
         </div>
         <GroupDisplayTagPicker
@@ -2103,6 +2103,8 @@
           <GroupI18nField
             v-model="editForm.description"
             v-model:i18n="editForm.i18n"
+            :source-name="editForm.name"
+            :show-auto-translate="false"
             :label="t('admin.groups.form.description')"
             field="description"
             multiline
@@ -2168,35 +2170,12 @@
             </span>
           </div>
           <!-- 分组选择下拉 -->
-          <select
-            class="input"
-            @change="
-              (e) => {
-                const val = Number((e.target as HTMLSelectElement).value);
-                if (
-                  val &&
-                  !editForm.copy_accounts_from_group_ids.includes(val)
-                ) {
-                  editForm.copy_accounts_from_group_ids.push(val);
-                }
-                (e.target as HTMLSelectElement).value = '';
-              }
-            "
-          >
-            <option value="">
-              {{ t("admin.groups.copyAccounts.selectPlaceholder") }}
-            </option>
-            <option
-              v-for="opt in copyAccountsGroupOptionsForEdit"
-              :key="opt.value"
-              :value="opt.value"
-              :disabled="
-                editForm.copy_accounts_from_group_ids.includes(opt.value)
-              "
-            >
-              {{ opt.label }}
-            </option>
-          </select>
+          <Select
+            :model-value="null"
+            :placeholder="t('admin.groups.copyAccounts.selectPlaceholder')"
+            :options="copyAccountsGroupOptionsForEdit"
+            @change="value => addCopyAccountsSource(editForm.copy_accounts_from_group_ids, value)"
+          />
           <p class="input-hint">
             {{ t("admin.groups.copyAccounts.hintEdit") }}
           </p>
@@ -4199,11 +4178,22 @@
       @close="showRPMOverridesModal = false"
       @success="loadGroups"
     />
+
+    <!-- Group Translation Settings Dialog -->
+    <GroupTranslationSettingsDialog
+      :show="showTranslationSettingsModal"
+      @close="showTranslationSettingsModal = false"
+    />
   </AppLayout>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from "vue";
+import AButton from '@arco-design/web-vue/es/button'
+import ACheckbox from '@arco-design/web-vue/es/checkbox'
+import APopover from '@arco-design/web-vue/es/popover'
+import '@arco-design/web-vue/es/checkbox/style/css.js'
+import '@arco-design/web-vue/es/popover/style/css.js'
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import {
@@ -4247,6 +4237,7 @@ import PlatformIcon from "@/components/common/PlatformIcon.vue";
 import { platformLabel } from "@/utils/platformColors";
 import Icon from "@/components/icons/Icon.vue";
 import GroupI18nField from "@/components/admin/group/GroupI18nField.vue";
+import GroupTranslationSettingsDialog from "@/components/admin/group/GroupTranslationSettingsDialog.vue";
 import GroupDisplayTagPicker from "@/components/admin/group/GroupDisplayTagPicker.vue";
 import GroupDisplayTags from "@/components/common/GroupDisplayTags.vue";
 import GroupRateMultipliersModal from "@/components/admin/group/GroupRateMultipliersModal.vue";
@@ -4446,7 +4437,6 @@ const toggleableColumns = computed(() =>
 );
 const hiddenColumns = reactive<Set<string>>(new Set());
 const showColumnDropdown = ref(false);
-const columnDropdownRef = ref<HTMLElement | null>(null);
 
 const getValidHiddenColumnKeys = () =>
   new Set(toggleableColumns.value.map((col) => col.key));
@@ -4705,6 +4695,10 @@ const copyAccountsGroupLabel = (g: AdminGroup) => {
   return `${g.name} - ${platform} (${t("admin.groups.accountsCount", { count })})`;
 };
 
+const addCopyAccountsSource = (ids: number[], value: unknown) => {
+  if (typeof value === 'number' && value > 0 && !ids.includes(value)) ids.push(value);
+};
+
 // 复制账号的源分组选项（创建时）- 相同平台；composite 分组可汇总各平台账号
 const copyAccountsGroupOptions = computed(() => {
   const eligibleGroups = groups.value.filter(
@@ -4715,6 +4709,7 @@ const copyAccountsGroupOptions = computed(() => {
   return eligibleGroups.map((g) => ({
     value: g.id,
     label: copyAccountsGroupLabel(g),
+    disabled: createForm.copy_accounts_from_group_ids.includes(g.id),
   }));
 });
 
@@ -4730,6 +4725,7 @@ const copyAccountsGroupOptionsForEdit = computed(() => {
   return eligibleGroups.map((g) => ({
     value: g.id,
     label: copyAccountsGroupLabel(g),
+    disabled: editForm.copy_accounts_from_group_ids.includes(g.id),
   }));
 });
 
@@ -4812,6 +4808,7 @@ const editingGroup = ref<AdminGroup | null>(null);
 const deletingGroup = ref<AdminGroup | null>(null);
 const duplicatingGroupIds = reactive(new Set<number>());
 const showRateMultipliersModal = ref(false);
+const showTranslationSettingsModal = ref(false);
 const rateMultipliersGroup = ref<AdminGroup | null>(null);
 const showRPMOverridesModal = ref(false);
 const rpmOverridesGroup = ref<AdminGroup | null>(null);
@@ -6895,9 +6892,6 @@ const handleClickOutside = (event: MouseEvent) => {
       showAccountDropdown.value[key] = false;
     });
   }
-  if (columnDropdownRef.value && !columnDropdownRef.value.contains(target)) {
-    showColumnDropdown.value = false;
-  }
 };
 
 // 打开排序弹窗
@@ -6959,3 +6953,17 @@ onUnmounted(() => {
   clearAllAccountSearchState();
 });
 </script>
+
+<style scoped>
+@media (max-width: 639px) {
+  .groups-filter-trio :deep(.arco-select-view-single) {
+    padding-left: 8px;
+    padding-right: 6px;
+    font-size: 13px;
+  }
+
+  .groups-filter-trio :deep(.arco-select-view-suffix) {
+    padding-left: 2px;
+  }
+}
+</style>

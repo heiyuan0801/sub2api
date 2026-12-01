@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AButton from '@arco-design/web-vue/es/button'
+import ACollapse from '@arco-design/web-vue/es/collapse'
+import '@arco-design/web-vue/es/button/style/css.js'
+import '@arco-design/web-vue/es/collapse/style/css.js'
+import Select from '@/components/common/Select.vue'
 import { clusterApi, type ClusterNode, type ClusterHistoryPoint } from '@/api/admin/cluster'
+const ACollapseItem = ACollapse.Item
 const props = defineProps<{ nodes: ClusterNode[] }>()
 const { t } = useI18n()
 const node = ref(props.nodes[0]?.id || '')
@@ -52,11 +58,20 @@ const date = (at: number) => new Date(at).toLocaleString()
 </script>
 <template>
   <section class="card space-y-4 p-5">
-    <div class="flex flex-wrap gap-3">
-      <label>{{ t('cluster.historyView.node') }}<select v-model="node" :aria-label="t('cluster.historyView.node')" class="input ml-2"><option v-for="n in nodes" :key="n.id" :value="n.id">{{ n.id }}</option></select></label>
-      <label>{{ t('cluster.historyView.range') }}<select v-model="range" :aria-label="t('cluster.historyView.range')" class="input ml-2"><option value="24h">24h</option><option value="7d">7d</option></select></label>
-      <label>{{ t('cluster.historyView.metric') }}<select v-model="metric" :aria-label="t('cluster.historyView.metric')" class="input ml-2"><option v-for="m in metrics" :key="m" :value="m">{{ t(`cluster.historyView.${m}`) }}</option></select></label>
-      <button class="btn btn-secondary" :disabled="busy" @click="load">{{ t('cluster.refresh') }}</button>
+    <div class="flex flex-wrap items-end gap-3">
+      <div class="min-w-32 flex-1 sm:flex-none">
+        <label for="cluster-history-node" class="input-label">{{ t('cluster.historyView.node') }}</label>
+        <Select id="cluster-history-node" v-model="node" :options="nodes.map(({ id }) => ({ value: id, label: id }))" />
+      </div>
+      <div class="min-w-24 flex-1 sm:flex-none">
+        <label for="cluster-history-range" class="input-label">{{ t('cluster.historyView.range') }}</label>
+        <Select id="cluster-history-range" v-model="range" :options="[{ value: '24h', label: '24h' }, { value: '7d', label: '7d' }]" />
+      </div>
+      <div class="min-w-36 flex-1 sm:flex-none">
+        <label for="cluster-history-metric" class="input-label">{{ t('cluster.historyView.metric') }}</label>
+        <Select id="cluster-history-metric" v-model="metric" :options="metrics.map(value => ({ value, label: t(`cluster.historyView.${value}`) }))" />
+      </div>
+      <AButton type="outline" :loading="busy" @click="load">{{ t('cluster.refresh') }}</AButton>
     </div>
     <p class="text-sm text-muted-foreground">{{ t('cluster.historyView.hint') }}</p>
     <p v-if="error" role="alert" class="text-red-600">{{ t('cluster.historyView.failed') }}</p>
@@ -69,7 +84,20 @@ const date = (at: number) => new Date(at).toLocaleString()
         <template v-for="(p,index) in series" :key="index"><circle v-if="p.value != null && Number.isFinite(p.value)" :cx="x(p.at)" :cy="y(p.value)" r="2.5" fill="currentColor"><title>{{ date(p.at) }} · {{ p.value.toFixed(2) }}</title></circle></template>
         <text x="48" y="200" fill="currentColor" font-size="12">{{ date(end - span) }}</text><text x="952" y="200" text-anchor="end" fill="currentColor" font-size="12">{{ date(end) }}</text>
       </svg>
-      <details><summary>{{ points.length }} {{ t('cluster.performance.samples') }}</summary><div class="max-h-64 overflow-auto"><table class="w-full text-sm"><tbody><tr v-for="p in [...series].reverse()" :key="p.at"><td>{{ date(p.at) }}</td><td>{{ p.value == null ? '—' : p.value.toFixed(2) }}</td></tr></tbody></table></div></details>
+      <ACollapse :bordered="false">
+        <ACollapseItem key="samples" :header="`${points.length} ${t('cluster.performance.samples')}`">
+          <div class="max-h-64 overflow-auto">
+            <table class="w-full text-sm">
+              <tbody>
+                <tr v-for="p in [...series].reverse()" :key="p.at">
+                  <td>{{ date(p.at) }}</td>
+                  <td>{{ p.value == null ? '—' : p.value.toFixed(2) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </ACollapseItem>
+      </ACollapse>
     </template>
   </section>
 </template>

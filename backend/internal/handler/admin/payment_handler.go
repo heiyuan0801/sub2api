@@ -268,7 +268,7 @@ func (h *PaymentHandler) QueryAndFinalizeRefund(c *gin.Context) {
 		return
 	}
 
-	result, err := h.paymentService.QueryAndFinalizeRefund(c.Request.Context(), orderID)
+	result, err := h.paymentService.QueryAndFinalizeRefund(c.Request.Context(), orderID, c.Query("refund_id"))
 	if err != nil {
 		response.ErrorFrom(c, err)
 		return

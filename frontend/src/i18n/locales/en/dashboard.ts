@@ -358,6 +358,9 @@ export default {
   // Usage
   usage: {
     cacheRateColumn: 'Cache rate',
+    requestId: 'Request ID',
+    requestIdSupportHint: 'Need troubleshooting help? Copy the persisted Request ID from any row below (standard HTTP calls match client:<X-Client-Request-ID>).',
+    requestIdSupportLink: 'Support & Request ID guide',
     cacheDetails: {
       open: 'View cache details, cache rate {rate}%',
       title: 'Cache details',

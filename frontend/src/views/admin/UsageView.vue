@@ -345,6 +345,7 @@ const applyRouteQueryFilters = () => {
   const queryStartDate = getSingleQueryValue(route.query.start_date)
   const queryEndDate = getSingleQueryValue(route.query.end_date)
   const queryUserId = getNumericQueryValue(route.query.user_id)
+  const queryRequestId = getSingleQueryValue(route.query.request_id)?.trim() || undefined
 
   if (queryStartDate) {
     startDate.value = queryStartDate
@@ -356,6 +357,7 @@ const applyRouteQueryFilters = () => {
   filters.value = {
     ...filters.value,
     user_id: queryUserId,
+    request_id: queryRequestId,
     start_date: startDate.value,
     end_date: endDate.value
   }
@@ -401,11 +403,13 @@ const buildUsageListParams = (
 ): AdminUsageQueryParams => {
   const requestType = filters.value.request_type
   const legacyStream = requestType ? requestTypeToLegacyStream(requestType) : filters.value.stream
+  const trimmedRequestId = filters.value.request_id?.trim() || undefined
   return {
     page,
     page_size: pageSize,
     exact_total: exactTotal,
     ...filters.value,
+    request_id: trimmedRequestId,
     stream: legacyStream === null ? undefined : legacyStream,
     sort_by: sortState.sort_by,
     sort_order: sortState.sort_order
@@ -428,8 +432,10 @@ const loadStats = async (force = false) => {
   try {
     const requestType = filters.value.request_type
     const legacyStream = requestType ? requestTypeToLegacyStream(requestType) : filters.value.stream
+    // request_id 仅用于用量明细精确查找，不传入汇总统计接口
+    const { request_id: _ignoredRequestId, ...statsFilters } = filters.value
     const s = await adminAPI.usage.getStats({
-      ...filters.value,
+      ...statsFilters,
       stream: legacyStream === null ? undefined : legacyStream,
       ...(force ? { nocache: 1 } : {}),
     })
@@ -568,7 +574,7 @@ const resetFilters = () => {
   const range = getLast24HoursRangeDates()
   startDate.value = range.start
   endDate.value = range.end
-  filters.value = { start_date: startDate.value, end_date: endDate.value, request_type: undefined, native_compaction_v2: null, billing_type: null, billing_mode: undefined }
+  filters.value = { start_date: startDate.value, end_date: endDate.value, request_id: undefined, request_type: undefined, native_compaction_v2: null, billing_type: null, billing_mode: undefined }
   granularity.value = getGranularityForRange(startDate.value, endDate.value)
   applyFilters()
 }

@@ -13,7 +13,11 @@ import type {
   CompositeRouteDecision,
   CreateGroupRequest,
   UpdateGroupRequest,
-  PaginatedResponse
+  PaginatedResponse,
+  GroupTranslationSettings,
+  UpdateGroupTranslationSettingsRequest,
+  TranslateGroupI18nRequest,
+  TranslateGroupI18nResponse
 } from '@/types'
 
 export interface LiveCapability {
@@ -470,6 +474,48 @@ export async function getCapacitySummary(): Promise<
   return data
 }
 
+/**
+ * Get admin group i18n translation settings (API key is never echoed; only has_api_key is returned)
+ */
+export async function getTranslationSettings(options?: {
+  signal?: AbortSignal
+}): Promise<GroupTranslationSettings> {
+  const { data } = await apiClient.get<GroupTranslationSettings>(
+    '/admin/groups/translation-settings',
+    { signal: options?.signal }
+  )
+  return data
+}
+
+/**
+ * Update admin group i18n translation settings
+ * Omit api_key to keep the stored key; pass "" to clear it.
+ */
+export async function updateTranslationSettings(
+  payload: UpdateGroupTranslationSettingsRequest
+): Promise<GroupTranslationSettings> {
+  const { data } = await apiClient.put<GroupTranslationSettings>(
+    '/admin/groups/translation-settings',
+    payload
+  )
+  return data
+}
+
+/**
+ * Auto-translate group name and description into target locales
+ */
+export async function translateGroupI18n(
+  payload: TranslateGroupI18nRequest,
+  options?: { signal?: AbortSignal }
+): Promise<TranslateGroupI18nResponse> {
+  const { data } = await apiClient.post<TranslateGroupI18nResponse>(
+    '/admin/groups/translate',
+    payload,
+    { signal: options?.signal, timeout: 90000 }
+  )
+  return data
+}
+
 export const groupsAPI = {
   list,
   getAll,
@@ -498,7 +544,10 @@ export const groupsAPI = {
   batchSetGroupRPMOverrides,
   updateSortOrder,
   getUsageSummary,
-  getCapacitySummary
+  getCapacitySummary,
+  getTranslationSettings,
+  updateTranslationSettings,
+  translateGroupI18n
 }
 
 export default groupsAPI

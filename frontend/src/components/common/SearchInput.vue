@@ -1,20 +1,16 @@
 <template>
-  <div class="relative w-full">
-    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-      <Icon name="search" size="sm" class="text-muted-foreground" />
-    </div>
-    <input
-      v-model="searchValue"
-      type="text"
-      class="input pl-9"
-      :placeholder="placeholder"
-    />
-  </div>
+  <AInput v-model="searchValue" size="medium" class="search-input-control w-full" :placeholder="placeholder">
+    <template #prefix>
+      <Icon name="search" size="sm" class="text-[var(--app-text-muted)]" aria-hidden="true" />
+    </template>
+  </AInput>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
+import AInput from '@arco-design/web-vue/es/input'
+import '@arco-design/web-vue/es/input/style/css.js'
 import Icon from '@/components/icons/Icon.vue'
 
 const props = withDefaults(defineProps<{
@@ -43,3 +39,31 @@ const searchValue = computed({
   }
 })
 </script>
+
+<style scoped>
+.search-input-control {
+  height: 34px;
+  border-radius: var(--app-radius-md, 6px);
+  border: 1px solid var(--app-border-subtle);
+  background-color: var(--app-surface-subtle);
+  font-size: 13px;
+  color: var(--app-text-primary);
+  box-shadow: none;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.search-input-control:hover {
+  border-color: var(--app-border-strong);
+}
+
+.search-input-control:focus-within {
+  border-color: rgb(var(--primary-6));
+  background-color: var(--app-surface-card);
+  box-shadow: 0 0 0 2px rgba(var(--primary-6), 0.14);
+  outline: none;
+}
+
+.search-input-control :deep(input::placeholder) {
+  color: var(--app-text-muted);
+}
+</style>

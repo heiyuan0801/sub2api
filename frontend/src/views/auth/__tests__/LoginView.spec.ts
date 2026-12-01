@@ -130,12 +130,12 @@ describe('LoginView registration entry', () => {
     await flushPromises()
 
     await wrapper.get('#email').setValue('person@example.com')
-    await wrapper.get('[role="tab"][data-state="inactive"]').trigger('mousedown', { button: 0, ctrlKey: false })
+    await wrapper.get('[role="tab"][data-state="inactive"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('#password').exists()).toBe(false)
     expect(wrapper.find('button.auth-passkey').exists()).toBe(true)
 
-    await wrapper.get('[role="tab"][data-state="inactive"]').trigger('mousedown', { button: 0, ctrlKey: false })
+    await wrapper.get('[role="tab"][data-state="inactive"]').trigger('click')
     await flushPromises()
     expect((wrapper.get('#email').element as HTMLInputElement).value).toBe('person@example.com')
     expect(wrapper.find('button[type="submit"]').exists()).toBe(true)

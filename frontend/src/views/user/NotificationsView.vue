@@ -3,9 +3,9 @@
     <div class="mx-auto max-w-5xl space-y-6">
       <PageHeader :title="t('operations.notifications')">
         <template #badge>
-          <span class="inline-flex items-center rounded-full border border-border bg-muted/50 px-2.5 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+          <ATag size="small" color="arcoblue" bordered class="tabular-nums">
             {{ t('operations.unreadCount') }} · {{ store.unreadCount }}
-          </span>
+          </ATag>
         </template>
         <template #actions>
           <button
@@ -140,6 +140,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
+import ATag from '@arco-design/web-vue/es/tag'
+import '@arco-design/web-vue/es/tag/style/css.js'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'

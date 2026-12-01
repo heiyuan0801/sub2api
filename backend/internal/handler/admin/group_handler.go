@@ -26,6 +26,7 @@ type GroupHandler struct {
 	dashboardService     *service.DashboardService
 	groupCapacityService *service.GroupCapacityService
 	cfg                  *config.Config
+	translationService   *service.GroupTranslationService
 }
 
 // GetLiveCapability 返回当前服务端是否具备生成 Live attestation 的运行环境。
@@ -102,6 +103,12 @@ func NewGroupHandlerWithConfig(adminService service.AdminService, dashboardServi
 		groupCapacityService: groupCapacityService,
 		cfg:                  cfg,
 	}
+}
+
+func ProvideGroupHandler(adminService service.AdminService, dashboardService *service.DashboardService, groupCapacityService *service.GroupCapacityService, cfg *config.Config, settings service.SettingRepository, encryptor service.SecretEncryptor) *GroupHandler {
+	h := NewGroupHandlerWithConfig(adminService, dashboardService, groupCapacityService, cfg)
+	h.translationService = service.NewGroupTranslationService(settings, encryptor, cfg)
+	return h
 }
 
 func (h *GroupHandler) isSimpleMode() bool {

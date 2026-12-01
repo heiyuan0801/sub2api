@@ -1,17 +1,16 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from "vue"
-import { cn } from "@/lib/utils"
+import type { HTMLAttributes } from 'vue'
+import { cn } from '@/lib/utils'
 
-interface SkeletonProps {
-  class?: HTMLAttributes["class"]
-}
-
-const props = defineProps<SkeletonProps>()
+const props = defineProps<{
+  class?: HTMLAttributes['class']
+}>()
 </script>
 
 <template>
   <div
     data-slot="skeleton"
-    :class="cn('skeleton-shimmer rounded-md', props.class)"
+    aria-hidden="true"
+    :class="cn('arco-skeleton-line-row skeleton-shimmer rounded-md', props.class)"
   />
 </template>

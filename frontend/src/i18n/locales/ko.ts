@@ -88,6 +88,7 @@ export default {
       "priceNote": "카드에는 해당 그룹의 기본 요금이 표시됩니다. 다른 지원 그룹과 전체 과금 규칙은 상세 화면에서 확인하세요.",
       "offerCount": "그룹 요금 {count}개",
       "comparisonPriceNote": "표에는 일반 시간대의 요금이 표시됩니다. 전체 과금 규칙을 확인하려면 모델을 선택하세요.",
+      "unitPrice": "단가",
       "scrollPrices": "가로로 밀어 모든 요금 보기"
     },
     "modelDetail": {
@@ -729,6 +730,251 @@ export default {
       "navigate": "이동",
       "select": "선택",
       "close": "닫기"
+    }
+  },
+  "publicPortal": {
+    "nav": {
+      "quickstart": "빠른 시작",
+      "serviceStatus": "서비스 상태",
+      "support": "지원",
+      "terms": "고객 약관"
+    },
+    "quickstart": {
+      "documentTitle": "빠른 시작 가이드",
+      "eyebrow": "온보딩 가이드",
+      "title": "모델 요금 확인부터 첫 스트리밍 요청까지",
+      "subtitle": "아래 6단계를 따라 모델과 요금을 확인하고, 계정 가입 및 결제 후 API 키를 생성해 스트리밍 요청을 보내고 Request ID로 사용량을 확인하세요.",
+      "primaryCtaAuthenticated": "콘솔 열기",
+      "primaryCtaRegister": "계정 만들기",
+      "primaryCtaLogin": "로그인",
+      "secondaryCtaModels": "모델 디렉터리 보기",
+      "secondaryCtaDocs": "문서 읽기",
+      "copyBaseUrl": "Base URL 복사",
+      "baseUrlCopied": "Base URL 복사됨",
+      "firstRequestTitle": "첫 스트리밍 요청 예시",
+      "placeholdersHint": "자리 표시자 안내: YOUR_API_KEY는 콘솔 키로, MODEL_ID는 디렉터리의 사용 가능한 모델 ID로 바꾸세요. 가짜 모델명이나 요금은 표시하지 않습니다.",
+      "stepsOutlineTitle": "연동 단계",
+      "jumpToSnippet": "상단 요청 예시로 이동",
+      "endpointsSummary": "호환 엔드포인트: {openai} · {anthropic}",
+      "registrationDisabledBadge": "자체 가입 비활성화",
+      "paymentDisabledBadge": "리딤 코드 전용",
+      "stepShort": {
+        "pricing": "모델 및 요금",
+        "account": "계정 로그인",
+        "payment": "잔액 및 리딤",
+        "apiKey": "API 키 생성",
+        "stream": "첫 스트리밍",
+        "usage": "사용량 및 요청 ID",
+      },
+      "stepLabel": "{step}단계",
+      "steps": {
+        "pricing": {
+          "title": "1. 요금 및 모델 디렉터리 확인",
+          "description": "트래픽을 보내기 전에 사용 가능한 그룹, 과금 방식(토큰, 요청, 이미지, 동영상) 및 단가를 확인합니다.",
+          "actionModels": "모델 디렉터리 열기",
+          "actionLoginModels": "로그인하여 모델 보기",
+          "actionDocs": "문서 열기",
+          "noteProtected": "이 배포 환경에서는 모델 디렉터리를 보려면 로그인이 필요합니다."
+        },
+        "account": {
+          "title": "2. 가입 또는 로그인",
+          "description": "계정을 만들거나 로그인하여 키, 결제, 사용 내역에 접근하세요. 진행 전 설정된 고객 약관을 확인할 수 있습니다.",
+          "actionRegister": "계정 만들기",
+          "actionLogin": "로그인",
+          "actionConsole": "대시보드로 이동",
+          "actionTerms": "고객 약관",
+          "registrationClosedNote": "현재 자체 회원가입이 닫혀 있습니다. 기존 계정으로 로그인하세요."
+        },
+        "payment": {
+          "title": "3. 잔액 충전 또는 요금제 활성화",
+          "description": "이 사이트에 설정된 결제 수단으로 잔액을 충전하거나 적합한 요금제를 구매합니다.",
+          "actionPayment": "결제 페이지로 이동",
+          "actionRedeem": "리딤 코드 사용",
+          "actionOrders": "내 주문 보기",
+          "noteRedeemOnly": "이 배포에서는 온라인 결제가 비활성화되어 있습니다. 리딤 코드를 사용하거나 지원팀에 문의하세요."
+        },
+        "apiKey": {
+          "title": "4. API 키 생성",
+          "description": "콘솔에서 API 키를 발급하고 호출할 모델이 포함된 그룹을 선택하세요.",
+          "actionKeys": "API 키 생성",
+          "tip": "API 키는 서버나 로컬 환경에 안전하게 보관하고, 앱마다 별도 키를 만들어 한도와 폐기를 독립적으로 관리하세요."
+        },
+        "stream": {
+          "title": "5. 첫 스트리밍 요청 보내기",
+          "description": "OpenAI 또는 Anthropic 호환 클라이언트의 기본 URL을 게이트웨이로 설정하고 stream을 활성화하세요. curl -i를 사용하면 X-Client-Request-ID 응답 헤더를 확인할 수 있습니다.",
+          "baseUrlLabel": "게이트웨이 기본 URL",
+          "copySnippet": "코드 복사",
+          "copied": "복사됨",
+          "openaiTab": "OpenAI Chat (스트리밍)",
+          "anthropicTab": "Anthropic Messages (스트리밍)",
+          "curlNote": "YOUR_API_KEY를 발급한 키로, MODEL_ID를 사용 가능한 모델 ID로 바꾸세요."
+        },
+        "usage": {
+          "title": "6. 사용량 확인 및 Request ID 복사",
+          "description": "콘솔의 사용 내역에서 토큰, 지연 시간, 청구 금액을 확인하세요. 문제 해결이 필요하면 각 행의 저장된 Request ID를 복사할 수 있습니다.",
+          "actionUsage": "사용 내역 열기",
+          "actionKeyUsage": "공개 키 사용량 조회",
+          "actionSupport": "도움이 필요하신가요? 지원 문의",
+          "requestIdNote": "일반 HTTP 게이트웨이 요청은 응답 헤더에 X-Client-Request-ID를 반환하며 사용 내역에 client:<X-Client-Request-ID> 형식으로 저장됩니다. WebSocket 턴이나 비동기 작업은 별도 ID를 기록할 수 있습니다."
+        }
+      },
+      "resourcesTitle": "관련 리소스",
+      "resourcesSubtitle": "실시간 서비스 상태를 확인하거나 설정된 약관을 보고, Request ID와 함께 지원팀에 문의하세요."
+    },
+    "status": {
+      "documentTitle": "서비스 상태",
+      "eyebrow": "실시간 준비 상태 확인",
+      "title": "서비스 상태",
+      "subtitle": "HA 환경에서는 /ingress-ready를 우선 확인하고, 단독 배포에서는 /api/v1/status로 폴백하며 관측 범위를 명확히 구분합니다.",
+      "refresh": "다시 확인",
+      "checking": "확인 중...",
+      "probeTarget": "확인 엔드포인트",
+      "httpStatus": "HTTP 상태",
+      "latency": "응답 지연",
+      "lastChecked": "마지막 확인",
+      "notAvailable": "없음",
+      "scopeBadges": {
+        "haIngress": "HA 엣지 인그레스",
+        "nodeStatus": "현재 진입 노드만"
+      },
+      "states": {
+        "checking": {
+          "badge": "확인 중",
+          "title": "실시간 준비 상태를 확인하는 중...",
+          "description": "/ingress-ready를 우선 확인하고 미구성 시 /api/v1/status로 폴백합니다."
+        },
+        "ready": {
+          "badge": "정상"
+        },
+        "readyIngress": {
+          "title": "HA 인그레스가 정상입니다",
+          "description": "HA 엣지의 /ingress-ready가 HTTP 200(\"ready\")을 반환했습니다(관리·일반 추론·Responses 경로 포함)."
+        },
+        "readyNode": {
+          "title": "진입 게이트웨이 노드가 정상입니다",
+          "description": "응답 노드가 /api/v1/status에서 HTTP 200(\"ready\")을 반환했습니다(현재 노드 의존성만 점검)."
+        },
+        "notReady": {
+          "badge": "이용 불가"
+        },
+        "notReadyIngress": {
+          "title": "HA 인그레스가 이용 불가를 반환했습니다",
+          "description": "HA 엣지의 /ingress-ready가 HTTP 503(\"unavailable\")을 반환했습니다."
+        },
+        "notReadyNode": {
+          "title": "진입 노드가 준비되지 않았습니다",
+          "description": "/api/v1/status가 HTTP 503(\"not_ready\")을 반환했습니다. 의존성 오류, 유지보수 또는 드레인 중일 수 있습니다."
+        },
+        "unobserved": {
+          "badge": "미관측",
+          "title": "준비 상태 신호를 공개적으로 관측할 수 없습니다",
+          "description": "/ingress-ready와 /api/v1/status 모두 약정된 응답 형식을 반환하지 않았습니다(최근 HTTP {status})."
+        },
+        "timeout": {
+          "badge": "시간 초과",
+          "title": "준비 상태 확인 시간이 초과되었습니다",
+          "description": "/ingress-ready 또는 /api/v1/status에서 제한 시간 내 응답을 받지 못했습니다. 네트워크를 확인하거나 다시 시도하세요.",
+        },
+        "unreachable": {
+          "badge": "연결 불가",
+          "title": "상태 엔드포인트에 연결할 수 없습니다",
+          "description": "브라우저 요청이 실패했거나 시간 초과되었습니다."
+        }
+      },
+      "fallbackTrace": "/ingress-ready(HTTP {ingressStatus}) 확인 후 /api/v1/status로 자동 폴백됨",
+      "fallbackTraceError": "/ingress-ready 연결 불가, /api/v1/status로 자동 폴백됨",
+      "probeBreakdownTitle": "실시간 프로브 내역",
+      "probeRows": {
+        "haIngressName": "HA 엣지 인그레스 준비 상태",
+        "nodeStatusName": "현재 진입 노드 상태",
+        "notConfiguredFallback": "미구성(HTTP {status}), 노드 확인으로 폴백",
+        "skippedCovered": "HA 엣지에서 확인됨",
+        "timeout": "요청 시간 초과",
+        "failed": "연결 실패",
+        "unexpected": "예상치 못한 응답(HTTP {status})",
+      },
+      "notObservedTag": "미관측",
+      "monitorAuthNote": "채널 모니터를 보려면 로그인이 필요합니다",
+      "nextStepsTitle": "관련 바로가기",
+      "scopeTitle": "관측 항목 및 미관측 항목",
+      "observedTitle": "현재 관측 중인 항목",
+      "observedItems": {
+        "haIngress": "HA 인그레스(/ingress-ready): 관리·일반 추론·Responses 경로를 포괄하는 실시간 무캐시 점검.",
+        "nodeStatus": "진입 노드 상태(/api/v1/status): 응답 노드 단체의 DB·Redis·유지보수/드레인 상태 점검."
+      },
+      "unobservedTitle": "이 페이지에서 관측하지 않는 항목",
+      "unobservedItems": {
+        "history": "과거 가동률(SLA 백분율)이나 장애 이력 타임라인은 기록·표시하지 않습니다.",
+        "upstreams": "개별 외부 AI 모델이나 업스트림 공급자 상태는 여기서 측정하지 않습니다.",
+        "regions": "다중 리전 지연 시간 및 계정별 속도 제한 여유량은 여기서 관측되지 않습니다."
+      },
+      "channelMonitorCta": "채널 모니터 열기",
+      "supportCta": "Request ID로 문제 신고",
+      "quickstartCta": "빠른 시작으로 돌아가기"
+    },
+    "support": {
+      "documentTitle": "지원",
+      "eyebrow": "고객 지원",
+      "title": "도움 받기 및 Request ID 공유",
+      "subtitle": "사용 내역에서 복사한 Request ID를 우선 제공해 주세요. 기록 전 실패한 요청은 X-Request-ID와 X-Client-Request-ID 응답 헤더를 함께 전달해 주세요.",
+      "contactTitle": "설정된 지원 연락처",
+      "contactConfiguredHint": "이 사이트 운영자가 설정한 공개 연락처입니다.",
+      "contactEmptyTitle": "공개 지원 연락처가 아직 설정되지 않았습니다",
+      "contactEmptyDescription": "관리자가 아직 공개 contact_info를 등록하지 않았습니다. 콘솔 공지 또는 조직 관리자에게 문의하세요.",
+      "copyContact": "연락처 복사",
+      "copied": "복사됨",
+      "requestIdTitle": "Request ID 찾기 및 복사 방법",
+      "requestIdSteps": {
+        "fromUsageTitle": "방법 1 — 사용 내역 페이지에서 복사 (우선)",
+        "fromUsageBody": "로그인 후 사용 내역을 열고 해당 요청 행의 Request ID 열에서 복사하세요(일반 HTTP는 client:<X-Client-Request-ID>).",
+        "fromHeaderTitle": "방법 2 — 실패 시 X-Request-ID와 X-Client-Request-ID 함께 전달",
+        "fromHeaderBody": "사용 내역에 남기 전에 실패한 요청은 HTTP 응답 헤더의 X-Request-ID와 X-Client-Request-ID를 모두 전달해 주세요."
+      },
+      "openUsageCta": "사용 내역 열기",
+      "openKeyUsageCta": "공개 키 사용량 조회",
+      "openStatusCta": "서비스 상태 확인",
+      "helperTitle": "지원 요약 작성 도우미",
+      "helperDescription": "사용 내역 Request ID(실패 시 X-Request-ID / X-Client-Request-ID), 모델명, 설명을 입력해 복사하세요.",
+      "requestIdInputLabel": "사용 내역 Request ID (또는 X-Client-Request-ID / X-Request-ID)",
+      "requestIdInputPlaceholder": "예: client:550e8400-e29b-41d4-a716-446655440000",
+      "modelInputLabel": "모델 (선택)",
+      "modelInputPlaceholder": "예: gpt-4o / claude-sonnet-4-5",
+      "issueInputLabel": "발생한 문제 (선택)",
+      "issueInputPlaceholder": "HTTP 상태 코드, 실패 시 X-Request-ID, 오류 메시지 등",
+      "copySummary": "지원 요약 복사",
+      "summaryCopied": "요약이 복사되었습니다",
+      "channelsLabel": "사용 가능한 문의 채널",
+      "operatorNoteLabel": "운영자 안내 메모",
+      "openLink": "링크 열기",
+      "sendEmail": "이메일 보내기",
+      "selfServiceTitle": "셀프 점검 바로가기",
+      "openDocsCta": "문서 보기",
+      "openHelpCenterCta": "도움말 센터",
+      "copyValue": "복사",
+      "timeInputLabel": "발생 시각(선택)",
+      "timeInputPlaceholder": "예: 2026-12-01 14:30 KST",
+      "fillCurrentTime": "현재 시각 입력",
+      "clearForm": "초기화",
+      "copyFailed": "복사에 실패했습니다. 텍스트를 직접 선택해 복사하세요",
+      "copyOnlyNote": "이 도구는 문제 요약을 정리해 복사하는 용도이며, 티켓을 자동 제출하거나 메시지를 전송하지 않습니다.",
+      "summaryPreviewLabel": "요약 미리보기"
+    },
+    "terms": {
+      "documentTitle": "고객 약관 및 동의서",
+      "eyebrow": "정책 및 약관",
+      "title": "고객 약관 및 동의서",
+      "subtitle": "사이트 운영자가 로그인 약관 설정을 통해 게시한 공식 문서입니다.",
+      "updatedAt": "최종 업데이트: {date}",
+      "openDocument": "문서 읽기",
+      "availableDocumentsTitle": "설정된 약관 문서",
+      "pendingReviewTitle": "고객 약관이 운영 검토 및 게시 대기 중입니다",
+      "pendingReviewDescription": "현재 공개된 로그인 약관 문서가 설정되어 있지 않습니다. 임의의 약관 문구는 생성하지 않으며, 운영자 게시 후 확인하거나 운영자에게 문의하세요.",
+      "emptyDocumentBadge": "내용 준비 중",
+      "contactNoteTitle": "약관이나 결제에 대해 궁금하신가요?",
+      "contactNoteEmpty": "공개 운영자 연락처가 아직 설정되지 않았습니다.",
+      "backToQuickstart": "빠른 시작 가이드",
+      "goToSupport": "지원",
+      "goToLogin": "로그인"
     }
   }
 }

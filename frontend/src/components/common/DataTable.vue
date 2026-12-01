@@ -1,42 +1,37 @@
 <template>
-  <div v-if="!isDesktopViewport" class="space-y-3">
+  <div v-if="!isDesktopViewport" class="data-table-mobile-list space-y-3">
     <template v-if="loading">
-      <div v-for="i in 5" :key="i" class="rounded-xl border border-border bg-card p-4 shadow-sm">
+      <div
+        v-for="i in 5"
+        :key="i"
+        class="rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] p-4 shadow-sm"
+      >
         <div class="space-y-3">
-          <div v-for="column in dataColumns" :key="column.key" class="flex justify-between">
-            <div class="h-4 w-20 animate-pulse rounded bg-muted"></div>
-            <div class="h-4 w-32 animate-pulse rounded bg-muted"></div>
+          <div v-for="column in dataColumns" :key="column.key" class="flex justify-between gap-3">
+            <div class="h-3.5 w-20 animate-pulse rounded bg-[var(--app-surface-subtle)]"></div>
+            <div class="h-3.5 w-32 animate-pulse rounded bg-[var(--app-surface-subtle)]"></div>
           </div>
-          <div v-if="hasActionsColumn" class="border-t border-border pt-3">
-            <div class="h-8 w-full animate-pulse rounded bg-muted"></div>
+          <div v-if="hasActionsColumn" class="border-t border-[var(--app-border-subtle)] pt-3">
+            <div class="h-8 w-full animate-pulse rounded bg-[var(--app-surface-subtle)]"></div>
           </div>
         </div>
       </div>
     </template>
 
     <template v-else-if="!data || data.length === 0">
-      <div class="rounded-xl border border-border bg-card p-10 text-center shadow-sm">
+      <div class="rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-6 py-10 text-center shadow-sm">
         <slot name="empty">
-          <div class="flex flex-col items-center">
-            <Icon
-              name="inbox"
-              size="xl"
-              class="mb-3 h-10 w-10 text-muted-foreground/60"
-            />
-            <p class="text-sm font-medium text-foreground">
-              {{ t('empty.noData') }}
-            </p>
-          </div>
+          <AEmpty :description="t('empty.noData')" />
         </slot>
       </div>
     </template>
 
     <template v-else>
       <div v-if="selectable" class="flex items-center justify-end gap-2 px-1">
-        <label class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+        <label class="flex items-center gap-2 text-xs font-medium text-[var(--app-text-secondary)]">
           <input
             type="checkbox"
-            class="h-4 w-4 rounded border-input bg-background text-primary focus:ring-ring"
+            class="arco-table-checkbox h-4 w-4 rounded border-[var(--app-border-strong)] bg-[var(--app-surface-card)] accent-[rgb(var(--primary-6))] focus:ring-[rgb(var(--primary-6))]"
             :checked="allVisibleSelected"
             :indeterminate="someVisibleSelected"
             data-test="select-all-mobile"
@@ -48,18 +43,18 @@
       <div
         v-for="(row, index) in sortedData"
         :key="resolveRowKey(row, index)"
-        class="rounded-xl border border-border bg-card p-4 shadow-sm transition-colors"
+        class="data-table-mobile-card rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] p-3.5 shadow-sm transition-colors"
         :class="{
           'cursor-pointer': clickableRows,
-          'border-primary/40 bg-muted/60': selectable && isRowSelected(row, index)
+          'data-table-mobile-card-selected': selectable && isRowSelected(row, index)
         }"
         @click="clickableRows && emit('rowClick', row)"
       >
-        <div class="space-y-3">
+        <div class="space-y-2.5">
           <div v-if="selectable" class="flex justify-end">
             <input
               type="checkbox"
-              class="h-4 w-4 rounded border-input bg-background text-primary focus:ring-ring"
+              class="arco-table-checkbox h-4 w-4 rounded border-[var(--app-border-strong)] bg-[var(--app-surface-card)] accent-[rgb(var(--primary-6))] focus:ring-[rgb(var(--primary-6))]"
               :checked="isRowSelected(row, index)"
               :aria-label="getRowSelectionLabel(row, index)"
               data-test="select-row"
@@ -71,18 +66,18 @@
             v-for="column in dataColumns"
             :key="column.key"
             :data-field="column.key"
-            class="flex min-w-0 items-start justify-between gap-4"
+            class="flex min-w-0 items-start justify-between gap-3"
           >
-            <span class="text-xs font-medium text-muted-foreground">
+            <span class="shrink-0 text-xs font-medium text-[var(--app-text-muted)]">
               {{ column.label }}
             </span>
-            <div class="min-w-0 max-w-full text-right text-sm text-foreground">
+            <div class="min-w-0 max-w-full text-right text-[13px] text-[var(--app-text-primary)]">
               <slot :name="`cell-${column.key}`" :row="row" :value="row[column.key]" :expanded="actionsExpanded">
                 {{ column.formatter ? column.formatter(row[column.key], row) : row[column.key] }}
               </slot>
             </div>
           </div>
-          <div v-if="hasActionsColumn" class="border-t border-border pt-3">
+          <div v-if="hasActionsColumn" class="border-t border-[var(--app-border-subtle)] pt-2.5">
             <slot name="cell-actions" :row="row" :value="row['actions']" :expanded="actionsExpanded"></slot>
           </div>
         </div>
@@ -99,8 +94,8 @@
       'is-scrollable': isScrollable
     }"
   >
-    <table class="w-full min-w-max divide-y divide-border">
-      <thead class="table-header bg-muted/40">
+    <table class="data-table-el w-full min-w-max border-collapse">
+      <thead class="table-header">
         <tr>
           <th
             v-if="selectable"
@@ -109,7 +104,7 @@
           >
             <input
               type="checkbox"
-              class="h-4 w-4 rounded border-input bg-background text-primary focus:ring-ring"
+              class="arco-table-checkbox h-4 w-4 rounded border-[var(--app-border-strong)] bg-[var(--app-surface-card)] accent-[rgb(var(--primary-6))] focus:ring-[rgb(var(--primary-6))]"
               :checked="allVisibleSelected"
               :indeterminate="someVisibleSelected"
               :aria-label="t('common.selectAll')"
@@ -123,9 +118,9 @@
             scope="col"
             :aria-sort="column.sortable ? getColumnAriaSort(column.key) : undefined"
             :class="[
-              'sticky-header-cell py-2.5 text-left text-xs font-medium text-muted-foreground',
+              'sticky-header-cell py-2.5 text-left text-xs font-semibold text-[var(--app-text-secondary)]',
               getAdaptivePaddingClass(),
-              { 'cursor-pointer transition-colors hover:bg-muted/70 hover:text-foreground': column.sortable },
+              { 'cursor-pointer select-none transition-colors hover:text-[var(--app-text-primary)]': column.sortable },
               getStickyColumnClass(column, index),
               column.class
             ]"
@@ -166,14 +161,14 @@
           </th>
         </tr>
       </thead>
-      <tbody class="table-body divide-y divide-border bg-card">
+      <tbody class="table-body">
         <!-- Loading skeleton -->
-        <tr v-if="loading" v-for="i in 5" :key="i">
-          <td v-if="selectable" class="w-11 min-w-11 px-3 py-3">
-            <div class="mx-auto h-4 w-4 animate-pulse rounded bg-muted"></div>
+        <tr v-if="loading" v-for="i in 5" :key="i" class="data-table-row">
+          <td v-if="selectable" class="w-11 min-w-11 px-3 py-2.5">
+            <div class="mx-auto h-4 w-4 animate-pulse rounded bg-[var(--app-surface-subtle)]"></div>
           </td>
-          <td v-for="column in columns" :key="column.key" :class="['whitespace-nowrap py-3', getAdaptivePaddingClass()]">
-            <div class="h-4 w-3/4 animate-pulse rounded bg-muted"></div>
+          <td v-for="column in columns" :key="column.key" :class="['whitespace-nowrap py-2.5', getAdaptivePaddingClass()]">
+            <div class="h-4 w-3/4 animate-pulse rounded bg-[var(--app-surface-subtle)]"></div>
           </td>
         </tr>
 
@@ -181,19 +176,10 @@
         <tr v-else-if="!data || data.length === 0">
           <td
             :colspan="tableColumnCount"
-            :class="['py-12 text-center text-muted-foreground', getAdaptivePaddingClass()]"
+            :class="['py-12 text-center text-[var(--app-text-muted)]', getAdaptivePaddingClass()]"
           >
             <slot name="empty">
-              <div class="flex flex-col items-center">
-                <Icon
-                  name="inbox"
-                  size="xl"
-                  class="mb-3 h-10 w-10 text-muted-foreground/60"
-                />
-                <p class="text-sm font-medium text-foreground">
-                  {{ t('empty.noData') }}
-                </p>
-              </div>
+              <AEmpty :description="t('empty.noData')" />
             </slot>
           </td>
         </tr>
@@ -211,17 +197,17 @@
             :data-row-id="resolveRowKey(item.row, item.index)"
             :data-index="item.index"
             :ref="item.measure ? measureElement : undefined"
-            class="transition-colors hover:bg-muted/40"
+            class="data-table-row transition-colors"
             :class="{
               'cursor-pointer': clickableRows,
-              'bg-muted/60': selectable && isRowSelected(item.row, item.index)
+              'data-table-row-selected': selectable && isRowSelected(item.row, item.index)
             }"
             @click="clickableRows && emit('rowClick', item.row)"
           >
-            <td v-if="selectable" class="w-11 min-w-11 px-3 py-3 text-center">
+            <td v-if="selectable" class="w-11 min-w-11 px-3 py-2.5 text-center">
               <input
                 type="checkbox"
-                class="h-4 w-4 rounded border-input bg-background text-primary focus:ring-ring"
+                class="arco-table-checkbox h-4 w-4 rounded border-[var(--app-border-strong)] bg-[var(--app-surface-card)] accent-[rgb(var(--primary-6))] focus:ring-[rgb(var(--primary-6))]"
                 :checked="isRowSelected(item.row, item.index)"
                 :aria-label="getRowSelectionLabel(item.row, item.index)"
                 data-test="select-row"
@@ -233,7 +219,7 @@
               v-for="(column, colIndex) in columns"
               :key="column.key"
               :class="[
-                'whitespace-nowrap py-3 text-sm text-foreground',
+                'whitespace-nowrap py-2.5 text-[13px] text-[var(--app-text-primary)]',
                 getAdaptivePaddingClass(),
                 getStickyColumnClass(column, colIndex),
                 column.class
@@ -264,8 +250,9 @@
 import { computed, ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useVirtualizer, observeElementRect as observeElementRectDefault } from '@tanstack/vue-virtual'
 import { useI18n } from 'vue-i18n'
+import AEmpty from '@arco-design/web-vue/es/empty'
+import '@arco-design/web-vue/es/empty/style/css.js'
 import type { Column } from './types'
-import Icon from '@/components/icons/Icon.vue'
 
 const { t } = useI18n()
 
@@ -949,98 +936,120 @@ defineExpose({
 </script>
 
 <style scoped>
-/* 表格横向滚动 */
+/* 表格横向滚动 + 独立使用时自动拥有 Arco 白色工作面边界 */
 .table-wrapper {
-  --select-col-width: 52px; /* 勾选列宽度：px-6 (24px*2) + checkbox (16px) */
+  --select-col-width: 52px;
   position: relative;
   overflow-x: auto;
   overflow-y: auto;
   flex: 1;
   min-height: 0;
   isolation: isolate;
+  border: 1px solid var(--app-border-subtle);
+  border-radius: var(--app-radius-xl, 12px);
+  background-color: var(--app-surface-card);
 }
 
-/* 表头容器，确保在滚动时覆盖表体内容 */
+/* 表头容器：GI-DEMO 2838 紧凑浅灰实色表头，滚动时不透底 */
 .table-wrapper .table-header {
   position: sticky;
   top: 0;
   z-index: 200;
-  background-color: hsl(var(--muted));
-  background-color: color-mix(in srgb, hsl(var(--muted)) 45%, hsl(var(--card)));
+  background-color: var(--app-surface-subtle);
 }
 
 /* 表体保持在表头下方 */
 .table-body {
   position: relative;
   z-index: 0;
+  background-color: var(--app-surface-card);
 }
 
 /* 所有表头单元格固定在顶部 */
 .sticky-header-cell {
   position: sticky;
   top: 0;
-  z-index: 210; /* 必须高于所有表体内容 */
-  background-color: hsl(var(--muted));
-  background-color: color-mix(in srgb, hsl(var(--muted)) 45%, hsl(var(--card)));
+  z-index: 210;
+  background-color: var(--app-surface-subtle);
+  border-bottom: 1px solid var(--app-border-subtle);
+  white-space: nowrap;
+}
+
+/* 表体行柔和分隔线、Arco 悬停态与主色选中态 */
+.data-table-row > td {
+  border-bottom: 1px solid var(--color-border-1, var(--app-border-subtle));
+}
+
+.data-table-row:last-child > td {
+  border-bottom-color: transparent;
+}
+
+.data-table-row:hover {
+  background-color: var(--app-surface-subtle);
+}
+
+.data-table-row-selected {
+  background-color: rgba(var(--primary-6), 0.06);
+}
+
+.dark .data-table-row-selected {
+  background-color: rgba(var(--primary-6), 0.14);
+}
+
+.data-table-mobile-card-selected {
+  border-color: rgba(var(--primary-6), 0.55);
+  background-color: rgba(var(--primary-6), 0.05);
+}
+
+.dark .data-table-mobile-card-selected {
+  border-color: rgba(var(--primary-6), 0.6);
+  background-color: rgba(var(--primary-6), 0.14);
 }
 
 /* Sticky 列基础样式 */
 .sticky-col {
   position: sticky;
-  z-index: 20; /* 表体固定列 */
+  z-index: 20;
 }
 
-/* 单列固定（无勾选列时） */
 .sticky-col-left {
   left: 0;
 }
 
-/* 双列固定（有勾选列时）：第一列（勾选） */
 .sticky-col-left-first {
   left: 0;
 }
 
-/* 双列固定（有勾选列时）：第二列（名称） */
 .sticky-col-left-second {
   left: var(--select-col-width);
 }
 
-/* 操作列固定 */
 .sticky-col-right {
   right: 0;
 }
 
-/* 表头 sticky 列 - 需要比普通表头单元格更高的 z-index */
 .sticky-header-cell.sticky-col {
-  z-index: 220; /* 高于普通表头单元格和表体固定列 */
+  z-index: 220;
 }
 
-/* 表体 sticky 列背景 */
 tbody .sticky-col {
-  background-color: hsl(var(--card));
+  background-color: var(--app-surface-card);
 }
 
-/* hover 状态保持 */
 tbody tr:hover .sticky-col {
-  background-color: hsl(var(--muted));
-  background-color: color-mix(in srgb, hsl(var(--muted)) 40%, hsl(var(--card)));
+  background-color: var(--app-surface-subtle);
+}
+
+tbody tr.data-table-row-selected .sticky-col {
+  background-color: color-mix(in srgb, rgb(var(--primary-6)) 7%, var(--app-surface-card));
+}
+
+.dark tbody tr.data-table-row-selected .sticky-col {
+  background-color: color-mix(in srgb, rgb(var(--primary-6)) 16%, var(--app-surface-card));
 }
 
 /* 阴影只在可滚动时显示 */
-/* 单列固定右侧阴影 */
-.is-scrollable .sticky-col-left::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 10px;
-  transform: translateX(100%);
-  background: linear-gradient(to right, rgba(0, 0, 0, 0.08), transparent);
-  pointer-events: none;
-}
-
-/* 双列固定：只在第二列显示阴影 */
+.is-scrollable .sticky-col-left::after,
 .is-scrollable .sticky-col-left-second::after {
   content: '';
   position: absolute;
@@ -1049,11 +1058,10 @@ tbody tr:hover .sticky-col {
   bottom: 0;
   width: 10px;
   transform: translateX(100%);
-  background: linear-gradient(to right, rgba(0, 0, 0, 0.08), transparent);
+  background: linear-gradient(to right, rgba(15, 23, 42, 0.08), transparent);
   pointer-events: none;
 }
 
-/* 操作列左侧阴影 */
 .is-scrollable .sticky-col-right::before {
   content: '';
   position: absolute;
@@ -1062,22 +1070,31 @@ tbody tr:hover .sticky-col {
   bottom: 0;
   width: 10px;
   transform: translateX(-100%);
-  background: linear-gradient(to left, rgba(0, 0, 0, 0.08), transparent);
+  background: linear-gradient(to left, rgba(15, 23, 42, 0.08), transparent);
   pointer-events: none;
 }
 
-/* 暗色模式阴影 */
 .dark .is-scrollable .sticky-col-left::after,
 .dark .is-scrollable .sticky-col-left-second::after {
-  background: linear-gradient(to right, rgba(0, 0, 0, 0.2), transparent);
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.28), transparent);
 }
 
 .dark .is-scrollable .sticky-col-right::before {
-  background: linear-gradient(to left, rgba(0, 0, 0, 0.2), transparent);
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.28), transparent);
 }
 </style>
 
 <style>
+/* 当 DataTable 已被外层卡片或 TablePageLayout 包裹时，去除内层重复边框 */
+:where(.card, .arco-table-panel, .table-scroll-container, .rounded-2xl) .table-wrapper {
+  border: 0;
+  border-radius: 0;
+}
+
+/* 移动端卡片列表嵌入卡片容器时保留内边距 */
+:where(.card, .arco-table-panel, .rounded-2xl) .data-table-mobile-list {
+  padding: 0.75rem;
+}
 /* ==========================================================================
    终极悬浮滚动条防丢器 (Sledgehammer Override)
    绕过 style.css 中 `* { scrollbar-color: transparent }` 的全局悬停隐身诅咒！

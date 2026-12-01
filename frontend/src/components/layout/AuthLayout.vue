@@ -42,11 +42,13 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { getActivePinia } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft, ArrowUpRight, MailCheck } from '@lucide/vue'
 import Icon from '@/components/icons/Icon.vue'
 import { useAppStore } from '@/stores'
+import { useThemeStore } from '@/stores/theme'
 import { sanitizeUrl } from '@/utils/url'
 
 withDefaults(defineProps<{
@@ -54,13 +56,21 @@ withDefaults(defineProps<{
 }>(), { variant: 'default' })
 const { t } = useI18n()
 const appStore = useAppStore()
+const themeStore = getActivePinia() ? useThemeStore() : null
 const siteName = computed(() => appStore.siteName || 'Sub2API')
 const siteLogo = computed(() => sanitizeUrl(appStore.siteLogo || '', { allowRelative: true, allowDataUrl: true }))
-const isDark = ref(document.documentElement.classList.contains('dark'))
+const fallbackDark = ref(document.documentElement.classList.contains('dark'))
+const isDark = computed(() => (themeStore ? themeStore.isDark : fallbackDark.value))
 function toggleTheme(): void {
-  isDark.value = !isDark.value
-  document.documentElement.classList.toggle('dark', isDark.value)
-  localStorage.setItem('theme', isDark.value ? 'dark' : 'light')
+  if (themeStore) {
+    themeStore.toggleDark()
+    return
+  }
+  fallbackDark.value = !fallbackDark.value
+  document.documentElement.classList.toggle('dark', fallbackDark.value)
+  if (fallbackDark.value) document.body.setAttribute('arco-theme', 'dark')
+  else document.body.removeAttribute('arco-theme')
+  localStorage.setItem('theme', fallbackDark.value ? 'dark' : 'light')
 }
 onMounted(() => { appStore.fetchPublicSettings() })
 </script>
@@ -104,7 +114,9 @@ onMounted(() => { appStore.fetchPublicSettings() })
 .auth-card :deep(.auth-heading h2) { margin: 10px 0 0; color: var(--auth-text); font-size: 28px; font-weight: 650; line-height: 1.3; letter-spacing: -.8px; }
 .auth-card :deep(.auth-heading p) { margin-top: 10px; color: var(--auth-muted); font-size: 14px; line-height: 1.8; }
 .auth-card :deep(.input-label) { margin: 0 0 8px 18px; color: var(--auth-text); font-size: 13px; font-weight: 500; }
-.auth-card :deep(:is(.input, [data-slot="input"])) { width: 100%; min-height: 60px; height: 60px; padding: 16px 24px; border: 1px solid transparent; border-radius: 999px; background: var(--auth-input-background); color: var(--auth-text); font-size: 16px; line-height: 24px; box-shadow: none; }
+.auth-card :deep(:is(.input, [data-slot="input"])) { width: 100%; min-height: 56px; height: 56px; padding: 14px 22px; border: 1px solid transparent; border-radius: 999px; background: var(--auth-input-background); color: var(--auth-text); font-size: 16px; line-height: 24px; box-shadow: none; }
+.auth-card :deep([data-slot="input"] .arco-input) { height: 100%; padding: 0; border: 0; background: transparent; color: inherit; font-size: inherit; line-height: inherit; box-shadow: none; }
+.auth-card :deep([data-slot="input"]:focus-within) { border-color: var(--auth-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--auth-accent) 14%, transparent); }
 .auth-card :deep(.input.pr-11), .auth-card :deep(.input.pr-10) { padding-right: 52px; }
 .auth-card :deep(.auth-field .input) { padding-left: 56px; }
 .auth-card :deep(.auth-password-field.has-recovery .input) { padding-right: 164px; }

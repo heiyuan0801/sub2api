@@ -143,14 +143,14 @@ func TestPublicSEODiscovery(t *testing.T) {
 			require.NotContains(t, w.Body.String(), "Sitemap:")
 		}
 	}
-	readSitemap(6)
+	readSitemap(len(seoLanguages) + 1)
 	readRobots(true)
 	settings.MarketPublic = true
 	seo.Invalidate()
-	readSitemap(11)
+	readSitemap(2*len(seoLanguages) + 1)
 	settings.CustomHome = true
 	seo.Invalidate()
-	readSitemap(7)
+	readSitemap(len(seoLanguages) + 2)
 	settings.CustomHome = false
 	settings.BackendMode = true
 	seo.Invalidate()

@@ -122,6 +122,10 @@ var auditSensitiveReads = map[string]string{
 	"GET /api/v1/admin/groups/:id/api-keys":         "admin.groups.api_keys.read",
 	"GET /api/v1/admin/backups/s3-config":           "admin.backups.s3_config.read",
 	"GET /api/v1/admin/data-management/s3/config":   "admin.data_management.s3_config.read",
+
+	"GET /api/v1/admin/support/tickets":                               "admin.support_tickets.list",
+	"GET /api/v1/admin/support/tickets/:id":                           "admin.support_tickets.read",
+	"GET /api/v1/admin/support/tickets/:id/attachments/:attachmentId": "admin.support_tickets.attachment.read",
 }
 
 // auditActionOverrides 变更类请求的动作名精确映射（未命中时自动推导）。
@@ -151,6 +155,7 @@ var auditActionOverrides = map[string]string{
 // auditBodyOmittedRoutes 请求体几乎整体由凭证构成的路由（如整块粘贴 auth JSON 的导入接口）。
 // 这类 body 的凭证内嵌在普通字符串值里，键级脱敏无法覆盖，整体不入库。
 var auditBodyOmittedRoutes = map[string]struct{}{
+	"PUT /api/v1/admin/groups/translation-settings":             {},
 	"POST /api/v1/admin/docs/articles":                          {},
 	"PUT /api/v1/admin/docs/articles/:id":                       {},
 	"POST /api/v1/admin/docs/articles/:id/images":               {},
@@ -164,6 +169,11 @@ var auditBodyOmittedRoutes = map[string]struct{}{
 	"POST /api/v1/admin/prompt-audit/events/batch-delete":       {},
 	"POST /api/v1/admin/prompt-audit/events/delete-preview":     {},
 	"POST /api/v1/admin/prompt-audit/events/delete-by-filter":   {},
+	"POST /api/v1/support/tickets":                              {},
+	"POST /api/v1/support/tickets/:id/messages":                 {},
+	"POST /api/v1/support/tickets/:id/close":                    {},
+	"POST /api/v1/admin/support/tickets/:id/messages":           {},
+	"POST /api/v1/admin/support/tickets/:id/close":              {},
 }
 
 // NewAuditLogMiddleware 创建审计中间件。

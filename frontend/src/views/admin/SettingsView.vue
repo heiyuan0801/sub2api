@@ -437,22 +437,16 @@
                     >
                       {{ t("admin.settings.streamTimeout.action") }}
                     </label>
-                    <select
+                    <Select
                       v-model="streamTimeoutForm.action"
-                      class="input w-64"
-                    >
-                      <option value="temp_unsched">
-                        {{
-                          t("admin.settings.streamTimeout.actionTempUnsched")
-                        }}
-                      </option>
-                      <option value="error">
-                        {{ t("admin.settings.streamTimeout.actionError") }}
-                      </option>
-                      <option value="none">
-                        {{ t("admin.settings.streamTimeout.actionNone") }}
-                      </option>
-                    </select>
+                      :aria-label="t('admin.settings.streamTimeout.action')"
+                      :options="[
+                        { value: 'temp_unsched', label: t('admin.settings.streamTimeout.actionTempUnsched') },
+                        { value: 'error', label: t('admin.settings.streamTimeout.actionError') },
+                        { value: 'none', label: t('admin.settings.streamTimeout.actionNone') },
+                      ]"
+                      class="max-w-64"
+                    />
                     <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
                       {{ t("admin.settings.streamTimeout.actionHint") }}
                     </p>
@@ -3657,18 +3651,12 @@
                     >
                       {{ t("admin.settings.oidc.tokenAuthMethod") }}
                     </label>
-                    <select
+                    <Select
                       v-model="form.oidc_connect_token_auth_method"
-                      class="input font-mono text-sm"
-                    >
-                      <option value="client_secret_post">
-                        client_secret_post
-                      </option>
-                      <option value="client_secret_basic">
-                        client_secret_basic
-                      </option>
-                      <option value="none">none</option>
-                    </select>
+                      :aria-label="t('admin.settings.oidc.tokenAuthMethod')"
+                      :options="['client_secret_post', 'client_secret_basic', 'none'].map(value => ({ value, label: value }))"
+                      class="font-mono text-sm"
+                    />
                   </div>
 
                   <div>
@@ -4541,11 +4529,15 @@
                     :key="`codex-fp-${i}`"
                     class="mb-2 flex items-center gap-2"
                   >
-                    <select v-model="row.type" class="input w-32 text-sm">
-                      <option value="header_exact">{{ t("admin.settings.gatewayForwarding.codexFpTypeHeaderExact") }}</option>
-                      <option value="header_prefix">{{ t("admin.settings.gatewayForwarding.codexFpTypeHeaderPrefix") }}</option>
-                      <option value="body_path">{{ t("admin.settings.gatewayForwarding.codexFpTypeBodyPath") }}</option>
-                    </select>
+                    <Select
+                      v-model="row.type"
+                      :options="[
+                        { value: 'header_exact', label: t('admin.settings.gatewayForwarding.codexFpTypeHeaderExact') },
+                        { value: 'header_prefix', label: t('admin.settings.gatewayForwarding.codexFpTypeHeaderPrefix') },
+                        { value: 'body_path', label: t('admin.settings.gatewayForwarding.codexFpTypeBodyPath') },
+                      ]"
+                      class="w-32 shrink-0"
+                    />
                     <input
                       v-model="row.match"
                       type="text"
@@ -5313,18 +5305,19 @@
                   >
                     {{ t("admin.settings.gatewayForwarding.grokDefaultBaseURLMode") }}
                   </label>
-                  <select
+                  <Select
                     id="grok-default-base-url-mode"
                     v-model="form.grok_default_base_url_mode"
-                    class="input mt-2 w-full"
+                    class="mt-2"
                     data-testid="grok-default-base-url-mode"
-                  >
-                    <option value="cli">{{ t("admin.settings.gatewayForwarding.grokBaseURLModeCLI") }}</option>
-                    <option value="api">{{ t("admin.settings.gatewayForwarding.grokBaseURLModeAPI") }}</option>
-                    <option value="us-east-1">{{ t("admin.settings.gatewayForwarding.grokBaseURLModeUSEast1") }}</option>
-                    <option value="us-west-2">{{ t("admin.settings.gatewayForwarding.grokBaseURLModeUSWest2") }}</option>
-                    <option value="eu-west-1">{{ t("admin.settings.gatewayForwarding.grokBaseURLModeEUWest1") }}</option>
-                  </select>
+                    :options="[
+                      { value: 'cli', label: t('admin.settings.gatewayForwarding.grokBaseURLModeCLI') },
+                      { value: 'api', label: t('admin.settings.gatewayForwarding.grokBaseURLModeAPI') },
+                      { value: 'us-east-1', label: t('admin.settings.gatewayForwarding.grokBaseURLModeUSEast1') },
+                      { value: 'us-west-2', label: t('admin.settings.gatewayForwarding.grokBaseURLModeUSWest2') },
+                      { value: 'eu-west-1', label: t('admin.settings.gatewayForwarding.grokBaseURLModeEUWest1') },
+                    ]"
+                  />
                   <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
                     {{ t("admin.settings.gatewayForwarding.grokDefaultBaseURLModeHint") }}
                   </p>
@@ -5338,19 +5331,16 @@
                 >
                   {{ t("admin.settings.gatewayForwarding.openaiTTFTMode") }}
                 </label>
-                <select
+                <Select
                   id="openai-ttft-mode"
                   v-model="form.openai_ttft_mode"
-                  class="input mt-2 w-full"
+                  class="mt-2"
                   data-testid="openai-ttft-mode"
-                >
-                  <option value="semantic">
-                    {{ t("admin.settings.gatewayForwarding.openaiTTFTModeSemantic") }}
-                  </option>
-                  <option value="visible">
-                    {{ t("admin.settings.gatewayForwarding.openaiTTFTModeVisible") }}
-                  </option>
-                </select>
+                  :options="[
+                    { value: 'semantic', label: t('admin.settings.gatewayForwarding.openaiTTFTModeSemantic') },
+                    { value: 'visible', label: t('admin.settings.gatewayForwarding.openaiTTFTModeVisible') },
+                  ]"
+                />
                 <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
                   {{ t("admin.settings.gatewayForwarding.openaiTTFTModeHint") }}
                 </p>
@@ -6854,14 +6844,14 @@
                     >
                       {{ t("admin.settings.customMenu.visibility") }}
                     </label>
-                    <select v-model="item.visibility" class="input text-sm">
-                      <option value="user">
-                        {{ t("admin.settings.customMenu.visibilityUser") }}
-                      </option>
-                      <option value="admin">
-                        {{ t("admin.settings.customMenu.visibilityAdmin") }}
-                      </option>
-                    </select>
+                    <Select
+                      v-model="item.visibility"
+                      :aria-label="t('admin.settings.customMenu.visibility')"
+                      :options="[
+                        { value: 'user', label: t('admin.settings.customMenu.visibilityUser') },
+                        { value: 'admin', label: t('admin.settings.customMenu.visibilityAdmin') },
+                      ]"
+                    />
                   </div>
 
                   <!-- URL (full width) -->
@@ -13301,7 +13291,13 @@ watch(
 
 /* ============ 系统设置 Tab 导航 ============ */
 .settings-tabs-shell {
-  @apply sticky top-[3.5rem] z-20 rounded-xl border border-border bg-background/95 p-1 shadow-sm backdrop-blur-md;
+  position: sticky;
+  z-index: 20;
+  top: var(--console-header-height, 48px);
+  border: 1px solid var(--app-border-subtle);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-surface-card);
+  padding-inline: .5rem;
 }
 
 .settings-tabs-scroll {
@@ -13319,8 +13315,13 @@ watch(
 }
 
 .settings-tab {
-  @apply relative isolate flex h-9 min-w-[6.75rem] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-transparent px-3 text-sm font-medium text-muted-foreground outline-none transition-colors duration-150 ease-out;
-  @apply hover:bg-muted/60 hover:text-foreground;
+  @apply relative flex h-11 min-w-[6.75rem] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap border-b-2 border-transparent px-3 text-sm font-medium transition-colors duration-150;
+  color: var(--app-text-secondary);
+}
+
+.settings-tab:hover {
+  background-color: var(--app-surface-subtle);
+  color: var(--app-text-primary);
 }
 
 @media (min-width: 768px) {
@@ -13338,25 +13339,19 @@ watch(
 }
 
 .settings-tab:focus-visible {
-  @apply ring-2 ring-ring/50 ring-offset-2 ring-offset-background;
+  outline: 2px solid var(--console-rail-indicator);
+  outline-offset: -3px;
 }
 
-.settings-tab-active {
-  @apply bg-muted font-medium text-foreground shadow-sm ring-1 ring-border/70;
-  @apply hover:bg-muted hover:text-foreground;
+.settings-tab-active,
+.settings-tab-active:hover {
+  border-bottom-color: var(--console-rail-indicator);
+  color: var(--console-rail-active-text);
+  font-weight: 600;
 }
 
 .settings-tab-icon {
-  @apply flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150;
-}
-
-.settings-tab:hover .settings-tab-icon,
-.settings-tab:focus-visible .settings-tab-icon {
-  @apply text-foreground;
-}
-
-.settings-tab-active .settings-tab-icon {
-  @apply text-foreground;
+  @apply flex h-6 w-6 shrink-0 items-center justify-center;
 }
 
 .settings-tab-label {
@@ -13365,42 +13360,9 @@ watch(
 
 /* ============ 系统设置 保存浮标 ============ */
 .settings-save-dock {
-  @apply sticky bottom-3 z-20 ml-auto flex w-fit items-center rounded-full border border-border bg-background/95 p-1.5 shadow-lg backdrop-blur-md;
-}
-</style>
-
-<style>
-/* Dark-mode overrides for the settings tabs shell and save dock. Kept in an
-   UNSCOPED block because Vue's scoped-CSS compiler can drop `:global(.dark)`
-   rules in production builds, leaving inactive tabs unreadable on dark. */
-.dark .settings-tabs-shell {
-  border-color: hsl(var(--border));
-  background-color: hsl(var(--background) / 0.95);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
-}
-
-.dark .settings-tab {
-  color: hsl(var(--muted-foreground));
-}
-
-.dark .settings-tab:hover,
-.dark .settings-tab:focus-visible {
-  background-color: hsl(var(--muted) / 0.6);
-  color: hsl(var(--foreground));
-}
-
-.dark .settings-tab-active,
-.dark .settings-tab-active:hover {
-  background-color: hsl(var(--muted));
-  color: hsl(var(--foreground));
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.35),
-    0 0 0 1px hsl(var(--border) / 0.7);
-}
-
-.dark .settings-save-dock {
-  border-color: hsl(var(--border));
-  background-color: hsl(var(--background) / 0.95);
-  box-shadow: 0 12px 28px rgb(0 0 0 / 0.45);
+  @apply sticky bottom-3 z-20 ml-auto flex w-fit items-center border p-1.5 shadow-sm;
+  border-color: var(--app-border-subtle);
+  border-radius: var(--app-radius-lg);
+  background: var(--app-surface-card);
 }
 </style>

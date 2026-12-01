@@ -119,9 +119,11 @@
         <div class="space-y-2.5">
           <label class="block">
             <span class="input-label">{{ t('planOps.visibility') }}</span>
-            <select v-model="visibility" class="input h-9">
-              <option v-for="mode in visibilityModes" :key="mode" :value="mode">{{ t('planOps.visibilityModes.' + mode) }}</option>
-            </select>
+            <Select
+              v-model="visibility"
+              :aria-label="t('planOps.visibility')"
+              :options="visibilityModes.map(value => ({ value, label: t(`planOps.visibilityModes.${value}`) }))"
+            />
           </label>
           <label v-if="visibility === 'users'" class="block">
             <span class="input-label">{{ t('planOps.userIDs') }}</span>

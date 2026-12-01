@@ -598,6 +598,32 @@ export interface GroupLocaleText {
 /** 以语言代码（en、zh…）为键的分组文案译文。 */
 export type GroupI18n = Record<string, GroupLocaleText>
 
+export type GroupTranslationProvider = 'bilibili' | 'openai'
+
+export interface GroupTranslationSettings {
+  provider: GroupTranslationProvider
+  base_url: string
+  model: string
+  has_api_key: boolean
+}
+
+export interface UpdateGroupTranslationSettingsRequest {
+  provider: GroupTranslationProvider
+  base_url: string
+  model: string
+  api_key?: string
+}
+
+export interface TranslateGroupI18nRequest {
+  name: string
+  description: string
+  locales: string[]
+}
+
+export interface TranslateGroupI18nResponse {
+  i18n: GroupI18n
+}
+
 // 用户侧接口返回的 name / description 已由后端按请求语言（Accept-Language）选好
 export interface Group {
   display_tags?: GroupDisplayTag[] | null

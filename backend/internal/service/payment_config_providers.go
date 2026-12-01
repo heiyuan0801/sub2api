@@ -538,6 +538,22 @@ func (s *PaymentConfigService) decryptConfig(stored string) (map[string]string, 
 }
 
 func (s *PaymentConfigService) DeleteProviderInstance(ctx context.Context, id int64) error {
+	instance, err := s.entClient.PaymentProviderInstance.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	if instance.ProviderKey == payment.TypeStripe {
+		hasStripePayments, err := s.entClient.PaymentOrder.Query().Where(
+			paymentorder.ProviderInstanceIDEQ(strconv.FormatInt(id, 10)),
+			paymentorder.PaymentTradeNoHasPrefix("pi_"),
+		).Exist(ctx)
+		if err != nil {
+			return fmt.Errorf("check historical Stripe payments: %w", err)
+		}
+		if hasStripePayments {
+			return infraerrors.Conflict("STRIPE_PROVIDER_HAS_PAYMENTS", "disable this Stripe instance to keep historical refunds and disputes available")
+		}
+	}
 	count, err := s.countPendingOrders(ctx, id)
 	if err != nil {
 		return fmt.Errorf("check pending orders: %w", err)

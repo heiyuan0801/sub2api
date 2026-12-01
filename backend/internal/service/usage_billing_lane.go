@@ -119,6 +119,13 @@ func (c *UsageBillingLaneCombiner) ReserveBatchImageBalance(ctx context.Context,
 	return c.repo.ReserveBatchImageBalance(ctx, cmd)
 }
 
+func (c *UsageBillingLaneCombiner) CheckPaymentConsumption(ctx context.Context, userID int64) error {
+	if checker, ok := c.repo.(PaymentConsumptionChecker); ok {
+		return checker.CheckPaymentConsumption(ctx, userID)
+	}
+	return nil
+}
+
 func (c *UsageBillingLaneCombiner) CaptureBatchImageBalance(ctx context.Context, cmd *BatchImageBalanceHoldCommand) (*BatchImageBalanceHoldResult, error) {
 	return c.repo.CaptureBatchImageBalance(ctx, cmd)
 }

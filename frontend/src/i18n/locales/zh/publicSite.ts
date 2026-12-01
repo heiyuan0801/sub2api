@@ -87,6 +87,7 @@ export default {
       "priceNote": "卡片展示所列分组的标准时段基础价格。打开详情可查看其它匹配分组及完整计费规则。",
       "offerCount": "{count} 条分组报价",
       "comparisonPriceNote": "表中为标准时段价格，点击模型查看完整计费规则。",
+      "unitPrice": "单次 / 单张价格",
       "scrollPrices": "横向滑动查看全部报价"
     },
     "modelDetail": {

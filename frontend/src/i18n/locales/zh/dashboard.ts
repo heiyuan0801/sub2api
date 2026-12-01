@@ -363,6 +363,9 @@ export default {
   // Usage
   usage: {
     cacheRateColumn: '缓存率',
+    requestId: '请求 ID',
+    requestIdSupportHint: '需要排障支持？可直接复制下方任意记录行的持久化请求 ID（标准 HTTP 调用对应 client:<X-Client-Request-ID>）。',
+    requestIdSupportLink: '查看支持与请求 ID 说明',
     cacheDetails: {
       open: '查看缓存明细，缓存率 {rate}%',
       title: '缓存明细',

@@ -157,7 +157,7 @@ describe('RegisterView', () => {
     await flushPromises()
 
     expect(showErrorMock).toHaveBeenCalledWith(error)
-    expect(wrapper.get('#confirmPassword').classes()).toContain('input-error')
+    expect(wrapper.get('#confirmPassword').attributes('aria-invalid')).toBe('true')
     expect(registerMock).not.toHaveBeenCalled()
     expect(verifyActionMock).not.toHaveBeenCalled()
     expect(pushMock).not.toHaveBeenCalled()
@@ -167,7 +167,7 @@ describe('RegisterView', () => {
     await wrapper.get('form').trigger('submit.prevent')
     await flushPromises()
 
-    expect(wrapper.get('#confirmPassword').classes()).not.toContain('input-error')
+    expect(wrapper.get('#confirmPassword').attributes('aria-invalid')).toBeUndefined()
     expect(verifyActionMock).toHaveBeenCalledOnce()
     expect(registerMock).toHaveBeenCalledWith({
       email: 'user@example.com',
@@ -329,7 +329,7 @@ describe('RegisterView', () => {
     expect(registerMock).not.toHaveBeenCalled()
     // 校验失败通过 validationToastMessage watcher 弹 toast
     expect(showErrorMock).toHaveBeenCalledWith('auth.emailSuffixNotAllowedWithAllowed')
-    expect(wrapper.get('#email').classes()).toContain('input-error')
+    expect(wrapper.get('#email').attributes('aria-invalid')).toBe('true')
   })
 
   it('still submits whitelisted email domains when the domain quota switch is disabled', async () => {

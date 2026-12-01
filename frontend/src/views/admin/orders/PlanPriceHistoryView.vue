@@ -5,11 +5,17 @@
         <template #actions>
           <label class="flex items-center gap-2">
             <span class="text-xs font-medium text-muted-foreground">{{ t('planOps.filterPlan') }}</span>
-            <select v-model="planId" class="input h-9 w-auto min-w-40" @change="changePlanFilter">
-              <option :value="0">{{ t('planOps.allPlans') }}</option>
-              <option v-if="planId && !plan" :value="planId">#{{ planId }}</option>
-              <option v-for="item in plans" :key="item.id" :value="item.id">{{ item.name }}</option>
-            </select>
+            <Select
+              v-model="planId"
+              :aria-label="t('planOps.filterPlan')"
+              :options="[
+                { value: 0, label: t('planOps.allPlans') },
+                ...(planId && !plan ? [{ value: planId, label: `#${planId}` }] : []),
+                ...plans.map(item => ({ value: item.id, label: item.name })),
+              ]"
+              class="w-40"
+              @change="changePlanFilter"
+            />
           </label>
           <RouterLink class="btn btn-secondary h-9" to="/admin/orders/plans">
             {{ t('nav.paymentPlans') }}
@@ -53,10 +59,11 @@
             </label>
             <label class="block">
               <span class="input-label">{{ t('planOps.effectiveAt') }}</span>
-              <select v-model="scheduled" class="input h-9">
-                <option :value="false">{{ t('planOps.immediate') }}</option>
-                <option :value="true">{{ t('planOps.schedule') }}</option>
-              </select>
+              <Select
+                v-model="scheduled"
+                :aria-label="t('planOps.effectiveAt')"
+                :options="[{ value: false, label: t('planOps.immediate') }, { value: true, label: t('planOps.schedule') }]"
+              />
             </label>
             <label v-if="scheduled" class="block">
               <span class="input-label">{{ t('planOps.effectiveAt') }}</span>
@@ -159,6 +166,7 @@ import type { Column } from '@/components/common/types'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import Select from '@/components/common/Select.vue'
 import AppLayout from '@/components/layout/AppLayout.vue'
 
 const { t, locale } = useI18n()
