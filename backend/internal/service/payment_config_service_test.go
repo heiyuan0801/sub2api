@@ -386,7 +386,8 @@ func newPaymentConfigServiceTestClient(t *testing.T) *dbent.Client {
 	t.Helper()
 
 	dbName := fmt.Sprintf(
-		"file:%s?mode=memory&cache=shared",
+		// Round-trip timestamps used by optimistic claims without storing Go's monotonic suffix.
+		"file:%s?mode=memory&cache=shared&_time_format=sqlite",
 		strings.NewReplacer("/", "_", " ", "_").Replace(t.Name()),
 	)
 	db, err := sql.Open("sqlite", dbName)

@@ -728,48 +728,13 @@ func createPendingRefundOrderForTest(t *testing.T, ctx context.Context, client *
 
 func createPendingRefundOrderWithDetailForTest(t *testing.T, ctx context.Context, client *dbent.Client, suffix, pendingDetail string) *dbent.PaymentOrder {
 	t.Helper()
+	return createPendingRefundOrderForProviderWithDetailForTest(t, ctx, client, suffix, payment.TypeStripe, pendingDetail)
+}
 
-	user, err := client.User.Create().
-		SetEmail(suffix + "@example.com").
-		SetPasswordHash("hash").
-		SetUsername(suffix).
-		Save(ctx)
-	require.NoError(t, err)
-
-	inst, err := client.PaymentProviderInstance.Create().
-		SetProviderKey(payment.TypeStripe).
-		SetName(suffix + "-provider").
-		SetConfig("{}").
-		SetSupportedTypes("stripe").
-		SetEnabled(true).
-		SetRefundEnabled(true).
-		Save(ctx)
-	require.NoError(t, err)
-
-	order, err := client.PaymentOrder.Create().
-		SetUserID(user.ID).
-		SetUserEmail(user.Email).
-		SetUserName(user.Username).
-		SetAmount(100).
-		SetPayAmount(100).
-		SetFeeRate(0).
-		SetRechargeCode("REFUND-" + suffix).
-		SetOutTradeNo("sub2_" + suffix).
-		SetPaymentType(payment.TypeStripe).
-		SetPaymentTradeNo("pi_" + suffix).
-		SetOrderType(payment.OrderTypeBalance).
-		SetStatus(OrderStatusRefundPending).
-		SetRefundAmount(100).
-		SetRefundReason("pending refund").
-		SetExpiresAt(time.Now().Add(time.Hour)).
-		SetPaidAt(time.Now()).
-		SetClientIP("127.0.0.1").
-		SetSrcHost("api.example.com").
-		SetProviderInstanceID(strconv.FormatInt(inst.ID, 10)).
-		Save(ctx)
-	require.NoError(t, err)
-
-	_, err = client.PaymentAuditLog.Create().
+func createPendingRefundOrderForProviderWithDetailForTest(t *testing.T, ctx context.Context, client *dbent.Client, suffix, providerKey, pendingDetail string) *dbent.PaymentOrder {
+	t.Helper()
+	order := createRefundHoldOrderForTest(t, ctx, client, suffix, OrderStatusRefundPending, providerKey)
+	_, err := client.PaymentAuditLog.Create().
 		SetOrderID(strconv.FormatInt(order.ID, 10)).
 		SetAction("REFUND_PENDING").
 		SetOperator("admin").
@@ -788,13 +753,21 @@ func replacePaymentProviderFactoryForTest(t *testing.T, prov payment.Provider) f
 	return func() { createPaymentProviderFromInstance = original }
 }
 
-type refundProviderTestDouble struct{}
+type refundProviderTestDouble struct {
+	providerKey string
+}
 
 func (refundProviderTestDouble) Name() string { return "refund-test" }
-func (refundProviderTestDouble) ProviderKey() string {
+func (p refundProviderTestDouble) ProviderKey() string {
+	if p.providerKey != "" {
+		return p.providerKey
+	}
 	return payment.TypeStripe
 }
-func (refundProviderTestDouble) SupportedTypes() []payment.PaymentType {
+func (p refundProviderTestDouble) SupportedTypes() []payment.PaymentType {
+	if p.providerKey == payment.TypeEasyPay {
+		return []payment.PaymentType{payment.TypeWxpay}
+	}
 	return []payment.PaymentType{payment.TypeStripe}
 }
 func (refundProviderTestDouble) CreatePayment(context.Context, payment.CreatePaymentRequest) (*payment.CreatePaymentResponse, error) {

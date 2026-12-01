@@ -78,7 +78,7 @@ func recordReconciledStripeDispute(ctx context.Context, db *sql.DB, dispute Stri
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if err := lockStripeDisputeIdentity(ctx, tx, dispute.StripeAccount, dispute.Livemode, dispute.StripeDisputeID); err != nil {
 		return err
 	}

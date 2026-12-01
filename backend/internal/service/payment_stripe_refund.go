@@ -54,7 +54,7 @@ func (s *PaymentService) stageStripeRefund(ctx context.Context, p *RefundPlan) e
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	txCtx := dbent.NewTxContext(ctx, tx)
 	version := time.Now().UTC().Truncate(time.Microsecond)
 	claimed, err := tx.PaymentOrder.Update().

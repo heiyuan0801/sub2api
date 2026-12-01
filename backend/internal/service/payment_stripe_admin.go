@@ -57,7 +57,7 @@ func (s *PaymentService) StripeDisputeDetail(ctx context.Context, id int64) (*St
 	if err != nil {
 		return nil, err
 	}
-	defer events.Close()
+	defer func() { _ = events.Close() }()
 	for events.Next() {
 		var e StripeDisputeEventRecord
 		if err := events.Scan(&e.StripeEventID, &e.EventType, &e.Status, &e.ChargeID, &e.PaymentIntentID, &e.EventAt, &e.ReceivedAt, &e.Applied); err != nil {
@@ -73,7 +73,7 @@ func (s *PaymentService) StripeDisputeDetail(ctx context.Context, id int64) (*St
 	if err != nil {
 		return nil, err
 	}
-	defer actions.Close()
+	defer func() { _ = actions.Close() }()
 	for actions.Next() {
 		var a StripeDisputeActionRecord
 		if err := actions.Scan(&a.ID, &a.ActorID, &a.Action, &a.Reason, &a.RestrictedBefore, &a.RestrictedAfter, &a.CreatedAt); err != nil {
@@ -120,7 +120,7 @@ func (s *PaymentService) applyStripeDisputeAction(ctx context.Context, db *sql.D
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if action == "rematch" {
 		var account, disputeID string
 		var live bool
@@ -265,7 +265,7 @@ func (s *PaymentService) findStripeDisputeAssociation(ctx context.Context, d Str
 		event.PaymentIntentID, err = lookup.StripeChargePaymentIntent(lookupCtx, d.ChargeID)
 		cancel()
 		if err != nil {
-			return stripeDisputeAssociation{}, errors.New("Stripe charge lookup failed")
+			return stripeDisputeAssociation{}, errors.New("stripe charge lookup failed")
 		}
 	}
 	order, err := s.findStripeOrder(ctx, d.ProviderInstanceID, event)
@@ -320,7 +320,7 @@ func (s *PaymentService) ListStripePaymentExceptions(ctx context.Context, page, 
 	if err != nil {
 		return nil, 0, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	items := make([]StripePaymentException, 0)
 	for rows.Next() {
 		var item StripePaymentException

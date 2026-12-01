@@ -268,7 +268,7 @@ func (s *GroupTranslationService) requestTranslations(ctx context.Context, setti
 	if err != nil {
 		return nil, errGroupTranslationUpstream
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode == http.StatusTooManyRequests {
 		return nil, infraerrors.New(http.StatusTooManyRequests, "GROUP_TRANSLATION_RATE_LIMITED", "the translation provider is busy, try again later")
 	}

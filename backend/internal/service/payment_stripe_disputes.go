@@ -72,7 +72,7 @@ const stripeDisputeColumns = `id, provider_instance_id, verified_provider_ids, s
 	charge_id, payment_intent_id, order_id, user_id, status, status_event_type, restricted, restriction_override,
 	amount, currency, reason, last_event_at, updated_at, alert_status, alert_attempts, alert_error`
 
-var errStripeChargeMismatch = errors.New("Stripe charge is already bound to another PaymentIntent")
+var errStripeChargeMismatch = errors.New("stripe charge is already bound to another PaymentIntent")
 
 func scanStripeDispute(row interface{ Scan(...any) error }) (StripeDisputeRecord, error) {
 	var d StripeDisputeRecord
@@ -93,7 +93,7 @@ func (s *PaymentService) stripePaymentDB() (*sql.DB, error) {
 	}
 	driver, ok := s.entClient.Driver().(*entsql.Driver)
 	if !ok || driver.Dialect() != "postgres" {
-		return nil, errors.New("Stripe dispute processing requires the PostgreSQL payment database")
+		return nil, errors.New("stripe dispute processing requires the PostgreSQL payment database")
 	}
 	return driver.DB(), nil
 }
@@ -142,7 +142,7 @@ func (s *PaymentService) recordStripeDispute(ctx context.Context, providerID int
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	eventAt := time.Unix(event.Created, 0).UTC()
 	snapshot := event.Dispute
 	if err := lockStripeDisputeIdentity(ctx, tx, event.Account, event.Livemode, snapshot.ID); err != nil {
@@ -173,13 +173,13 @@ func (s *PaymentService) recordStripeDispute(ctx context.Context, providerID int
 		for rows.Next() {
 			var id int64
 			if err := rows.Scan(&id); err != nil {
-				rows.Close()
+				_ = rows.Close()
 				return err
 			}
 			known = append(known, id)
 		}
 		err = rows.Err()
-		rows.Close()
+		_ = rows.Close()
 		if err != nil {
 			return err
 		}
@@ -338,7 +338,7 @@ func (s *PaymentService) attachStripeDisputesForOrder(ctx context.Context, provi
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	rows, err := tx.QueryContext(ctx, `SELECT `+stripeDisputeColumns+` FROM payment_stripe_disputes
 		WHERE provider_instance_id=$1 AND livemode=$2 AND stripe_account='' AND order_id IS NULL
 		AND (payment_intent_id=$3 OR (payment_intent_id='' AND charge_id=$4))
@@ -365,7 +365,7 @@ func (s *PaymentService) attachStripeDisputesForOrder(ctx context.Context, provi
 }
 
 func collectStripeDisputes(rows *sql.Rows) ([]StripeDisputeRecord, error) {
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	disputes := make([]StripeDisputeRecord, 0)
 	for rows.Next() {
 		d, err := scanStripeDispute(rows)

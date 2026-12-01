@@ -4,6 +4,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"math"
 	"strconv"
@@ -21,14 +22,18 @@ type pendingRefundProviderTestDouble struct {
 	refundProviderTestDouble
 	queryStatus string
 	refundCalls int
+	lastRefund  payment.RefundRequest
+	lastQuery   payment.RefundQueryRequest
 }
 
-func (p *pendingRefundProviderTestDouble) Refund(context.Context, payment.RefundRequest) (*payment.RefundResponse, error) {
+func (p *pendingRefundProviderTestDouble) Refund(_ context.Context, req payment.RefundRequest) (*payment.RefundResponse, error) {
 	p.refundCalls++
+	p.lastRefund = req
 	return &payment.RefundResponse{RefundID: "rf_hold", Status: payment.ProviderStatusPending}, nil
 }
 
-func (p *pendingRefundProviderTestDouble) QueryRefund(context.Context, payment.RefundQueryRequest) (*payment.RefundResponse, error) {
+func (p *pendingRefundProviderTestDouble) QueryRefund(_ context.Context, req payment.RefundQueryRequest) (*payment.RefundResponse, error) {
+	p.lastQuery = req
 	return &payment.RefundResponse{RefundID: "rf_hold", Status: p.queryStatus}, nil
 }
 
@@ -56,7 +61,7 @@ func (w *refundHoldWallet) repo(userID int64) *mockUserRepo {
 	}
 }
 
-func TestRefundPendingKeepsBalanceDeductedUntilGatewaySettles(t *testing.T) {
+func TestLegacyRefundPendingKeepsBalanceDeductedUntilGatewaySettles(t *testing.T) {
 	for _, tc := range []struct {
 		name        string
 		queryStatus string
@@ -70,10 +75,13 @@ func TestRefundPendingKeepsBalanceDeductedUntilGatewaySettles(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
 			client := newPaymentConfigServiceTestClient(t)
-			order := createCompletedRefundableOrderForTest(t, ctx, client, "hold-flow")
+			order := createRefundHoldOrderForTest(t, ctx, client, "hold-flow", OrderStatusCompleted, payment.TypeEasyPay)
 
 			wallet := &refundHoldWallet{balance: 100}
-			prov := &pendingRefundProviderTestDouble{queryStatus: tc.queryStatus}
+			prov := &pendingRefundProviderTestDouble{
+				refundProviderTestDouble: refundProviderTestDouble{providerKey: payment.TypeEasyPay},
+				queryStatus:              tc.queryStatus,
+			}
 			restore := replacePaymentProviderFactoryForTest(t, prov)
 			defer restore()
 			svc := &PaymentService{entClient: client, loadBalancer: &captureLoadBalancer{}, userRepo: wallet.repo(order.UserID)}
@@ -107,6 +115,9 @@ func TestRefundPendingKeepsBalanceDeductedUntilGatewaySettles(t *testing.T) {
 			require.Equal(t, tc.wantRestore, wallet.restoreCalls)
 			require.Equal(t, tc.wantBalance, wallet.balance)
 			require.Equal(t, 1, prov.refundCalls)
+			require.Empty(t, prov.lastRefund.AttemptID)
+			require.Equal(t, "rf_hold", prov.lastQuery.RefundID)
+			require.Empty(t, prov.lastQuery.AttemptID)
 
 			reloaded, err = client.PaymentOrder.Get(ctx, order.ID)
 			require.NoError(t, err)
@@ -117,6 +128,38 @@ func TestRefundPendingKeepsBalanceDeductedUntilGatewaySettles(t *testing.T) {
 			require.Equal(t, tc.wantRestore, wallet.restoreCalls)
 		})
 	}
+}
+
+func TestStageStripeRefundPersistsAttemptAndDeduction(t *testing.T) {
+	ctx := context.Background()
+	client := newPaymentConfigServiceTestClient(t)
+	order := createRefundHoldOrderForTest(t, ctx, client, "stripe-hold", OrderStatusCompleted, payment.TypeStripe)
+	wallet := &refundHoldWallet{balance: 100}
+	svc := &PaymentService{entClient: client, userRepo: wallet.repo(order.UserID)}
+
+	plan, early, err := svc.PrepareRefund(ctx, order.ID, 0, "refund", false, true)
+	require.NoError(t, err)
+	require.Nil(t, early)
+	stalePlan := *plan
+	require.NoError(t, svc.stageStripeRefund(ctx, plan))
+	require.Equal(t, OrderStatusRefundPending, plan.Order.Status)
+	require.NotEmpty(t, plan.stripeAttemptID)
+	require.True(t, plan.deductionHeld)
+	require.Zero(t, wallet.balance)
+
+	audit, err := client.PaymentAuditLog.Query().Where(
+		paymentauditlog.OrderIDEQ(strconv.FormatInt(order.ID, 10)), paymentauditlog.ActionEQ("REFUND_PENDING"),
+	).Only(ctx)
+	require.NoError(t, err)
+	var detail refundPendingAuditDetail
+	require.NoError(t, json.Unmarshal([]byte(audit.Detail), &detail))
+	require.Equal(t, plan.stripeAttemptID, detail.StripeAttemptID)
+	require.True(t, plan.Order.UpdatedAt.Equal(detail.StripeOrderVersion))
+	require.Equal(t, 100.0, detail.BalanceDeducted)
+
+	err = svc.stageStripeRefund(ctx, &stalePlan)
+	require.Equal(t, "CONFLICT", infraerrors.Reason(err))
+	require.Equal(t, 1, wallet.deductCalls)
 }
 
 func TestFinalizeRefundFailedRestoresHeldDeductionOnce(t *testing.T) {
@@ -184,7 +227,7 @@ func countRefundAuditsForTest(t *testing.T, ctx context.Context, client *dbent.C
 func TestFinalizeRefundFailedRecordsRollbackFailureWhenHeldDeductionCannotBeReturned(t *testing.T) {
 	ctx := context.Background()
 	client := newPaymentConfigServiceTestClient(t)
-	order := createPendingRefundOrderWithDetailForTest(t, ctx, client, "hold-return-fails",
+	order := createPendingRefundOrderForProviderWithDetailForTest(t, ctx, client, "hold-return-fails", payment.TypeEasyPay,
 		`{"refundID":"rf_test","deductionHeld":true,"deductionType":"balance","balanceDeducted":60}`)
 
 	wallet := &refundHoldWallet{balance: 40}
@@ -193,7 +236,11 @@ func TestFinalizeRefundFailedRecordsRollbackFailureWhenHeldDeductionCannotBeRetu
 		wallet.restoreCalls++
 		return errors.New("db unavailable")
 	}
-	restore := replacePaymentProviderFactoryForTest(t, &pendingRefundProviderTestDouble{queryStatus: payment.ProviderStatusFailed})
+	provider := refundProviderTestDouble{providerKey: payment.TypeEasyPay}
+	restore := replacePaymentProviderFactoryForTest(t, &pendingRefundProviderTestDouble{
+		refundProviderTestDouble: provider,
+		queryStatus:              payment.ProviderStatusFailed,
+	})
 	defer restore()
 	svc := &PaymentService{entClient: client, loadBalancer: &captureLoadBalancer{}, userRepo: repo}
 
@@ -211,7 +258,7 @@ func TestFinalizeRefundFailedRecordsRollbackFailureWhenHeldDeductionCannotBeRetu
 	require.Equal(t, 1, countRefundAuditsForTest(t, ctx, client, order.ID, "REFUND_FAILED"))
 
 	// 扣减仍被保留：重试退款必须跳过扣减，否则同一笔退款会扣两次。
-	retryProvider := &successRefundProviderTestDouble{}
+	retryProvider := &successRefundProviderTestDouble{refundProviderTestDouble: provider}
 	restoreRetry := replacePaymentProviderFactoryForTest(t, retryProvider)
 	defer restoreRetry()
 	plan, early, err := svc.PrepareRefund(ctx, order.ID, 0, "retry", true, true)
@@ -271,8 +318,12 @@ func TestQueryAndFinalizeRefundRejectsUnreadablePendingAudit(t *testing.T) {
 	require.Equal(t, OrderStatusRefundPending, reloaded.Status)
 }
 
-func createCompletedRefundableOrderForTest(t *testing.T, ctx context.Context, client *dbent.Client, suffix string) *dbent.PaymentOrder {
+func createRefundHoldOrderForTest(t *testing.T, ctx context.Context, client *dbent.Client, suffix, status, providerKey string) *dbent.PaymentOrder {
 	t.Helper()
+	paymentType, tradeNo := payment.TypeStripe, "pi_"+suffix
+	if providerKey == payment.TypeEasyPay {
+		paymentType, tradeNo = payment.TypeWxpay, "trade-"+suffix
+	}
 	user, err := client.User.Create().
 		SetEmail(suffix + "@example.com").
 		SetPasswordHash("hash").
@@ -280,15 +331,15 @@ func createCompletedRefundableOrderForTest(t *testing.T, ctx context.Context, cl
 		Save(ctx)
 	require.NoError(t, err)
 	inst, err := client.PaymentProviderInstance.Create().
-		SetProviderKey(payment.TypeStripe).
+		SetProviderKey(providerKey).
 		SetName(suffix + "-provider").
 		SetConfig("{}").
-		SetSupportedTypes("stripe").
+		SetSupportedTypes(paymentType).
 		SetEnabled(true).
 		SetRefundEnabled(true).
 		Save(ctx)
 	require.NoError(t, err)
-	order, err := client.PaymentOrder.Create().
+	create := client.PaymentOrder.Create().
 		SetUserID(user.ID).
 		SetUserEmail(user.Email).
 		SetUserName(user.Username).
@@ -297,16 +348,19 @@ func createCompletedRefundableOrderForTest(t *testing.T, ctx context.Context, cl
 		SetFeeRate(0).
 		SetRechargeCode("REFUND-" + suffix).
 		SetOutTradeNo("sub2_" + suffix).
-		SetPaymentType(payment.TypeStripe).
-		SetPaymentTradeNo("pi_" + suffix).
+		SetPaymentType(paymentType).
+		SetPaymentTradeNo(tradeNo).
 		SetOrderType(payment.OrderTypeBalance).
-		SetStatus(OrderStatusCompleted).
+		SetStatus(status).
 		SetExpiresAt(time.Now().Add(time.Hour)).
 		SetPaidAt(time.Now()).
 		SetClientIP("127.0.0.1").
 		SetSrcHost("api.example.com").
-		SetProviderInstanceID(strconv.FormatInt(inst.ID, 10)).
-		Save(ctx)
+		SetProviderInstanceID(strconv.FormatInt(inst.ID, 10))
+	if status == OrderStatusRefundPending {
+		create.SetRefundAmount(100).SetRefundReason("pending refund")
+	}
+	order, err := create.Save(ctx)
 	require.NoError(t, err)
 	return order
 }

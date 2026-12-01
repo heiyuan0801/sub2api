@@ -22,7 +22,7 @@ func checkPaymentConsumption(ctx context.Context, db paymentConsumptionQueryer, 
 		slog.Warn("payment consumption check unavailable", "error", err)
 		return service.ErrBillingServiceUnavailable
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var restricted bool
 	if !rows.Next() {
 		return service.ErrBillingServiceUnavailable
