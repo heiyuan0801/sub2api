@@ -23,20 +23,22 @@ func TestPublicSEOPageMetadata(t *testing.T) {
 	}, "", func(_ context.Context, slug string) (string, string, bool) {
 		return "Quickstart", "Connect your client", slug == "quickstart"
 	})
+	allAlternates := len(seoLanguages) + 1 // one alternate per language and x-default
 	tests := []struct {
 		path, title, canonical, lang string
 		noIndex                      bool
 		alternateCount               int
 	}{
-		{"/", "AI Model API Gateway · Example", "/home", "en", false, 6},
-		{"/home?lang=zh-TW", "AI 模型 API 閘道 · Example", "/home?lang=zh-TW", "zh-Hant", false, 6},
-		{"/model-plaza?lang=en", "Model Market · Example", "/model-plaza", "en", false, 6},
-		{"/model-market?lang=ja", "モデルマーケット · Example", "/model-plaza?lang=ja", "ja", false, 6},
+		{"/", "AI Model API Gateway · Example", "/home", "en", false, allAlternates},
+		{"/home?lang=zh-TW", "AI 模型 API 閘道 · Example", "/home?lang=zh-TW", "zh-Hant", false, allAlternates},
+		{"/model-plaza?lang=en", "Model Market · Example", "/model-plaza", "en", false, allAlternates},
+		{"/model-market?lang=ja", "モデルマーケット · Example", "/model-plaza?lang=ja", "ja", false, allAlternates},
+		{"/model-plaza?lang=de", "Modellkatalog · Example", "/model-plaza?lang=de", "de", false, allAlternates},
 		{"/docs?lang=ko", "API 문서 · Example", "/docs", "ko", false, 0},
 		{"/docs/quickstart", "Quickstart · Example", "/docs/quickstart", "en", false, 0},
 		{path: "/model-plaza?embedded=1", noIndex: true},
 		{path: "/model-plaza?search=deepseek&lang=zh", noIndex: true},
-		{path: "/model-plaza?lang=de", noIndex: true},
+		{path: "/model-plaza?lang=it", noIndex: true},
 		{path: "/model-plaza?lang=zh&lang=ko", noIndex: true},
 		{path: "/docs/private-draft", noIndex: true},
 		{path: "/docs/batch-image", noIndex: true},
