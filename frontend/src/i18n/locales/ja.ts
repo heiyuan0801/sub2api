@@ -89,6 +89,9 @@ export default {
       "offerCount": "{count} 件のグループ料金",
       "comparisonPriceNote": "表には通常時間帯の料金を表示しています。モデルを選択すると、詳しい課金ルールを確認できます。",
       "unitPrice": "単価",
+      "originalPrice": "通常価格",
+      "discountedPrice": "割引価格",
+      "appliedPrice": "適用価格",
       "scrollPrices": "横にスワイプしてすべての料金を表示"
     },
     "modelDetail": {

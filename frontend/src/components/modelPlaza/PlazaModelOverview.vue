@@ -29,10 +29,10 @@
         <dl v-if="selectedModel.pricing" class="price-columns" :class="{ 'single-price': prices.mode !== BILLING_MODE_TOKEN }">
           <template v-if="prices.mode === BILLING_MODE_TOKEN">
             <div v-for="item in tokenPrices" :key="item.key" class="price-item">
-              <dt>{{ item.label }}</dt>
+              <dt>{{ t(item.label) }}</dt>
               <dd>
-                <strong>{{ formatCatalogPrice(item.value, 1_000_000) }}</strong>
-                <span>{{ t('publicSite.modelDetail.perMillionTokens') }}</span>
+                <PlazaPriceQuote :base-price="prices.base[item.key]" :price="prices[item.key]" :scale="1_000_000" />
+                <span v-if="prices[item.key] != null" class="price-unit">{{ t('publicSite.modelDetail.perMillionTokens') }}</span>
               </dd>
             </div>
           </template>
@@ -41,8 +41,8 @@
               {{ t(prices.mode === BILLING_MODE_VIDEO ? 'availableChannels.pricing.videoPrice' : 'publicSite.modelDetail.requestUnitPrice') }}<template v-if="prices.requestTierLabel"> · {{ prices.requestTierLabel }}</template>
             </dt>
             <dd>
-              <strong>{{ formatCatalogPrice(prices.request) }}</strong>
-              <span v-if="prices.request != null">{{ t(unitPriceSuffixKey(prices.mode)) }}</span>
+              <PlazaPriceQuote :base-price="prices.base.request" :price="prices.request" />
+              <span v-if="prices.request != null" class="price-unit">{{ t(unitPriceSuffixKey(prices.mode)) }}</span>
             </dd>
           </div>
         </dl>
@@ -90,7 +90,8 @@ import { ChevronDown, ListFilter, LockKeyhole, Ticket } from '@lucide/vue'
 import type { ModelPlazaGroup, PlazaModel } from '@/api/modelPlaza'
 import { BILLING_MODE_IMAGE, BILLING_MODE_TOKEN, BILLING_MODE_VIDEO } from '@/constants/channel'
 import PlazaGroupSection from './PlazaGroupSection.vue'
-import { catalogPrices, formatCatalogPrice, groupsForPlazaModel, unitPriceSuffixKey } from './catalogPricing'
+import { catalogPrices, groupsForPlazaModel, unitPriceSuffixKey } from './catalogPricing'
+import PlazaPriceQuote from './PlazaPriceQuote.vue'
 
 const props = defineProps<{ model: PlazaModel; groups: ModelPlazaGroup[]; popupContainer?: HTMLElement }>()
 const { t } = useI18n()
@@ -110,11 +111,11 @@ function selectGroup(value: SelectRawValue) {
 // Each group's matching model carries its own price, intervals and timed rules.
 const selectedModel = computed(() => selectedGroup.value?.models[0])
 const prices = computed(() => selectedGroup.value && selectedModel.value ? catalogPrices(selectedModel.value, selectedGroup.value) : null)
-const tokenPrices = computed(() => [
-  { key: 'input', label: t('publicSite.market.input'), value: prices.value?.input ?? null },
-  { key: 'output', label: t('publicSite.market.output'), value: prices.value?.output ?? null },
-  { key: 'cache', label: t('publicSite.market.cache'), value: prices.value?.cache ?? null },
-])
+const tokenPrices = [
+  { key: 'input', label: 'publicSite.market.input' },
+  { key: 'output', label: 'publicSite.market.output' },
+  { key: 'cache', label: 'publicSite.market.cache' },
+] as const
 const billingLabel = computed(() => {
   switch (prices.value?.mode) {
     case BILLING_MODE_IMAGE: return t('publicSite.models.imageBilling')
@@ -141,8 +142,8 @@ const billingLabel = computed(() => {
 .price-item { min-width: 0; padding: 24px 21px 22px; border: 1px solid var(--detail-border); border-radius: 22px; background: var(--detail-card); box-shadow: 0 2px 3px rgb(0 0 0 / 1%); }
 .price-item dt { margin-bottom: 22px; color: var(--detail-muted); font-size: .74rem; }
 .price-item dd { display: flex; flex-direction: column; gap: 10px; }
-.price-item strong { font-size: clamp(1.65rem, 3vw, 2.25rem); line-height: 1.15; font-weight: 550; letter-spacing: -.055em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.price-item dd > span { color: var(--detail-muted); font-size: .69rem; }
+.price-item :deep(.quote-value) { font-size: clamp(1.65rem, 3vw, 2.25rem); line-height: 1.15; font-weight: 550; letter-spacing: -.055em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.price-item .price-unit { color: var(--detail-muted); font-size: .69rem; }
 .single-price { grid-template-columns: minmax(0, 1fr); }
 .single-price .price-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
 .single-price .price-item dt { margin: 0; }
@@ -175,7 +176,7 @@ const billingLabel = computed(() => {
   .price-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; align-items: center; padding: 14px; border-radius: 14px; }
   .price-item dt { margin-bottom: 0; }
   .price-item dd { gap: 4px; text-align: right; }
-  .price-item strong { font-size: clamp(1.2rem, 5vw, 1.7rem); }
+  .price-item :deep(.quote-value) { font-size: clamp(1.2rem, 5vw, 1.7rem); }
   .group-information { padding: 18px; }
   .pricing-toggle { padding-inline: 17px; }
   .full-pricing-content { padding: 0 8px 8px; }

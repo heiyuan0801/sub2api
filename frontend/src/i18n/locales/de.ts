@@ -88,7 +88,10 @@ export default {
       priceNote: 'Die Karten zeigen Basispreise der genannten Gruppe. Öffnen Sie die Details für weitere Gruppen und vollständige Preisregeln.',
       offerCount: '{count} Gruppenangebote',
       comparisonPriceNote: 'Angezeigte Preise gelten für Standardzeiten. Wählen Sie ein Modell für vollständige Preisregeln.',
-      unitPrice: 'Preis pro Einheit',
+      unitPrice: 'Einzelpreis',
+      originalPrice: 'Grundpreis',
+      discountedPrice: 'Rabattpreis',
+      appliedPrice: 'Ihr Preis',
       scrollPrices: 'Seitlich scrollen für alle Preise'
     },
     modelDetail: {

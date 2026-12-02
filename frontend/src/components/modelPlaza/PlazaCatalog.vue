@@ -104,13 +104,16 @@
                 <template v-if="entry.prices.mode === BILLING_MODE_TOKEN">
                   <div v-for="column in tokenColumns" :key="column.key">
                     <dt>{{ t(column.label) }}</dt>
-                    <dd>{{ formatCatalogPrice(entry.prices[column.key], 1_000_000) }}<small v-if="entry.prices[column.key] != null">/M</small></dd>
+                    <dd>
+                      <PlazaPriceQuote :base-price="entry.prices.base[column.key]" :price="entry.prices[column.key]" :scale="1_000_000" />
+                      <small v-if="entry.prices[column.key] != null">/M</small>
+                    </dd>
                   </div>
                 </template>
                 <div v-else>
                   <dt>{{ billingLabel(entry.model) }}<template v-if="entry.prices.requestTierLabel"> · {{ entry.prices.requestTierLabel }}</template></dt>
                   <dd>
-                    {{ formatCatalogPrice(entry.prices.request) }}
+                    <PlazaPriceQuote :base-price="entry.prices.base.request" :price="entry.prices.request" />
                     <small v-if="entry.prices.request != null">{{ t(unitPriceSuffixKey(entry.prices.mode)) }}</small>
                   </dd>
                 </div>
@@ -136,7 +139,7 @@
                       <small>{{ t('publicSite.modelDetail.perMillionTokens') }}</small>
                     </th>
                   </template>
-                  <th v-if="hasUnitOffers" scope="col" class="catalog-number">{{ t(hasVideoOffers ? 'modelPlaza.table.paidPrice' : 'publicSite.market.unitPrice') }}</th>
+                  <th v-if="hasUnitOffers" scope="col" class="catalog-number">{{ t('publicSite.market.unitPrice') }}</th>
                   <th scope="col">{{ t(showRate ? 'publicSite.models.rate' : 'publicSite.market.billing') }}</th>
                 </tr>
               </thead>
@@ -157,11 +160,13 @@
                   </td>
                   <template v-if="hasTokenOffers">
                     <td v-for="column in tokenColumns" :key="column.key" class="catalog-number offer-price">
-                      {{ formatCatalogPrice(entry.prices.mode === BILLING_MODE_TOKEN ? entry.prices[column.key] : null, 1_000_000) }}
+                      <PlazaPriceQuote v-if="entry.prices.mode === BILLING_MODE_TOKEN" :base-price="entry.prices.base[column.key]" :price="entry.prices[column.key]" :scale="1_000_000" />
+                      <template v-else>—</template>
                     </td>
                   </template>
                   <td v-if="hasUnitOffers" class="catalog-number offer-unit">
-                    {{ formatCatalogPrice(entry.prices.mode === BILLING_MODE_TOKEN ? null : entry.prices.request) }}
+                    <PlazaPriceQuote v-if="entry.prices.mode !== BILLING_MODE_TOKEN" :base-price="entry.prices.base.request" :price="entry.prices.request" />
+                    <template v-else>—</template>
                     <small v-if="entry.prices.mode !== BILLING_MODE_TOKEN && entry.prices.request != null">
                       {{ t(unitPriceSuffixKey(entry.prices.mode)) }}<template v-if="entry.prices.requestTierLabel"> · {{ entry.prices.requestTierLabel }}</template>
                     </small>
@@ -214,7 +219,8 @@ import { BILLING_MODE_IMAGE, BILLING_MODE_TOKEN, BILLING_MODE_VIDEO } from '@/co
 import { localizedPublicPath } from '@/i18n/localeConfig'
 import type { ModelPlazaGroup, ModelPlazaResponse, PlazaModel } from '@/api/modelPlaza'
 import type { GroupPlatform } from '@/types'
-import { catalogPrices, formatCatalogPrice, groupRate, groupsForPlazaModel, modelRate, unitPriceSuffixKey } from './catalogPricing'
+import { catalogPrices, groupRate, groupsForPlazaModel, modelRate, unitPriceSuffixKey } from './catalogPricing'
+import PlazaPriceQuote from './PlazaPriceQuote.vue'
 import PlazaModelDetail from './PlazaModelDetail.vue'
 
 const props = defineProps<{ response: ModelPlazaResponse | null; loading: boolean; error?: boolean; embedded?: boolean }>()
@@ -332,7 +338,6 @@ const entries = computed<CatalogEntry[]>(() => {
 })
 const hasTokenOffers = computed(() => entries.value.some(entry => entry.prices.mode === BILLING_MODE_TOKEN))
 const hasUnitOffers = computed(() => entries.value.some(entry => entry.prices.mode !== BILLING_MODE_TOKEN))
-const hasVideoOffers = computed(() => entries.value.some(entry => entry.prices.mode === BILLING_MODE_VIDEO))
 function modelKey(model: Pick<PlazaModel, 'platform' | 'name'>) {
   return model.platform + ':' + model.name
 }

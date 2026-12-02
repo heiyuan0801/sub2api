@@ -88,7 +88,10 @@ export default {
       "priceNote": "卡片展示所列群組的標準時段基礎價格。開啟詳情可查看其他符合條件的群組及完整計費規則。",
       "offerCount": "{count} 筆群組報價",
       "comparisonPriceNote": "表中為標準時段價格，選取模型可查看完整計費規則。",
-      "unitPrice": "單次 / 單張價格",
+      "unitPrice": "單價",
+      "originalPrice": "原價",
+      "discountedPrice": "優惠價",
+      "appliedPrice": "實付價",
       "scrollPrices": "橫向滑動查看所有報價"
     },
     "modelDetail": {

@@ -32,16 +32,23 @@ export function catalogPrices(model: PlazaModel, group: ModelPlazaGroup) {
   const pricing = model.pricing
   const mode = pricing?.billing_mode || BILLING_MODE_TOKEN
   const rate = modelRate(model, group)
-  const price = (value?: number | null) => value == null ? null : value * rate
+  const price = (value: number | null) => value == null ? null : value * rate
   const firstTier = [...(pricing?.intervals ?? [])].sort((a, b) => a.min_tokens - b.min_tokens)[0]
   const token = firstTier && pricing ? resolveIntervalPrices(firstTier, pricing) : pricing
   const requestTier = pricing?.intervals?.find(tier => tier.per_request_price != null)
+  const base = {
+    input: token?.input_price ?? null,
+    output: token?.output_price ?? null,
+    cache: token?.cache_read_price ?? null,
+    request: requestTier?.per_request_price ?? pricing?.per_request_price ?? null,
+  }
   return {
     mode,
-    input: price(token?.input_price),
-    output: price(token?.output_price),
-    cache: price(token?.cache_read_price),
-    request: price(requestTier?.per_request_price ?? pricing?.per_request_price),
+    base,
+    input: price(base.input),
+    output: price(base.output),
+    cache: price(base.cache),
+    request: price(base.request),
     requestTierLabel: requestTier ? pricingTierLabel(requestTier) : null,
   }
 }

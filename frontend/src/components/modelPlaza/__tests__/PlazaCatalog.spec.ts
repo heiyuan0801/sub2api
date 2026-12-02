@@ -163,12 +163,21 @@ describe('PlazaCatalog provider navigation', () => {
     const rows = wrapper.findAll('tbody tr')
     expect(rows).toHaveLength(3)
     expect(rows[0].text()).toContain('Group 1')
-    expect(rows[0].findAll('.offer-price').map(node => node.text())).toEqual(['$0.50', '$1.00', '$0.00'])
-    expect(rows[1].get('.offer-unit').text()).toContain('$0.01')
+    expect(rows[0].findAll('.offer-price .quote-value').map(node => node.text())).toEqual(['$0.50', '$1.00', '$0.00'])
+    expect(rows[0].findAll('.offer-price .quote-discounted-original').map(node => node.text())).toEqual(['$1.00', '$2.00'])
+    expect(rows[0].findAll('.offer-price .quote-label').map(node => node.text())).toEqual([
+      'publicSite.market.discountedPrice', 'publicSite.market.discountedPrice',
+    ])
+    expect(rows[1].get('.offer-unit .quote-value').text()).toBe('$0.01')
+    expect(rows[1].get('.offer-unit .quote-discounted-original').text()).toBe('$0.04')
     expect(rows[1].get('.offer-unit small').text()).toBe('modelPlaza.table.perUnitImage')
     expect(rows[1].findAll('.offer-price').map(node => node.text())).toEqual(['—', '—', '—'])
     expect(wrapper.get('thead').text()).toContain('publicSite.market.unitPrice')
-    expect(rows[2].findAll('.offer-price').map(node => node.text())).toEqual(['$2.00', '$4.00', '$0.00'])
+    expect(rows[2].findAll('.offer-price .quote-value').map(node => node.text())).toEqual(['$2.00', '$4.00', '$0.00'])
+    expect(rows[2].findAll('.offer-price .quote-label').map(node => node.text())).toEqual([
+      'publicSite.market.appliedPrice', 'publicSite.market.appliedPrice',
+    ])
+    expect(rows[2].find('.quote-discounted-original').exists()).toBe(false)
   })
 
   it('identifies the per-second video tier used in market and detail summaries', async () => {
@@ -193,14 +202,17 @@ describe('PlazaCatalog provider navigation', () => {
     await wrapper.get('[aria-label="publicSite.models.cardView"]').trigger('click')
     expect(wrapper.get('.market-metrics dt').text()).toContain('720p')
     expect(wrapper.get('.market-metrics dd').text()).toContain('availableChannels.pricing.unitPerSecond')
+    expect(wrapper.get('.market-metrics dd .quote-discounted-original').text()).toBe('$0.20')
+    expect(wrapper.get('.market-metrics dd .quote-value').text()).toBe('$0.10')
 
     const overview = mount(PlazaModelOverview, {
       props: { model, groups: [video] },
       global: { stubs: { PlazaGroupSection: true } },
     })
     expect(overview.get('.price-item dt').text()).toContain('720p')
-    expect(overview.get('.price-item dd').text()).toContain('$0.10')
-    expect(overview.get('.price-item dd span').text()).toBe('availableChannels.pricing.unitPerSecond')
+    expect(overview.get('.price-item .quote-discounted-original').text()).toBe('$0.20')
+    expect(overview.get('.price-item .quote-value').text()).toBe('$0.10')
+    expect(overview.get('.price-item .price-unit').text()).toBe('availableChannels.pricing.unitPerSecond')
   })
 
   it('paginates group offers and resets to the first page after refining search', async () => {

@@ -89,6 +89,9 @@ export default {
       offerCount: '{count} offres de groupe',
       comparisonPriceNote: 'Tarifs affichés pour les heures standard. Sélectionnez un modèle pour les règles complètes.',
       unitPrice: 'Prix unitaire',
+      originalPrice: 'Prix initial',
+      discountedPrice: 'Prix remisé',
+      appliedPrice: 'Prix appliqué',
       scrollPrices: 'Faites défiler pour voir tous les tarifs'
     },
     modelDetail: {

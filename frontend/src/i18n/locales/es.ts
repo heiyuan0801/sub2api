@@ -88,7 +88,10 @@ export default {
       priceNote: 'Las tarjetas muestran precios base del grupo listado. Abre los detalles para ver otros grupos y reglas completas.',
       offerCount: '{count} ofertas de grupo',
       comparisonPriceNote: 'Los precios mostrados corresponden a horario estándar. Selecciona un modelo para ver las reglas completas.',
-      unitPrice: 'Precio por unidad',
+      unitPrice: 'Precio unitario',
+      originalPrice: 'Precio original',
+      discountedPrice: 'Precio con descuento',
+      appliedPrice: 'Tu precio',
       scrollPrices: 'Desliza horizontalmente para ver todos los precios'
     },
     modelDetail: {

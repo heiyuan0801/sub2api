@@ -89,6 +89,9 @@ export default {
       "offerCount": "그룹 요금 {count}개",
       "comparisonPriceNote": "표에는 일반 시간대의 요금이 표시됩니다. 전체 과금 규칙을 확인하려면 모델을 선택하세요.",
       "unitPrice": "단가",
+      "originalPrice": "기본 요금",
+      "discountedPrice": "할인 요금",
+      "appliedPrice": "적용 요금",
       "scrollPrices": "가로로 밀어 모든 요금 보기"
     },
     "modelDetail": {

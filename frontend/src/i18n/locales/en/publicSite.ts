@@ -87,7 +87,10 @@ export default {
       "priceNote": "Cards show base prices for the listed group. Open details for other matching groups and full pricing rules.",
       "offerCount": "{count} group offers",
       "comparisonPriceNote": "Prices shown are for standard hours. Select a model for its full billing rules.",
-      "unitPrice": "Per-unit price",
+      "unitPrice": "Unit price",
+      "originalPrice": "Original",
+      "discountedPrice": "Discounted",
+      "appliedPrice": "Your price",
       "scrollPrices": "Swipe across to see all prices"
     },
     "modelDetail": {
