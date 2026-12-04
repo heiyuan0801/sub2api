@@ -15,6 +15,7 @@
         <RouterLink :to="localizedPublicPath('/support', locale)">{{ t('publicPortal.nav.support') }}</RouterLink>
         <a v-if="docUrl" :href="docUrl" target="_blank" rel="noopener noreferrer">{{ t('publicSite.nav.helpCenter') }}</a>
         <RouterLink v-if="isLanding" :to="localizedPublicPath('/docs', locale)">{{ t('docs.title') }}</RouterLink>
+        <RouterLink :to="localizedPublicPath('/blog', locale)">{{ t('blog.title') }}</RouterLink>
         <RouterLink :to="localizedPublicPath('/docs/api', locale)">{{ t('publicSite.nav.apiDocs') }}</RouterLink>
         <a v-if="isLanding" href="#faq">{{ copy.faq }}</a>
       </div>

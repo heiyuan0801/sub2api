@@ -395,6 +395,7 @@ import {
   Layers,
   LifeBuoy,
   Network,
+  Newspaper,
   Package,
   PanelLeftClose,
   PanelLeftOpen,
@@ -707,6 +708,7 @@ const adminNavGroups = computed((): NavSection[] => {
     { path: '/admin/announcements', label: t('operations.notifications'), icon: Bell },
     { path: '/admin/tickets', label: t('nav.ticketManagement'), icon: LifeBuoy },
     { path: '/admin/docs', label: t('docs.adminTitle'), icon: BookOpen, hideInSimpleMode: true },
+    { path: '/admin/blog', label: t('blog.adminTitle'), icon: Newspaper, hideInSimpleMode: true },
   ]
 
   const systemBaseItems: NavItem[] = [

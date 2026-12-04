@@ -57,6 +57,7 @@ func RegisterAdminRoutes(
 		// 公告管理
 		registerAnnouncementRoutes(admin, h)
 		registerAdminDocsRoutes(admin, h.Docs)
+		registerAdminBlogRoutes(admin, h.Blog)
 
 		// OpenAI OAuth
 		registerOpenAIOAuthRoutes(admin, h)

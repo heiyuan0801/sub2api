@@ -157,15 +157,19 @@ func (s *FrontendServer) serveIndexHTML(c *gin.Context, metadata ...*PageMetadat
 	// The CSP middleware supplies this request's nonce, including for JSON-LD.
 	nonce := middleware.GetNonceFromContext(c)
 	serve := func(content []byte) {
+		status := http.StatusOK
 		applyHTMLNoCacheHeaders(c.Writer.Header())
 		if meta != nil {
+			if meta.Status != 0 {
+				status = meta.Status
+			}
 			c.Header("Cache-Control", "private, no-store")
 			if meta.NoIndex {
 				c.Header("X-Robots-Tag", "noindex")
 			}
 			content = injectPageMetadata(content, *meta, nonce)
 		}
-		c.Data(http.StatusOK, "text/html; charset=utf-8", content)
+		c.Data(status, "text/html; charset=utf-8", content)
 		c.Abort()
 	}
 	// Check cache first
@@ -380,6 +384,7 @@ func shouldBypassEmbeddedFrontend(path string) bool {
 	return strings.HasPrefix(trimmed, "/api/") ||
 		trimmed == "/robots.txt" ||
 		trimmed == "/sitemap.xml" ||
+		trimmed == BlogRSSPath ||
 		trimmed == "/.well-known/oauth-protected-resource" ||
 		trimmed == "/.well-known/oauth-protected-resource/api/v1/mcp" ||
 		trimmed == "/.well-known/oauth-authorization-server" ||

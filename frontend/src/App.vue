@@ -19,6 +19,7 @@ import { resolveSiteBillingMode } from '@/utils/siteBillingMode'
 import { getLocale } from '@/i18n'
 import { isLocaleCode } from '@/i18n/localeConfig'
 import { indexablePublicQuery, localizedSeoCopy, publicRouteSeo, writePageHead } from '@/utils/publicSeo'
+import { DEFAULT_BLOG_COVER } from '@/utils/blogMedia'
 
 const router = useRouter()
 const route = useRoute()
@@ -57,9 +58,9 @@ function updateDocumentHead() {
   const fallbackTitle = resolveRouteDocumentTitle(route, siteName, customMenuItems, {
     billingMode: resolveSiteBillingMode(settings),
   })
-  if (route.name === 'DocsArticle') {
+  if (route.name === 'DocsArticle' || route.name === 'BlogArticle') {
     // The server already resolves the public metadata on a direct visit. On client navigation
-    // clear the old route's metadata while DocsView checks the new article's visibility.
+    // clear the old route's metadata while the article view loads the new publication.
     if (previousHeadPath && previousHeadPath !== route.path) {
       writePageHead({ title: fallbackTitle, siteName, noIndex: true })
     }
@@ -81,7 +82,7 @@ function updateDocumentHead() {
     title: customHome ? siteName : `${copy.title} · ${siteName}`,
     description: customHome ? settings?.site_subtitle?.trim() || undefined : copy.description,
     siteName,
-    siteLogo: appStore.siteLogo,
+    siteLogo: page.key === 'blog' ? DEFAULT_BLOG_COVER : appStore.siteLogo,
     path: page.path,
     type: page.type,
     locale: customHome ? undefined : getLocale(),

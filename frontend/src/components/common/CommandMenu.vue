@@ -162,6 +162,7 @@ import {
   LayoutDashboard,
   Monitor,
   Moon,
+  Newspaper,
   Palette,
   Plug,
   Receipt,
@@ -616,6 +617,14 @@ const navigationEntries = computed<CommandEntry[]>(() => {
         path: '/admin/docs',
         label: t('docs.adminTitle'),
         icon: BookOpen,
+        groupKey: 'operations',
+        groupTitle: t('nav.sections.operations'),
+        hideInSimpleMode: true
+      },
+      {
+        path: '/admin/blog',
+        label: t('blog.adminTitle'),
+        icon: Newspaper,
         groupKey: 'operations',
         groupTitle: t('nav.sections.operations'),
         hideInSimpleMode: true

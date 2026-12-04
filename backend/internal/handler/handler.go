@@ -50,6 +50,7 @@ type AdminHandlers struct {
 type Handlers struct {
 	RewardActivity   *RewardActivityHandler
 	Docs             *DocsHandler
+	Blog             *BlogHandler
 	SupportTicket    *SupportTicketHandler
 	ClusterOps       *clusterops.Manager
 	Auth             *AuthHandler

@@ -68,6 +68,7 @@ var ProviderSet = wire.NewSet(
 	NewRewardActivityRepository,
 	NewSupportTicketRepository,
 	NewDocsRepository,
+	NewBlogRepository,
 	NewUserRepository,
 	NewMCPOAuthRepository,
 	NewAPIKeyRepository,

@@ -15,9 +15,10 @@ import (
 func TestEmbeddedPublicSEOHead(t *testing.T) {
 	frontend, err := NewFrontendServer(&mockSettingsProvider{settings: map[string]string{"site_name": "Brand"}})
 	require.NoError(t, err)
+	blog := &blogIndexFixture{published: true}
 	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
 		return PublicSEOSettings{SiteName: "Brand </script>", FrontendURL: "https://gateway.example", MarketPublic: true}, nil
-	}, "", nil)
+	}, "", nil, blog)
 	r := gin.New()
 	r.Use(frontend.Middleware(seo.PageMetadata))
 	r.GET("/robots.txt", gin.WrapF(seo.Robots))
@@ -54,4 +55,13 @@ func TestEmbeddedPublicSEOHead(t *testing.T) {
 
 	require.Contains(t, get("/robots.txt").Body.String(), "Sitemap: https://gateway.example/sitemap.xml")
 	require.Contains(t, get("/sitemap.xml").Body.String(), `<loc>https://gateway.example/model-plaza</loc>`)
+	article := get("/blog/first-api-call")
+	require.Contains(t, article.Body.String(), `<title>First API call · Brand &lt;/script&gt;</title>`)
+	require.Contains(t, article.Body.String(), `"@type":"BlogPosting"`)
+	blog.published = false
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/blog/first-api-call", nil))
+	require.Equal(t, http.StatusNotFound, w.Code)
+	require.Equal(t, "noindex", w.Header().Get("X-Robots-Tag"))
+	require.NotContains(t, w.Body.String(), "First API call")
 }

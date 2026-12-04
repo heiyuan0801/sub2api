@@ -11,12 +11,15 @@ import (
 	"sync"
 	"time"
 	"unicode"
+
+	"github.com/Wei-Shaw/sub2api/internal/service"
 )
 
 const (
 	seoHomePath    = "/home"
 	seoMarketPath  = "/model-plaza"
 	seoDocsPath    = "/docs"
+	seoBlogPath    = "/blog"
 	seoSettingsTTL = 15 * time.Second
 )
 
@@ -30,9 +33,16 @@ type PublicSEOSettings struct {
 	SiteSubtitle string
 }
 
+// BlogIndex reads only publicly released article snapshots.
+type BlogIndex interface {
+	PublicMetadata(context.Context, string) (*service.BlogPublication, error)
+	PublicSlugs(context.Context) ([]string, error)
+}
+
 type PublicSEO struct {
 	load           func(context.Context) (PublicSEOSettings, error)
 	docs           func(context.Context, string) (string, string, bool)
+	blog           BlogIndex
 	fallbackURL    string
 	mu             sync.Mutex
 	settings       PublicSEOSettings
@@ -40,8 +50,8 @@ type PublicSEO struct {
 	settingsExpiry time.Time
 }
 
-func NewPublicSEO(load func(context.Context) (PublicSEOSettings, error), fallbackURL string, docs func(context.Context, string) (string, string, bool)) *PublicSEO {
-	return &PublicSEO{load: load, fallbackURL: seoSiteURL(fallbackURL), docs: docs}
+func NewPublicSEO(load func(context.Context) (PublicSEOSettings, error), fallbackURL string, docs func(context.Context, string) (string, string, bool), blog BlogIndex) *PublicSEO {
+	return &PublicSEO{load: load, fallbackURL: seoSiteURL(fallbackURL), docs: docs, blog: blog}
 }
 
 func (s *PublicSEO) Invalidate() {
@@ -89,11 +99,14 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 	}
 	language, validQuery := seoRequestLanguage(request.URL.RawQuery)
 	meta.Language = language.tag
-	if !validQuery {
+	path := strings.TrimSuffix(request.URL.Path, "/")
+	socialImage := settings.SiteLogo
+	blogDetail := s.blog != nil && strings.HasPrefix(path, seoBlogPath+"/")
+	var blogPost *service.BlogPublication
+	if !validQuery && !blogDetail {
 		return meta, true
 	}
 
-	path := strings.TrimSuffix(request.URL.Path, "/")
 	switch path {
 	case "", seoHomePath:
 		path = seoHomePath
@@ -113,15 +126,45 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 			return meta, true
 		}
 		meta.Title, meta.Description = language.docs.title, language.docs.description
+	case seoBlogPath:
+		if s.blog == nil {
+			return meta, true
+		}
+		meta.Title, meta.Description = language.blog.title, language.blog.description
+		socialImage = "/blog-assets/default-cover.webp"
 	default:
-		slug, found := strings.CutPrefix(path, seoDocsPath+"/")
-		if !found || s.docs == nil || slug == "" || slug == "batch-image" || strings.Contains(slug, "/") {
+		docsDetail := strings.HasPrefix(path, seoDocsPath+"/") && s.docs != nil
+		if !blogDetail && !docsDetail {
 			return meta, true
 		}
 		ctx, cancel := context.WithTimeout(request.Context(), time.Second)
 		defer cancel()
-		title, description, public := s.docs(ctx, slug)
-		if !public {
+		var title, description string
+		var public bool
+		if blogDetail {
+			slug := strings.TrimPrefix(path, seoBlogPath+"/")
+			if !strings.Contains(slug, "/") {
+				var err error
+				blogPost, err = s.blog.PublicMetadata(ctx, slug)
+				if err != nil {
+					meta.Status = http.StatusServiceUnavailable
+					return meta, true
+				}
+			}
+			if blogPost != nil {
+				title, description, socialImage, public = blogPost.Title, blogPost.Description, blogPost.CoverImage, true
+				path = seoBlogPath + "/" + url.PathEscape(blogPost.Slug)
+			}
+			if !public {
+				meta.Status = http.StatusNotFound
+			}
+			if socialImage == "" {
+				socialImage = "/blog-assets/default-cover.webp"
+			}
+		} else if slug := strings.TrimPrefix(path, seoDocsPath+"/"); slug != "batch-image" && !strings.Contains(slug, "/") {
+			title, description, public = s.docs(ctx, slug)
+		}
+		if !public || !validQuery {
 			return meta, true
 		}
 		meta.Title, meta.Description = title, description
@@ -133,12 +176,17 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 	if meta.Language == "" {
 		meta.OpenGraph.Locale = ""
 	}
-	if strings.HasPrefix(path, seoDocsPath+"/") {
-		// The article itself is not localized by the language of the UI.
+	if strings.HasPrefix(path, seoDocsPath+"/") || blogDetail {
 		meta.OpenGraph.Locale = ""
 		meta.OpenGraph.Type = "article"
 	}
-	meta.OpenGraph.Image = seoImageURL(settings.FrontendURL, settings.SiteLogo)
+	if blogPost != nil {
+		if lang, ok := seoLanguageForCode(blogPost.Locale); ok {
+			meta.Language, meta.OpenGraph.Locale = lang.tag, lang.openGraph
+		}
+	}
+	meta.OpenGraph.Image = seoImageURL(settings.FrontendURL, socialImage)
+	meta.OpenGraph.LargeImage = (blogDetail || path == seoBlogPath) && meta.OpenGraph.Image != ""
 	if settings.FrontendURL == "" {
 		return meta, true
 	}
@@ -146,6 +194,9 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 	if (path == seoHomePath && !settings.CustomHome) || path == seoMarketPath {
 		variant = language.code
 		meta.Alternates = seoAlternates(settings.FrontendURL, path)
+	}
+	if blogPost != nil && len(blogPost.Translations) > 0 {
+		meta.Alternates = seoBlogAlternates(settings.FrontendURL, blogPost)
 	}
 	meta.Canonical = seoPageURL(settings.FrontendURL, path, variant)
 	meta.Structured = seoJSONLD(settings.SiteName, settings.FrontendURL, path, meta)
@@ -160,10 +211,11 @@ func seoTitledPage(title, siteName string) string {
 }
 
 type seoOpenGraph struct {
-	SiteName string
-	Locale   string
-	Type     string
-	Image    string
+	LargeImage bool
+	SiteName   string
+	Locale     string
+	Type       string
+	Image      string
 }
 
 type seoAlternate struct {
@@ -192,12 +244,32 @@ func seoRequestLanguage(rawQuery string) (seoLanguage, bool) {
 	if len(query) != 1 || len(variants) != 1 {
 		return seoLanguages[0], false
 	}
+	return seoLanguageForCode(variants[0])
+}
+
+func seoLanguageForCode(code string) (seoLanguage, bool) {
 	for _, lang := range seoLanguages {
-		if variants[0] == lang.code {
+		if code == lang.code {
 			return lang, true
 		}
 	}
 	return seoLanguages[0], false
+}
+
+func seoBlogAlternates(base string, post *service.BlogPublication) []seoAlternate {
+	original := base + seoBlogPath + "/" + url.PathEscape(post.OriginalSlug)
+	alternates := []seoAlternate{{Lang: "x-default", URL: original, Rel: "alternate"}}
+	if lang, ok := seoLanguageForCode(post.OriginalLocale); ok {
+		alternates = append(alternates, seoAlternate{Lang: lang.tag, URL: original, Rel: "alternate"})
+	}
+	for _, translation := range post.Translations {
+		if lang, ok := seoLanguageForCode(translation.Locale); ok {
+			alternates = append(alternates, seoAlternate{
+				Lang: lang.tag, URL: base + seoBlogPath + "/" + url.PathEscape(translation.Slug), Rel: "alternate",
+			})
+		}
+	}
+	return alternates
 }
 
 func seoSiteURL(value string) string {
@@ -243,14 +315,21 @@ func seoJSONLD(siteName, siteURL, path string, meta PageMetadata) []byte {
 	switch {
 	case path == seoHomePath:
 		pageType = "WebPage"
+	case path == seoBlogPath:
+		pageType = "Blog"
 	case strings.HasPrefix(path, seoDocsPath+"/"):
 		pageType = "TechArticle"
+	case strings.HasPrefix(path, seoBlogPath+"/"):
+		pageType = "BlogPosting"
 	}
 	page := map[string]any{
 		"@type": pageType, "@id": meta.Canonical + "#webpage", "url": meta.Canonical, "name": meta.Title,
 		"description": meta.Description, "isPartOf": map[string]string{"@id": siteID},
 	}
-	if pageType != "TechArticle" && meta.Language != "" {
+	if pageType == "BlogPosting" && meta.OpenGraph.Image != "" {
+		page["image"] = meta.OpenGraph.Image
+	}
+	if meta.Language != "" && (meta.OpenGraph.Type != "article" || pageType == "BlogPosting" && meta.OpenGraph.Locale != "") {
 		page["inLanguage"] = meta.Language
 	}
 	value, _ := json.Marshal(map[string]any{"@context": "https://schema.org", "@graph": []any{website, page}})
@@ -292,6 +371,20 @@ func (s *PublicSEO) Sitemap(w http.ResponseWriter, request *http.Request) {
 		}
 		if s.docs != nil {
 			sitemap.Entries = append(sitemap.Entries, seoSitemapEntry{URL: settings.FrontendURL + seoDocsPath})
+		}
+		if s.blog != nil {
+			ctx, cancel := context.WithTimeout(request.Context(), 2*time.Second)
+			defer cancel()
+			slugs, err := s.blog.PublicSlugs(ctx)
+			if err != nil {
+				http.Error(w, "Sitemap temporarily unavailable", http.StatusServiceUnavailable)
+				return
+			}
+			base := settings.FrontendURL + seoBlogPath
+			sitemap.Entries = append(sitemap.Entries, seoSitemapEntry{URL: base})
+			for _, slug := range slugs {
+				sitemap.Entries = append(sitemap.Entries, seoSitemapEntry{URL: base + "/" + url.PathEscape(slug)})
+			}
 		}
 	}
 	w.Header().Set("Content-Type", "application/xml; charset=utf-8")

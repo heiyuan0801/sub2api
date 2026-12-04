@@ -58,6 +58,10 @@ func injectPageMetadata(page []byte, meta PageMetadata, nonce string) []byte {
 		writeSEOMeta(&tags, "property", "og:site_name", graph.SiteName)
 		writeSEOMeta(&tags, "property", "og:locale", graph.Locale)
 		writeSEOMeta(&tags, "property", "og:image", graph.Image)
+		if graph.LargeImage {
+			writeSEOMeta(&tags, "name", "twitter:card", "summary_large_image")
+			writeSEOMeta(&tags, "name", "twitter:image", graph.Image)
+		}
 	}
 	if len(meta.Structured) > 0 {
 		fmt.Fprintf(&tags, `<script id="public-seo-jsonld" type="application/ld+json" nonce="%s" data-public-seo>%s</script>`,

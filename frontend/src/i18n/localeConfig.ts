@@ -28,6 +28,7 @@ export function matchBrowserLocale(language: string): LocaleCode | undefined {
 
 export function localeHasPublicUrl(path: string): boolean {
   return /^\/(?:home|model-plaza|model-market|models|quickstart|status|support|terms|docs(?:\/[a-z0-9-]+)?)\/?$/.test(path)
+    || /^\/blog(?:\/(?:[\p{L}\p{N}-]|%[\da-f]{2})+)?\/?$/iu.test(path)
 }
 
 /** Keeps existing query arguments and anchors when linking to a localized public page. */

@@ -21,7 +21,10 @@ const localeLoaders: Record<LocaleCode, () => Promise<{ default: LocaleMessages 
 function getDefaultLocale(): LocaleCode {
   const requested = new URLSearchParams(window.location.search).get('lang')
   if (localeHasPublicUrl(window.location.pathname) && isLocaleCode(requested)) return requested
+  return getPreferredLocale()
+}
 
+export function getPreferredLocale(): LocaleCode {
   const saved = localStorage.getItem(LOCALE_KEY)
   if (isLocaleCode(saved)) return saved
 

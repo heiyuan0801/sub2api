@@ -129,6 +129,7 @@ func provideCleanup(
 	backupSvc *service.BackupService,
 	paymentOrderExpiry *service.PaymentOrderExpiryService,
 	supportTicketEmail *service.SupportTicketEmailWorker,
+	blogTranslation *service.BlogTranslationWorker,
 	planPriceWorker *service.PlanPriceWorker,
 	announcementDeliveryWorker *service.AnnouncementDeliveryWorker,
 	channelMonitorRunner *service.ChannelMonitorRunner,
@@ -394,6 +395,7 @@ func provideCleanup(
 				supportTicketEmail.Stop()
 				return nil
 			}},
+			{"BlogTranslationWorker", func() error { blogTranslation.Stop(); return nil }},
 			{"PlanPriceWorker", func() error {
 				if planPriceWorker != nil {
 					planPriceWorker.Stop()

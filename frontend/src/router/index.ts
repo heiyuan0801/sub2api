@@ -11,7 +11,7 @@ import { useNavigationLoadingState } from '@/composables/useNavigationLoading'
 import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import { getSetupStatus } from '@/api/setup'
 import { resolveCompletedSetupRedirectPath } from './setupRedirect'
-import { getLocale, setLocale } from '@/i18n'
+import { getLocale, getPreferredLocale, setLocale } from '@/i18n'
 import { isLocaleCode, localeHasPublicUrl } from '@/i18n/localeConfig'
 
 /**
@@ -64,6 +64,18 @@ const routes: RouteRecordRaw[] = [
     name: 'DocsArticle',
     component: () => import('@/views/public/DocsView.vue'),
     meta: { requiresAuth: false, title: 'Documentation', titleKey: 'docs.title' }
+  },
+  {
+    path: '/blog',
+    name: 'BlogIndex',
+    component: () => import('@/views/public/BlogIndexView.vue'),
+    meta: { requiresAuth: false, title: 'Blog', titleKey: 'blog.title' }
+  },
+  {
+    path: '/blog/:slug([a-z0-9%-]+)',
+    name: 'BlogArticle',
+    component: () => import('@/views/public/BlogArticleView.vue'),
+    meta: { requiresAuth: false, title: 'Blog', titleKey: 'blog.title' }
   },
   {
     path: '/quickstart',
@@ -734,6 +746,18 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, requiresAdmin: true, title: 'Documentation management', titleKey: 'docs.adminTitle' }
   },
   {
+    path: '/admin/blog',
+    name: 'AdminBlog',
+    component: () => import('@/views/admin/BlogManagementView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: 'Blog management',
+      titleKey: 'blog.adminTitle',
+      descriptionKey: 'blog.adminDescription'
+    }
+  },
+  {
     path: '/admin/reward-activities',
     name: 'AdminRewardActivities',
     component: () => import('@/views/admin/RewardActivitiesView.vue'),
@@ -920,7 +944,7 @@ const router = createRouter({
     if (savedPosition) {
       return savedPosition
     }
-    if ((_to.name === 'DocsArticle' || _to.name === 'DocsIndex') && _to.hash) return false
+    if ((_to.name === 'DocsArticle' || _to.name === 'DocsIndex' || _to.name === 'BlogArticle') && _to.hash) return false
     if (_to.name === 'Home' && _to.hash === '#quick-start') {
       return { el: '#quick-start', top: 80 }
     }
@@ -979,8 +1003,11 @@ router.beforeEach(async (to, _from, next) => {
   }
 
   const requestedLocale = to.query.lang
-  if (localeHasPublicUrl(to.path) && isLocaleCode(requestedLocale) && requestedLocale !== getLocale()) {
-    await setLocale(requestedLocale, { persist: false })
+  const pageLocale = localeHasPublicUrl(to.path) && isLocaleCode(requestedLocale)
+    ? requestedLocale
+    : to.name === 'BlogIndex' ? getPreferredLocale() : undefined
+  if (pageLocale && pageLocale !== getLocale()) {
+    await setLocale(pageLocale, { persist: false })
   }
 
   const appStore = useAppStore()

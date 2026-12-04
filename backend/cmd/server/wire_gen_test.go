@@ -96,6 +96,7 @@ func TestProvideCleanup_WithMinimalDependencies_NoPanic(t *testing.T) {
 		nil, // backupSvc
 		nil, // paymentOrderExpiry
 		nil, // supportTicketEmail
+		nil, // blogTranslation
 		nil, // planPriceWorker
 		nil, // announcementDeliveryWorker
 		nil, // channelMonitorRunner

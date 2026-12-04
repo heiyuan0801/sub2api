@@ -4,6 +4,7 @@ import "net/http"
 
 // PageMetadata customizes the initial HTML head for an SPA route.
 type PageMetadata struct {
+	Status      int // Optional HTTP status for a missing or temporarily unavailable public page.
 	Title       string
 	Description string
 	NoIndex     bool

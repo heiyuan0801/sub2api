@@ -41,6 +41,16 @@ describe('public page SEO', () => {
     expect(metadata('public-site-origin')).toBe('https://gateway.example/portal')
   })
 
+  it('shares a blog article using its published URL regardless of interface language', () => {
+    writePageHead({ title: 'First API call', siteName: 'Gateway', description: 'Example', siteLogo: '/blog-assets/default-cover.webp', path: '/blog/first-api-call', type: 'BlogPosting' })
+    expect(canonical()).toBe('https://gateway.example/portal/blog/first-api-call')
+    expect(document.querySelector('meta[property="og:type"]')?.getAttribute('content')).toBe('article')
+    expect(document.querySelectorAll('link[hreflang]')).toHaveLength(0)
+    expect(metadata('twitter:card')).toBe('summary_large_image')
+    expect(metadata('twitter:image')).toBe('https://gateway.example/blog-assets/default-cover.webp')
+    expect(JSON.parse(document.getElementById('public-seo-jsonld')!.textContent!)['@graph'][1]['@type']).toBe('BlogPosting')
+  })
+
   it('limits indexable URLs to clean pages and known language parameters', () => {
     expect(indexablePublicQuery({})).toBe(true)
     expect(indexablePublicQuery({ lang: 'ko' })).toBe(true)

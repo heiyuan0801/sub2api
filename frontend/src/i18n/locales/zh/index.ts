@@ -13,6 +13,7 @@ import publicHome from './publicHome'
 import publicPortal from './publicPortal'
 import rewards from './rewards'
 import docs from './docs'
+import blog from './blog'
 import operations from './operations'
 import planOps from './planOps'
 import tickets from './tickets'
@@ -42,6 +43,7 @@ export default {
   publicPortal,
   rewards,
   docs,
+  blog,
   operations,
   tickets,
 }

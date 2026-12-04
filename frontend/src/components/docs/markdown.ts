@@ -1,5 +1,7 @@
 import { Marked } from 'marked'
 import DOMPurify from 'dompurify'
+import { blogImageId } from '@/utils/blogMedia'
+import { buildApiUrl } from '@/api/url'
 import hljs from 'highlight.js/lib/core'
 import bash from 'highlight.js/lib/languages/bash'
 import javascript from 'highlight.js/lib/languages/javascript'
@@ -22,7 +24,7 @@ const markdownParser = new Marked({ gfm: true, async: false, renderer: { html: (
 export interface DocHeading { id: string; text: string; level: number }
 export const docImagePath = /^\/api\/v1\/docs\/images\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i
 
-export function renderDocMarkdown(markdown: string, copyLabel: string, admonitions: Record<string, string>, anchorPrefix = '') {
+export function renderDocMarkdown(markdown: string, copyLabel: string, admonitions: Record<string, string>, anchorPrefix = '', images: 'docs' | 'blog' | 'blog-preview' = 'docs') {
   const template = document.createElement('template')
   template.innerHTML = DOMPurify.sanitize(markdownParser.parse(markdown, { async: false }), {
     USE_PROFILES: { html: true },
@@ -87,7 +89,13 @@ export function renderDocMarkdown(markdown: string, copyLabel: string, admonitio
   }
   for (const img of template.content.querySelectorAll('img')) {
     const source = img.getAttribute('src') || ''
-    if (docImagePath.test(source)) {
+    const blogID = images === 'docs' ? undefined : blogImageId(source)
+    if (blogID && images === 'blog-preview') {
+      img.dataset.blogImage = blogID
+      img.removeAttribute('src')
+    } else if (blogID) {
+      img.setAttribute('src', buildApiUrl(source))
+    } else if (images === 'docs' && docImagePath.test(source)) {
       img.dataset.docsImage = source.match(docImagePath)![1]
       img.removeAttribute('src')
     } else if (!/^https:\/\//i.test(source)) {

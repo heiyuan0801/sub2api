@@ -5,6 +5,7 @@ const pages = {
   Home: { key: 'home', path: '/home', type: 'WebPage' },
   ModelPlaza: { key: 'market', path: '/model-plaza', type: 'CollectionPage' },
   DocsIndex: { key: 'docs', path: '/docs', type: 'CollectionPage' },
+  BlogIndex: { key: 'blog', path: '/blog', type: 'Blog' },
 } as const
 
 type PublicPage = typeof pages[keyof typeof pages]
@@ -28,8 +29,9 @@ interface PageHead {
   path?: string
   locale?: LocaleCode
   urlLocale?: LocaleCode
-  type?: PublicPage['type'] | 'TechArticle'
+  type?: PublicPage['type'] | 'TechArticle' | 'BlogPosting'
   translated?: boolean
+  alternates?: { lang: string; path: string }[]
   noIndex?: boolean
 }
 
@@ -81,31 +83,35 @@ function addLink(rel: string, href: string, hreflang?: string) {
   document.head.append(link)
 }
 
-export function writePageHead({ title, siteName, description, siteLogo, path, locale, urlLocale = DEFAULT_LOCALE, type, translated = false, noIndex = false }: PageHead) {
+export function writePageHead({ title, siteName, description, siteLogo, path, locale, urlLocale = DEFAULT_LOCALE, type, translated = false, alternates, noIndex = false }: PageHead) {
   document.title = title
   const origin = path && !noIndex ? siteOrigin() : undefined
   const url = origin && path ? origin + (translated ? localizedPublicPath(path, urlLocale) : path) : undefined
   const language = availableLocales.find(item => item.code === locale)
   const isPublic = !noIndex && Boolean(path)
+  const isArticle = type === 'TechArticle' || type === 'BlogPosting'
   const image = isPublic ? socialImage(origin, siteLogo) : undefined
 
   setMetadata('name', 'robots', noIndex ? 'noindex' : undefined)
   setMetadata('name', 'description', isPublic ? description : undefined)
   setMetadata('property', 'og:title', isPublic ? title : undefined)
   setMetadata('property', 'og:description', isPublic ? description : undefined)
-  setMetadata('property', 'og:type', isPublic ? (type === 'TechArticle' ? 'article' : 'website') : undefined)
+  setMetadata('property', 'og:type', isPublic ? (isArticle ? 'article' : 'website') : undefined)
   setMetadata('property', 'og:site_name', isPublic ? siteName : undefined)
   setMetadata('property', 'og:url', url)
   setMetadata('property', 'og:image', image)
   setMetadata('property', 'og:locale', isPublic ? language?.socialTag : undefined)
-  setMetadata('name', 'twitter:card', isPublic ? 'summary' : undefined)
+  const largeCover = type === 'BlogPosting' || type === 'Blog'
+  setMetadata('name', 'twitter:card', isPublic ? (largeCover && image ? 'summary_large_image' : 'summary') : undefined)
   setMetadata('name', 'twitter:title', isPublic ? title : undefined)
   setMetadata('name', 'twitter:description', isPublic ? description : undefined)
   setMetadata('name', 'twitter:image', image)
 
   document.head.querySelectorAll('link[rel="canonical"], link[rel="alternate"][hreflang]').forEach(node => node.remove())
   if (url) addLink('canonical', url)
-  if (translated && origin && path) {
+  if (origin && alternates) {
+    for (const link of alternates) addLink('alternate', origin + link.path, link.lang)
+  } else if (translated && origin && path) {
     for (const option of availableLocales) addLink('alternate', origin + localizedPublicPath(path, option.code), option.tag)
     addLink('alternate', origin + path, 'x-default')
   }
@@ -122,7 +128,8 @@ export function writePageHead({ title, siteName, description, siteLogo, path, lo
         { '@type': 'WebSite', '@id': `${origin}/#website`, url: `${origin}/home`, name: siteName },
         {
           '@type': type, '@id': `${url}#webpage`, url, name: title, description,
-          ...(language && type !== 'TechArticle' ? { inLanguage: language.tag } : {}),
+          ...(type === 'BlogPosting' && image ? { image } : {}),
+          ...(language && (!isArticle || type === 'BlogPosting') ? { inLanguage: language.tag } : {}),
           isPartOf: { '@id': `${origin}/#website` },
         },
       ],
@@ -132,8 +139,9 @@ export function writePageHead({ title, siteName, description, siteLogo, path, lo
 }
 
 export function localizedSeoCopy(page: PublicPage) {
+  const prefix = page.key === 'blog' ? 'blog' : `seo.${page.key}`
   return {
-    title: i18n.global.t(`seo.${page.key}.title`),
-    description: i18n.global.t(`seo.${page.key}.description`),
+    title: i18n.global.t(`${prefix}.title`),
+    description: i18n.global.t(`${prefix}.description`),
   }
 }

@@ -39,28 +39,12 @@ func docError(err error) error {
 	return err
 }
 
-func docRows[T any](rows *sql.Rows, err error, scan func(*T) []any) ([]T, error) {
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	items := make([]T, 0)
-	for rows.Next() {
-		var item T
-		if err := rows.Scan(scan(&item)...); err != nil {
-			return nil, err
-		}
-		items = append(items, item)
-	}
-	return items, rows.Err()
-}
-
 func docsCategories(ctx context.Context, tx *sql.Tx, public bool, signedIn bool) ([]service.DocCategory, error) {
 	rows, err := tx.QueryContext(ctx, `
 		SELECT c.id, c.name FROM docs_categories c
 		WHERE NOT $1 OR EXISTS (SELECT 1 FROM docs_publications p WHERE p.category_id=c.id AND ($2 OR p.visibility='public'))
 		ORDER BY c.position, c.id`, public, signedIn)
-	return docRows(rows, err, func(c *service.DocCategory) []any { return []any{&c.ID, &c.Name} })
+	return collectRows(rows, err, func(c *service.DocCategory) []any { return []any{&c.ID, &c.Name} })
 }
 
 func (r *docsRepository) Navigation(ctx context.Context, signedIn bool) (*service.DocNavigation, error) {
@@ -76,7 +60,7 @@ func (r *docsRepository) Navigation(ctx context.Context, signedIn bool) (*servic
 	rows, err := tx.QueryContext(ctx, `SELECT `+docPublicFields+`
 		FROM docs_publications p JOIN docs_categories c ON c.id=p.category_id
 		WHERE $1 OR p.visibility='public' ORDER BY c.position,c.id,p.position,p.article_id`, signedIn)
-	articles, err := docRows(rows, err, docSummaryFields)
+	articles, err := collectRows(rows, err, docSummaryFields)
 	if err != nil {
 		return nil, err
 	}
@@ -116,7 +100,7 @@ func (r *docsRepository) Search(ctx context.Context, query string, signedIn bool
 		    CASE WHEN hit>55 THEN '…' ELSE '' END || substr(markdown, greatest(hit-55,1), 180)
 		  ELSE coalesce(nullif(description,''), left(markdown,180)) END
 		FROM ranked ORDER BY score DESC, article_id`, query, signedIn)
-	return docRows(rows, err, func(result *service.DocSearchResult) []any {
+	return collectRows(rows, err, func(result *service.DocSearchResult) []any {
 		return append(docSummaryFields(&result.DocSummary), &result.Snippet)
 	})
 }
@@ -135,7 +119,7 @@ func (r *docsRepository) AdminNavigation(ctx context.Context) (*service.DocAdmin
 		SELECT a.id,a.category_id,a.slug,a.title,a.description,a.visibility,a.status,a.revision,coalesce(p.revision,0),coalesce(p.slug,'')
 		FROM docs_articles a JOIN docs_categories c ON c.id=a.category_id LEFT JOIN docs_publications p ON p.article_id=a.id
 		ORDER BY c.position,c.id,a.position,a.id`)
-	articles, err := docRows(rows, err, func(a *service.DocAdminSummary) []any {
+	articles, err := collectRows(rows, err, func(a *service.DocAdminSummary) []any {
 		return append(docSummaryFields(&a.DocSummary), &a.Status, &a.Revision, &a.PublishedRevision, &a.PublishedSlug)
 	})
 	if err != nil {
@@ -277,7 +261,7 @@ func (r *docsRepository) DeleteArticle(ctx context.Context, id, revision int64) 
 			return err
 		}
 		rows, err := tx.QueryContext(ctx, `SELECT object_key FROM docs_images WHERE article_id=$1 AND object_key IS NOT NULL`, id)
-		keys, err = docRows(rows, err, func(s *string) []any { return []any{s} })
+		keys, err = collectRows(rows, err, func(s *string) []any { return []any{s} })
 		if err != nil {
 			return err
 		}

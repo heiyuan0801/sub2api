@@ -24,4 +24,17 @@ describe('documentation Markdown', () => {
     expect(result.html).not.toMatch(/javascript:|onerror|evil\.example/i)
     expect(result.html).toContain('rel="noopener noreferrer"')
   })
+
+  it('renders public blog uploads directly and loads editor previews through the authenticated API', () => {
+    const id = '0653b62e-3e74-4f6b-8692-3d463052e871'
+    const path = '/api/v1/blog/images/' + id
+    const markdown = `![Diagram](${path})\n\n![Invalid](/api/v1/blog/images/unknown)\n\n![Doc](${image})`
+    const reader = renderDocMarkdown(markdown, 'Copy', {}, '', 'blog')
+    const preview = renderDocMarkdown(markdown, 'Copy', {}, '', 'blog-preview')
+    expect(reader.html).toContain(`src="${path}"`)
+    expect(preview.html).toContain(`data-blog-image="${id}"`)
+    expect(preview.html).not.toContain('src=')
+    expect(reader.html).not.toMatch(/unknown|data-docs-image|\/docs\/images\//)
+    expect(render(markdown).html).not.toContain(path)
+  })
 })

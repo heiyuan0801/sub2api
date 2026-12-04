@@ -9,8 +9,73 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/stretchr/testify/require"
 )
+
+type blogIndexFixture struct {
+	published bool
+	cover     string
+	err       error
+}
+
+func (b *blogIndexFixture) PublicMetadata(_ context.Context, slug string) (*service.BlogPublication, error) {
+	if b.err != nil || !b.published || slug != "first-api-call" {
+		return nil, b.err
+	}
+	return &service.BlogPublication{BlogSummary: service.BlogSummary{
+		BlogFields: service.BlogFields{Slug: slug, Title: "First API call", Description: "Send your first request."},
+		CoverImage: b.cover,
+	}}, nil
+}
+
+func (b *blogIndexFixture) PublicSlugs(context.Context) ([]string, error) {
+	if b.err != nil || !b.published {
+		return nil, b.err
+	}
+	return []string{"first-api-call"}, nil
+}
+
+func TestBlogDiscoveryFollowsPublishedSnapshot(t *testing.T) {
+	blog := &blogIndexFixture{published: true}
+	seo := NewPublicSEO(func(context.Context) (PublicSEOSettings, error) {
+		return PublicSEOSettings{SiteName: "Gateway", FrontendURL: "https://gateway.example"}, nil
+	}, "", nil, blog)
+	head := func(path string) PageMetadata {
+		meta, _ := seo.PageMetadata(httptest.NewRequest(http.MethodGet, path, nil))
+		return meta
+	}
+	sitemap := func() *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		seo.Sitemap(w, httptest.NewRequest(http.MethodGet, "/sitemap.xml", nil))
+		return w
+	}
+	index := head("/blog?lang=zh")
+	require.Equal(t, "博客 · Gateway", index.Title)
+	require.Contains(t, string(index.Structured), `"@type":"Blog"`)
+	require.Equal(t, "https://gateway.example/blog", index.Canonical)
+	post := head("/blog/first-api-call?lang=zh")
+	require.Equal(t, "First API call · Gateway", post.Title)
+	require.Equal(t, "https://gateway.example/blog/first-api-call", post.Canonical)
+	require.Equal(t, "article", post.OpenGraph.Type)
+	require.Equal(t, "https://gateway.example/blog-assets/default-cover.webp", post.OpenGraph.Image)
+	blog.cover = "/api/v1/blog/images/7106e072-38f4-47a4-b252-786311714199"
+	require.Equal(t, "https://gateway.example"+blog.cover, head("/blog/first-api-call").OpenGraph.Image)
+	require.Empty(t, post.OpenGraph.Locale)
+	require.Contains(t, string(post.Structured), `"@type":"BlogPosting"`)
+	require.NotContains(t, string(post.Structured), "inLanguage")
+	require.Contains(t, sitemap().Body.String(), "<loc>https://gateway.example/blog/first-api-call</loc>")
+	blog.published = false
+	missing := head("/blog/first-api-call")
+	require.True(t, missing.NoIndex)
+	require.Equal(t, http.StatusNotFound, missing.Status)
+	require.Equal(t, http.StatusNotFound, head("/blog/first-api-call?utm_source=post").Status)
+	require.Empty(t, missing.Structured)
+	require.NotContains(t, sitemap().Body.String(), "first-api-call")
+	blog.err = errors.New("temporarily unavailable")
+	require.Equal(t, http.StatusServiceUnavailable, head("/blog/first-api-call").Status)
+	require.Equal(t, http.StatusServiceUnavailable, sitemap().Code)
+}
 
 func TestPublicSEOPageMetadata(t *testing.T) {
 	settings := PublicSEOSettings{
@@ -22,7 +87,7 @@ func TestPublicSEOPageMetadata(t *testing.T) {
 		return settings, nil
 	}, "", func(_ context.Context, slug string) (string, string, bool) {
 		return "Quickstart", "Connect your client", slug == "quickstart"
-	})
+	}, nil)
 	allAlternates := len(seoLanguages) + 1 // one alternate per language and x-default
 	tests := []struct {
 		path, title, canonical, lang string
@@ -103,7 +168,7 @@ func TestPublicSEODiscovery(t *testing.T) {
 		return settings, settingErr
 	}, "", func(_ context.Context, _ string) (string, string, bool) {
 		return "", "", false
-	})
+	}, nil)
 
 	readSitemap := func(want int) {
 		t.Helper()

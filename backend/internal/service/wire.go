@@ -1043,6 +1043,7 @@ var ProviderSet = wire.NewSet(
 	ProvidePaymentService,
 	ProvidePaymentOrderExpiryService,
 	ProvideSupportTicketEmailWorker,
+	ProvideBlogTranslationWorker,
 	ProvidePlanPriceWorker,
 	ProvideAnnouncementDeliveryWorker,
 	ProvideBalanceNotifyService,

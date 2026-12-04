@@ -11,6 +11,9 @@
         <RouterLink :to="localizedPublicPath('/quickstart', locale)" class="hidden shrink-0 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground md:inline">
           {{ t('publicPortal.nav.quickstart') }}
         </RouterLink>
+        <RouterLink :to="localizedPublicPath('/blog', locale)" class="hidden shrink-0 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground md:inline">
+          {{ t('blog.title') }}
+        </RouterLink>
         <RouterLink :to="localizedPublicPath('/status', locale)" class="hidden shrink-0 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground md:inline">
           {{ t('publicPortal.nav.serviceStatus') }}
         </RouterLink>

@@ -7,10 +7,11 @@ import { computed, ref, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { docsAPI } from '@/api/docs'
+import { blogAPI } from '@/api/blog'
 import { renderDocMarkdown, type DocHeading } from './markdown'
 import { useClipboard } from '@/composables/useClipboard'
 
-const props = defineProps<{ markdown: string; previewArticle?: number; preview?: boolean }>()
+const props = defineProps<{ markdown: string; previewArticle?: number; preview?: boolean; blog?: boolean }>()
 const emit = defineEmits<{ headings: [headings: DocHeading[]] }>()
 const { t } = useI18n()
 const { copyToClipboard } = useClipboard()
@@ -20,7 +21,7 @@ const root = ref<HTMLElement>()
 const rendered = computed(() => renderDocMarkdown(props.markdown, t('docs.copy'), {
   NOTE: t('docs.note'), TIP: t('docs.tip'), IMPORTANT: t('docs.important'),
   WARNING: t('docs.warning'), CAUTION: t('docs.caution'),
-}, props.preview ? 'doc-preview-' : 'doc-'))
+}, props.preview ? 'doc-preview-' : 'doc-', props.blog ? (props.preview ? 'blog-preview' : 'blog') : 'docs'))
 
 watch(rendered, value => emit('headings', value.headings), { immediate: true })
 
@@ -32,7 +33,7 @@ watch(() => [rendered.value.html, props.previewArticle], async (_, __, cleanup) 
     urls.forEach(url => URL.revokeObjectURL(url))
   })
   await nextTick()
-  const images = root.value?.querySelectorAll<HTMLImageElement>('img[data-docs-image]')
+  const images = root.value?.querySelectorAll<HTMLImageElement>('img[data-docs-image], img[data-blog-image]')
   if (!images || controller.signal.aborted) return
   const pending = Array.from(images)
   // Keep page load and search responsive when a document includes many images.
@@ -40,7 +41,13 @@ watch(() => [rendered.value.html, props.previewArticle], async (_, __, cleanup) 
     let image: HTMLImageElement | undefined
     while (!controller.signal.aborted && (image = pending.shift())) {
       try {
-        const blob = await docsAPI.image(image.dataset.docsImage!, controller.signal, props.previewArticle)
+        let blob: Blob
+        if (image.dataset.blogImage) {
+          if (!props.previewArticle) continue
+          blob = await blogAPI.adminImage(props.previewArticle, image.dataset.blogImage, controller.signal)
+        } else {
+          blob = await docsAPI.image(image.dataset.docsImage!, controller.signal, props.previewArticle)
+        }
         if (controller.signal.aborted) return
         const url = URL.createObjectURL(blob)
         urls.push(url)

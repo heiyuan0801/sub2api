@@ -23,7 +23,6 @@ var (
 	ErrDocCategoryNotEmpty = infraerrors.Conflict("DOC_CATEGORY_NOT_EMPTY", "Move the articles out of this category before deleting it")
 	ErrDocInvalid          = infraerrors.BadRequest("DOC_INVALID", "Check the documentation fields")
 	docSlugPattern         = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
-	docImagePattern        = regexp.MustCompile(`^/api/v1/docs/images/([0-9a-fA-F-]{36})$`)
 )
 
 var docsMarkdownParser = goldmark.New(goldmark.WithExtensions(extension.GFM)).Parser()
@@ -208,21 +207,23 @@ func (s *DocsService) Publish(ctx context.Context, id, revision int64) (*DocArti
 }
 
 func docImageIDs(markdown string) ([]uuid.UUID, error) {
+	return markdownImageIDs(markdown, "/api/v1/docs/images/", ErrDocInvalid)
+}
+
+// Only actual Markdown image nodes grant public image access, including reference-style images.
+func markdownImageIDs(markdown, prefix string, invalid error) ([]uuid.UUID, error) {
 	seen := make(map[uuid.UUID]bool)
 	images := make([]uuid.UUID, 0)
 	tree := docsMarkdownParser.Parse(text.NewReader([]byte(markdown)))
 	err := ast.Walk(tree, func(node ast.Node, entering bool) (ast.WalkStatus, error) {
 		image, ok := node.(*ast.Image)
-		if !entering || !ok || !strings.HasPrefix(string(image.Destination), "/api/v1/docs/images/") {
+		if !entering || !ok || !strings.HasPrefix(string(image.Destination), prefix) {
 			return ast.WalkContinue, nil
 		}
-		match := docImagePattern.FindSubmatch(image.Destination)
-		if match == nil {
-			return ast.WalkStop, ErrDocInvalid
-		}
-		id, err := uuid.Parse(string(match[1]))
-		if err != nil {
-			return ast.WalkStop, ErrDocInvalid
+		rawID := string(image.Destination[len(prefix):])
+		id, err := uuid.Parse(rawID)
+		if err != nil || len(rawID) != 36 {
+			return ast.WalkStop, invalid
 		}
 		if !seen[id] {
 			seen[id] = true

@@ -43,6 +43,15 @@
           <RouterLink v-else :to="localizedPublicPath('/docs', locale)" :title="t('docs.title')" :aria-label="t('docs.title')" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:text-dark-400 dark:hover:bg-dark-800">
             <Icon name="book" size="md" />
           </RouterLink>
+          <RouterLink
+            :to="localizedPublicPath('/blog', locale)"
+            :title="t('blog.title')"
+            :aria-label="t('blog.title')"
+            class="flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-dark-400 dark:hover:bg-dark-800 dark:hover:text-white"
+          >
+            <Newspaper class="size-4" aria-hidden="true" />
+            <span class="hidden sm:inline">{{ t('blog.title') }}</span>
+          </RouterLink>
           <router-link
             v-if="showModelPlazaEntry"
             :to="localizedPublicPath('/model-plaza', locale)"
@@ -180,7 +189,7 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowRight, Check } from '@lucide/vue'
+import { ArrowRight, Check, Newspaper } from '@lucide/vue'
 
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { getActivePinia } from 'pinia'

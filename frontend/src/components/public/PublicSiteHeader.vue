@@ -30,6 +30,7 @@
           </ADropdown>
           <a href="#quick-start" @click="mobileOpen = false">API</a>
           <RouterLink :to="localizedPublicPath('/docs', locale)" @click="mobileOpen = false">{{ t('docs.title') }}</RouterLink>
+          <RouterLink :to="localizedPublicPath('/blog', locale)" @click="mobileOpen = false">{{ t('blog.title') }}</RouterLink>
           <RouterLink v-if="showModels" :to="localizedPublicPath('/model-plaza', locale)" @click="mobileOpen = false">{{ copy.pricing }}</RouterLink>
         </nav>
         <nav v-else id="public-navigation" class="public-navigation" :class="{ 'is-open': mobileOpen }" :aria-label="t('publicSite.nav.mainNavigation')">
@@ -37,6 +38,7 @@
           <RouterLink v-if="showModels" :to="localizedPublicPath('/model-plaza', locale)" @click="mobileOpen = false">{{ t('publicSite.market.heading') }}</RouterLink>
           <RouterLink :to="localizedPublicPath('/quickstart', locale)" @click="mobileOpen = false">{{ t('publicPortal.nav.quickstart') }}</RouterLink>
           <RouterLink :to="localizedPublicPath('/docs', locale)" @click="mobileOpen = false">{{ t('docs.title') }}</RouterLink>
+          <RouterLink :to="localizedPublicPath('/blog', locale)" @click="mobileOpen = false">{{ t('blog.title') }}</RouterLink>
           <RouterLink :to="localizedPublicPath('/status', locale)" @click="mobileOpen = false">{{ t('publicPortal.nav.serviceStatus') }}</RouterLink>
           <RouterLink :to="localizedPublicPath('/support', locale)" @click="mobileOpen = false">{{ t('publicPortal.nav.support') }}</RouterLink>
           <RouterLink v-if="showMonitor" to="/monitor" @click="mobileOpen = false">{{ t('nav.channelStatus') }}</RouterLink>
@@ -49,7 +51,7 @@
             <input v-model="marketQuery" type="search" :aria-label="t('publicSite.models.searchLabel')" :placeholder="t('publicSite.models.searchLabel')" />
           </form>
           <AnnouncementBell v-if="authStore.isAuthenticated" class="public-notifications" />
-          <LocaleSwitcher compact class="public-language" />
+          <LocaleSwitcher compact class="public-language" :locale-paths="localePaths" />
           <div v-if="isLanding" class="landing-themes" role="group" :aria-label="copy.systemTheme">
             <button v-for="choice in themeChoices" :key="choice.mode" type="button" :aria-label="choice.label" :title="choice.label" :aria-pressed="themeMode === choice.mode" @click="applyTheme(choice.mode)">
               <component :is="choice.icon" :size="15" aria-hidden="true" />
@@ -85,7 +87,7 @@ import '@arco-design/web-vue/es/dropdown/style/css.js'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 const ADoption = ADropdown.Option
 import { useI18n } from 'vue-i18n'
-import { localizedPublicPath } from '@/i18n/localeConfig'
+import { localizedPublicPath, type LocaleCode } from '@/i18n/localeConfig'
 import Icon from '@/components/icons/Icon.vue'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import AnnouncementBell from '@/components/common/AnnouncementBell.vue'
@@ -98,7 +100,7 @@ import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
 import { sanitizeUrl } from '@/utils/url'
 import { landingCopy } from './home/landingCopy'
 
-const props = defineProps<{ variant?: 'landing' }>()
+const props = defineProps<{ variant?: 'landing'; localePaths?: Partial<Record<LocaleCode, string>> }>()
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -144,6 +146,7 @@ const landingMenus = computed(() => [
   { label: copy.value.resources, items: [
     { label: t('publicPortal.nav.quickstart'), to: localizedPublicPath('/quickstart', locale.value) },
     { label: t('publicSite.nav.apiDocs'), to: localizedPublicPath('/docs/api', locale.value) },
+    { label: t('blog.title'), to: localizedPublicPath('/blog', locale.value) },
     { label: t('publicPortal.nav.serviceStatus'), to: localizedPublicPath('/status', locale.value) },
     { label: t('publicPortal.nav.support'), to: localizedPublicPath('/support', locale.value) },
     { label: t('publicPortal.nav.terms'), to: localizedPublicPath('/terms', locale.value) },
