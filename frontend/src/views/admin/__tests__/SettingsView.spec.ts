@@ -146,6 +146,15 @@ vi.mock("@/utils/apiError", () => ({
   extractApiErrorMessage: () => "error",
 }));
 
+vi.mock("vue-router", async (importOriginal) => ({
+  ...await importOriginal<typeof import("vue-router")>(),
+  useRoute: () => ({ query: {} }),
+}));
+
+vi.mock("@/components/invoice/InvoiceSettingsSection.vue", () => ({
+  default: { template: '<div />' },
+}));
+
 vi.mock("vue-i18n", async () => {
   const actual = await vi.importActual<typeof import("vue-i18n")>("vue-i18n");
   const translations: Record<string, string> = {

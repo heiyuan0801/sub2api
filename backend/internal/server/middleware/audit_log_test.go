@@ -152,6 +152,18 @@ func TestPasskeyLoginAuditUsesCanonicalLoginActionAndOmitsCredentialBody(t *test
 	require.Contains(t, auditBodyOmittedRoutes, route)
 }
 
+func TestInvoiceAdminAuditOmitsCredentialsAndReasons(t *testing.T) {
+	for _, route := range []string{
+		"PUT /api/v1/admin/payment/invoices/config",
+		"PUT /api/v1/admin/payment/invoices/config/webhook",
+		"POST /api/v1/admin/payment/invoices/:id/reject",
+		"POST /api/v1/admin/payment/invoices/:id/cancel",
+	} {
+		require.Contains(t, auditBodyOmittedRoutes, route)
+	}
+	require.Contains(t, auditSensitiveReads, "GET /api/v1/admin/payment/invoices/:id/download")
+}
+
 func TestSupportTicketAuditProtectsConversationBodies(t *testing.T) {
 	for _, route := range []string{
 		"POST /api/v1/support/tickets",

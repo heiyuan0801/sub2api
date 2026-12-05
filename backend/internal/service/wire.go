@@ -8,6 +8,7 @@ import (
 
 	dbent "github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/internal/config"
+	"github.com/Wei-Shaw/sub2api/internal/invoice"
 	"github.com/Wei-Shaw/sub2api/internal/payment"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/antigravity"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/claude"
@@ -17,6 +18,10 @@ import (
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
+
+func ProvideInvoiceService(db *sql.DB, settings *InvoiceSettingsService, upstream *invoice.Client, billing *BillingCacheService, apiKeys *APIKeyService) *InvoiceService {
+	return NewInvoiceService(db, settings, upstream, billing, apiKeys)
+}
 
 func ProvideGrokOAuthService(proxyRepo ProxyRepository, oauthClient GrokOAuthClient, cfg *config.Config, redisClient *redis.Client) *GrokOAuthService {
 	svc := NewGrokOAuthService(proxyRepo, oauthClient, cfg)
@@ -916,6 +921,10 @@ func ProvideAPIKeyService(
 
 // ProviderSet is the Wire provider set for all services
 var ProviderSet = wire.NewSet(
+	invoice.NewClient,
+	NewInvoiceSettingsService,
+	ProvideInvoiceService,
+	ProvideInvoicePollWorker,
 	NewRewardActivityService,
 	NewDocsService,
 	// Core services

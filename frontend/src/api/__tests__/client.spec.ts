@@ -261,6 +261,34 @@ describe('API Client', () => {
     })
 
     it.each([
+      [409, 'PDF_UNAVAILABLE', 'PDF is unavailable'],
+      [403, 'FORBIDDEN', 'You do not have access to this invoice'],
+    ])('preserves the structured download error for HTTP %i', async (status, reason, message) => {
+      const body = JSON.stringify({ code: status, reason, message })
+      const blob = new Blob([body], { type: 'application/json; charset=utf-8' })
+      // jsdom's Blob lacks text().
+      Object.defineProperty(blob, 'text', { value: async () => body })
+      apiClient.defaults.adapter = vi.fn().mockImplementation(config => Promise.reject({
+        config,
+        response: { status, data: blob, headers: {} },
+        message: `Request failed with status code ${status}`,
+      }))
+
+      await expect(apiClient.get('/payment/invoices/1/download', { responseType: 'blob' })).rejects.toMatchObject({
+        status, reason, message,
+      })
+    })
+
+    it('posts an administrator invoice submission retry without a body', async () => {
+      const adapter = vi.fn().mockResolvedValue({ status: 200, data: { code: 0, data: { id: 7 } } })
+      apiClient.defaults.adapter = adapter
+      const { adminInvoiceAPI } = await import('@/api/invoice')
+      await expect(adminInvoiceAPI.act(7, 'retry-submission')).resolves.toEqual({ id: 7 })
+      expect(adapter.mock.calls[0][0]).toMatchObject({ method: 'post', url: '/admin/payment/invoices/7/retry-submission' })
+      expect(adapter.mock.calls[0][0].data).toBeUndefined()
+    })
+
+    it.each([
       ['17', 17],
       ['Wed, 21 Oct 2026 07:28:00 GMT', undefined],
       [undefined, undefined],

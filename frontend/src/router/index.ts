@@ -886,6 +886,17 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/admin/orders/invoices',
+    name: 'AdminInvoices',
+    component: () => import('@/views/admin/orders/AdminInvoicesView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: 'Invoices',
+      titleKey: 'invoice.adminTitle',
+    }
+  },
+  {
     path: '/admin/orders/disputes',
     name: 'AdminPaymentDisputes',
     component: () => import('@/views/admin/orders/AdminPaymentDisputesView.vue'),

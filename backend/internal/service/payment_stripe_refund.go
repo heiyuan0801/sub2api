@@ -56,6 +56,9 @@ func (s *PaymentService) stageStripeRefund(ctx context.Context, p *RefundPlan) e
 	}
 	defer func() { _ = tx.Rollback() }()
 	txCtx := dbent.NewTxContext(ctx, tx)
+	if err := s.lockPaymentRefundUser(txCtx, tx, p.Order.UserID); err != nil {
+		return err
+	}
 	version := time.Now().UTC().Truncate(time.Microsecond)
 	claimed, err := tx.PaymentOrder.Update().
 		Where(paymentorder.IDEQ(p.OrderID), paymentorder.StatusEQ(p.Order.Status),
@@ -71,7 +74,7 @@ func (s *PaymentService) stageStripeRefund(ctx context.Context, p *RefundPlan) e
 		SetUpdatedAt(version).
 		Save(txCtx)
 	if err != nil {
-		return err
+		return invoiceRefundGuardError(err)
 	}
 	if claimed != 1 {
 		return infraerrors.Conflict("CONFLICT", "order status changed")

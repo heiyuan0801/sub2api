@@ -282,17 +282,17 @@
                   {{ formatHistoryValue(item) }}
                 </p>
                 <p
-                  v-if="!isAdminAdjustment(item.type)"
+                  v-if="!isAdminAdjustment(item.type) && !isInvoiceLedger(item.type)"
                   class="font-mono text-xs text-muted-foreground"
                 >
                   {{ item.code.slice(0, 8) }}...
                 </p>
-                <p v-else class="text-xs text-muted-foreground">
+                <p v-else-if="isAdminAdjustment(item.type)" class="text-xs text-muted-foreground">
                   {{ t('redeem.adminAdjustment') }}
                 </p>
                 <!-- Display notes for admin adjustments -->
                 <p
-                  v-if="item.notes"
+                  v-if="item.notes && (invoiceEnabled || !isInvoiceLedger(item.type))"
                   class="mt-1 max-w-[200px] truncate text-xs italic text-muted-foreground"
                   :title="item.notes"
                 >
@@ -357,6 +357,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useAppStore } from '@/stores/app'
 import { useSubscriptionStore } from '@/stores/subscriptions'
 import { redeemAPI, authAPI, type RedeemHistoryItem } from '@/api'
+import { useInvoiceAvailability } from '@/composables/useInvoiceAvailability'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import Icon from '@/components/icons/Icon.vue'
@@ -368,6 +369,7 @@ const { t } = useI18n()
 const authStore = useAuthStore()
 const appStore = useAppStore()
 const subscriptionStore = useSubscriptionStore()
+const { invoiceEnabled } = useInvoiceAvailability()
 
 const user = computed(() => authStore.user)
 
@@ -395,8 +397,10 @@ let loadedHistoryPageSize = 20
 const contactInfo = ref('')
 
 // Helper functions for history display
+const isInvoiceLedger = (type: string) => type === 'invoice_fee' || type === 'invoice_fee_refund'
+
 const isBalanceType = (type: string) => {
-  return type === 'balance' || type === 'admin_balance'
+  return type === 'balance' || type === 'admin_balance' || isInvoiceLedger(type)
 }
 
 const isSubscriptionType = (type: string) => {
@@ -408,6 +412,9 @@ const isAdminAdjustment = (type: string) => {
 }
 
 const getHistoryItemTitle = (item: RedeemHistoryItem) => {
+  if (!invoiceEnabled.value && isInvoiceLedger(item.type)) return t('invoice.balanceAdjustment')
+  if (item.type === 'invoice_fee') return t('invoice.feeDeducted')
+  if (item.type === 'invoice_fee_refund') return t('invoice.feeRefunded')
   if (item.type === 'balance') {
     return t('redeem.balanceAddedRedeem')
   } else if (item.type === 'admin_balance') {
@@ -423,6 +430,12 @@ const getHistoryItemTitle = (item: RedeemHistoryItem) => {
 }
 
 const formatHistoryValue = (item: RedeemHistoryItem) => {
+  if (isInvoiceLedger(item.type)) {
+    return new Intl.NumberFormat(undefined, {
+      style: 'currency', currency: 'USD', signDisplay: 'always', currencyDisplay: 'narrowSymbol',
+      minimumFractionDigits: 2, maximumFractionDigits: 8,
+    }).format(item.value)
+  }
   if (isBalanceType(item.type)) {
     const sign = item.value >= 0 ? '+' : ''
     return `${sign}$${item.value.toFixed(2)}`

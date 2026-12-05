@@ -547,6 +547,15 @@ const navigationEntries = computed<CommandEntry[]>(() => {
         featureFlag: () => adminSettingsStore.paymentEnabled
       },
       {
+        path: '/admin/orders/invoices',
+        label: t('invoice.adminTitle'),
+        icon: Receipt,
+        groupKey: 'operations',
+        groupTitle: t('nav.sections.operations'),
+        hideInSimpleMode: true,
+        featureFlag: () => adminSettingsStore.paymentEnabled
+      },
+      {
         path: '/admin/orders/plans',
         label: t('nav.paymentPlans'),
         icon: CreditCard,

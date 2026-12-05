@@ -1,0 +1,13 @@
+SET LOCAL lock_timeout = '5s';
+
+ALTER TABLE invoice_requests
+    ADD COLUMN IF NOT EXISTS invoice_option_id TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS invoice_option_label TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS category_name TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS application_no TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS cancel_pending BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS cancel_sync_required BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS cancel_review_status VARCHAR(32) NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS cancel_review_note TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS upstream_operation_token VARCHAR(36) NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS upstream_operation_until TIMESTAMPTZ;

@@ -16,6 +16,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/paymentauditlog"
 	"github.com/Wei-Shaw/sub2api/ent/paymentorder"
 	"github.com/Wei-Shaw/sub2api/ent/paymentproviderinstance"
+	"github.com/Wei-Shaw/sub2api/ent/user"
 	"github.com/Wei-Shaw/sub2api/internal/payment"
 	"github.com/Wei-Shaw/sub2api/internal/payment/provider"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
@@ -204,7 +205,7 @@ func (s *PaymentService) RequestRefund(ctx context.Context, oid, uid int64, reas
 		SetStatus(OrderStatusRefundRequested).SetRefundRequestedAt(now).SetRefundRequestReason(nr).
 		SetRefundRequestedBy(by).SetRefundAmount(quote.CreditAmount).Save(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("update: %w", err)
+		return nil, fmt.Errorf("update: %w", invoiceRefundGuardError(err))
 	}
 	if c == 0 {
 		return nil, infraerrors.Conflict("CONFLICT", "order status changed")
@@ -235,6 +236,9 @@ func (s *PaymentService) validateRefundRequest(ctx context.Context, oid, uid int
 	if !inst.RefundEnabled || !inst.AllowUserRefund {
 		return nil, infraerrors.Forbidden("USER_REFUND_DISABLED", "user refund is not enabled for this provider")
 	}
+	if err := s.checkPaymentInvoice(ctx, oid); err != nil {
+		return nil, err
+	}
 	return o, nil
 }
 
@@ -247,6 +251,9 @@ func (s *PaymentService) PrepareRefund(ctx context.Context, oid int64, amt float
 	ok := []string{OrderStatusCompleted, OrderStatusRefundRequested, OrderStatusRefundFailed}
 	if !psSliceContains(ok, o.Status) {
 		return nil, nil, infraerrors.BadRequest("INVALID_STATUS", "order status does not allow refund")
+	}
+	if err := s.checkPaymentInvoice(ctx, oid); err != nil {
+		return nil, nil, err
 	}
 	// Check provider instance allows admin refund
 	inst, instErr := s.getRefundOrderProviderInstance(ctx, o)
@@ -383,6 +390,16 @@ func (s *PaymentService) invalidateRefundBalanceCache(ctx context.Context, userI
 	s.redeemService.invalidateRedeemCaches(ctx, userID, &RedeemCode{Type: RedeemTypeBalance})
 }
 
+func (s *PaymentService) lockPaymentRefundUser(ctx context.Context, tx *dbent.Tx, userID int64) error {
+	// Balance-changing refund transactions use the same account -> order
+	// order of locks as invoice placement.
+	if s.entClient.Driver().Dialect() == "postgres" {
+		_, err := tx.User.Query().Where(user.IDEQ(userID)).ForUpdate().OnlyID(ctx)
+		return err
+	}
+	return nil
+}
+
 func (s *PaymentService) ExecuteRefund(ctx context.Context, p *RefundPlan) (*RefundResult, error) {
 	if strings.HasPrefix(p.Order.PaymentTradeNo, "pi_") &&
 		expectedNotificationProviderKeyForOrder(s.registry, p.Order, p.gatewayProvider) == payment.TypeStripe {
@@ -391,7 +408,7 @@ func (s *PaymentService) ExecuteRefund(ctx context.Context, p *RefundPlan) (*Ref
 
 	c, err := s.entClient.PaymentOrder.Update().Where(paymentorder.IDEQ(p.OrderID), paymentorder.StatusIn(OrderStatusCompleted, OrderStatusRefundRequested, OrderStatusRefundFailed)).SetStatus(OrderStatusRefunding).Save(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("lock: %w", err)
+		return nil, fmt.Errorf("lock: %w", invoiceRefundGuardError(err))
 	}
 	if c == 0 {
 		return nil, infraerrors.Conflict("CONFLICT", "order status changed")
@@ -610,6 +627,11 @@ func (s *PaymentService) finalizePendingRefundSuccess(ctx context.Context, p *Re
 	}()
 	txCtx := dbent.NewTxContext(ctx, tx)
 
+	if !p.deductionHeld && p.DeductionType == payment.DeductionTypeBalance && p.BalanceToDeduct > 0 {
+		if err := s.lockPaymentRefundUser(txCtx, tx, p.Order.UserID); err != nil {
+			return nil, err
+		}
+	}
 	claim := tx.PaymentOrder.Update().Where(paymentorder.IDEQ(p.OrderID), paymentorder.StatusEQ(OrderStatusRefundPending))
 	if p.stripeAttemptID != "" {
 		claim.Where(paymentorder.UpdatedAtEQ(p.Order.UpdatedAt))
@@ -618,7 +640,7 @@ func (s *PaymentService) finalizePendingRefundSuccess(ctx context.Context, p *Re
 		SetStatus(OrderStatusRefunding).
 		Save(txCtx)
 	if err != nil {
-		return nil, fmt.Errorf("claim pending refund: %w", err)
+		return nil, fmt.Errorf("claim pending refund: %w", invoiceRefundGuardError(err))
 	}
 	if claimed == 0 {
 		return nil, infraerrors.Conflict("CONFLICT", "order status changed")
@@ -738,6 +760,11 @@ func (s *PaymentService) finalizeRefundFailedTx(ctx context.Context, p *RefundPl
 	}()
 	txCtx := dbent.NewTxContext(ctx, tx)
 
+	if p.deductionHeld && rollbackErr == nil && p.DeductionType == payment.DeductionTypeBalance && p.BalanceToDeduct > 0 {
+		if err := s.lockPaymentRefundUser(txCtx, tx, p.Order.UserID); err != nil {
+			return nil, err
+		}
+	}
 	claim := tx.PaymentOrder.Update().Where(paymentorder.IDEQ(p.OrderID), paymentorder.StatusEQ(OrderStatusRefundPending))
 	if p.stripeAttemptID != "" {
 		claim.Where(paymentorder.UpdatedAtEQ(p.Order.UpdatedAt))

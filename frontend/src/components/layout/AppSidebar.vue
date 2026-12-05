@@ -686,6 +686,7 @@ const adminNavGroups = computed((): NavSection[] => {
         { path: '/admin/orders/dashboard', label: t('nav.paymentDashboard'), icon: PieChart },
         { path: '/admin/orders', label: t('nav.orderManagement'), icon: Receipt },
         { path: '/admin/orders/disputes', label: t('nav.stripeDisputes'), icon: ShieldAlert },
+        { path: '/admin/orders/invoices', label: t('invoice.adminTitle'), icon: Receipt },
         { path: '/admin/orders/plans', label: t('nav.paymentPlans'), icon: Package },
       ],
     },

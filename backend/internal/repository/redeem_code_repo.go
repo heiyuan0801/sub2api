@@ -69,7 +69,7 @@ func (r *redeemCodeRepository) CreateBatch(ctx context.Context, codes []service.
 
 func (r *redeemCodeRepository) GetByID(ctx context.Context, id int64) (*service.RedeemCode, error) {
 	m, err := r.client.RedeemCode.Query().
-		Where(redeemcode.IDEQ(id)).
+		Where(redeemcode.IDEQ(id), redeemcode.TypeNotIn(service.RedeemTypeInvoiceFee, service.RedeemTypeInvoiceFeeRefund)).
 		Only(ctx)
 	if err != nil {
 		if dbent.IsNotFound(err) {
@@ -82,7 +82,7 @@ func (r *redeemCodeRepository) GetByID(ctx context.Context, id int64) (*service.
 
 func (r *redeemCodeRepository) GetByCode(ctx context.Context, code string) (*service.RedeemCode, error) {
 	m, err := r.client.RedeemCode.Query().
-		Where(redeemcode.CodeEQ(code)).
+		Where(redeemcode.CodeEQ(code), redeemcode.TypeNotIn(service.RedeemTypeInvoiceFee, service.RedeemTypeInvoiceFeeRefund)).
 		Only(ctx)
 	if err != nil {
 		if dbent.IsNotFound(err) {
@@ -94,8 +94,22 @@ func (r *redeemCodeRepository) GetByCode(ctx context.Context, code string) (*ser
 }
 
 func (r *redeemCodeRepository) Delete(ctx context.Context, id int64) error {
-	_, err := r.client.RedeemCode.Delete().Where(redeemcode.IDEQ(id)).Exec(ctx)
-	return err
+	deleted, err := r.client.RedeemCode.Delete().
+		Where(redeemcode.IDEQ(id), redeemcode.TypeNotIn(service.RedeemTypeInvoiceFee, service.RedeemTypeInvoiceFeeRefund)).
+		Exec(ctx)
+	if err != nil || deleted != 0 {
+		return err
+	}
+	protected, err := r.client.RedeemCode.Query().
+		Where(redeemcode.IDEQ(id), redeemcode.TypeIn(service.RedeemTypeInvoiceFee, service.RedeemTypeInvoiceFeeRefund)).
+		Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if protected {
+		return service.ErrRedeemCodeNotFound
+	}
+	return nil
 }
 
 func (r *redeemCodeRepository) List(ctx context.Context, params pagination.PaginationParams) ([]service.RedeemCode, *pagination.PaginationResult, error) {
@@ -103,7 +117,8 @@ func (r *redeemCodeRepository) List(ctx context.Context, params pagination.Pagin
 }
 
 func (r *redeemCodeRepository) ListWithFilters(ctx context.Context, params pagination.PaginationParams, codeType, status, search string) ([]service.RedeemCode, *pagination.PaginationResult, error) {
-	q := r.client.RedeemCode.Query()
+	q := r.client.RedeemCode.Query().
+		Where(redeemcode.TypeNotIn(service.RedeemTypeInvoiceFee, service.RedeemTypeInvoiceFeeRefund))
 
 	if codeType != "" {
 		q = q.Where(redeemcode.TypeEQ(codeType))
@@ -197,6 +212,7 @@ func redeemCodeListOrder(params pagination.PaginationParams) []func(*entsql.Sele
 
 func (r *redeemCodeRepository) Update(ctx context.Context, code *service.RedeemCode) error {
 	up := r.client.RedeemCode.UpdateOneID(code.ID).
+		Where(redeemcode.TypeNotIn(service.RedeemTypeInvoiceFee, service.RedeemTypeInvoiceFeeRefund)).
 		SetCode(code.Code).
 		SetType(code.Type).
 		SetValue(code.Value).
@@ -273,7 +289,7 @@ func (r *redeemCodeRepository) BatchUpdate(ctx context.Context, ids []int64, fie
 
 func (r *redeemCodeRepository) batchUpdate(ctx context.Context, client *dbent.Client, ids []int64, fields service.RedeemCodeBatchUpdateFields) (int64, error) {
 	existing, err := client.RedeemCode.Query().
-		Where(redeemcode.IDIn(ids...)).
+		Where(redeemcode.IDIn(ids...), redeemcode.TypeNotIn(service.RedeemTypeInvoiceFee, service.RedeemTypeInvoiceFeeRefund)).
 		All(ctx)
 	if err != nil {
 		return 0, err

@@ -118,8 +118,17 @@ apiClient.interceptors.response.use(
 
     // Handle common errors
     if (error.response) {
-      const { status, data } = error.response
+      const { status } = error.response
       const url = String(error.config?.url || '')
+      let data: unknown = error.response.data
+      if (originalRequest?.responseType === 'blob' && data instanceof Blob &&
+          /[+/]json(?:\s*;|$)/i.test(data.type || String(error.response.headers['content-type'] || ''))) {
+        try {
+          data = JSON.parse(await data.text())
+        } catch {
+          // Preserve the HTTP error when the download response has no readable JSON body.
+        }
+      }
 
       // Validate `data` shape to avoid HTML error pages breaking our error handling.
       const apiData = (typeof data === 'object' && data !== null ? data : {}) as Record<string, any>

@@ -7887,6 +7887,8 @@
         <!-- Tab: Email -->
         <!-- Tab: Payment -->
         <div v-show="activeTab === 'payment'" class="space-y-6">
+          <InvoiceSettingsSection v-if="activeTab === 'payment'" />
+
           <!-- Payment System Settings -->
           <div class="card">
             <div
@@ -8948,6 +8950,8 @@
 import { ref, reactive, computed, onMounted, watch } from "vue";
 import { listPlatformIds } from "@/constants/platformCatalog";
 import { useI18n } from "vue-i18n";
+import { useRoute } from "vue-router";
+import InvoiceSettingsSection from "@/components/invoice/InvoiceSettingsSection.vue";
 import { adminAPI } from "@/api";
 import {
   appendAuthSourceDefaultsToUpdateRequest,
@@ -9074,7 +9078,8 @@ type SettingsTab =
   | "payment"
   | "email"
   | "backup";
-const activeTab = ref<SettingsTab>("general");
+const settingsRoute = useRoute();
+const activeTab = ref<SettingsTab>(settingsRoute?.query.tab === "payment" ? "payment" : "general");
 const settingsTabs = [
   { key: "general" as SettingsTab, icon: "home" as const },
   { key: "agreement" as SettingsTab, icon: "document" as const },

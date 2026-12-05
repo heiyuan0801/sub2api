@@ -18,6 +18,8 @@ vi.mock('@/api', () => ({
   redeemAPI: { redeem, getHistory },
   authAPI: { getPublicSettings: vi.fn().mockResolvedValue({}) },
 }))
+const { availability } = vi.hoisted(() => ({ availability: vi.fn() }))
+vi.mock('@/api/invoice', () => ({ invoiceAPI: { availability } }))
 vi.mock('@/stores/auth', () => ({
   useAuthStore: () => ({ user: { balance: 10, concurrency: 2 }, refreshUser }),
 }))
@@ -55,6 +57,7 @@ describe('RedeemView refresh after redemption', () => {
     vi.clearAllMocks()
     redeem.mockResolvedValue({ type: 'balance', value: 20, message: 'Code applied' })
     getHistory.mockResolvedValue({ items: [], total: 0 })
+    availability.mockResolvedValue({ enabled: false })
     refreshUser.mockResolvedValue({ balance: 30, concurrency: 2 })
     fetchActiveSubscriptions.mockResolvedValue([])
     vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -206,6 +209,29 @@ describe('RedeemView refresh after redemption', () => {
     for (const button of wrapper.findAll('button').filter(b => b.text().startsWith('pagination.'))) {
       expect(button.attributes('disabled')).toBeDefined()
     }
+    wrapper.unmount()
+  })
+
+  it('keeps balance amounts visible and hides invoice labels and notes when disabled', async () => {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    availability.mockResolvedValueOnce({ enabled: true })
+    getHistory.mockResolvedValue({ items: [{
+      id: 1, code: 'INVOICE-FEE', type: 'invoice_fee_refund', value: 2.5, notes: 'Invoice refund',
+      used_at: '2026-03-08T00:00:00Z',
+    }], total: 1 })
+    const wrapper = mount(RedeemView, {
+      global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, Icon: true } },
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('invoice.feeRefunded')
+    expect(wrapper.text()).toContain('Invoice refund')
+
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+    expect(wrapper.text()).toContain('invoice.balanceAdjustment')
+    expect(wrapper.text()).toContain('+$2.50')
+    expect(wrapper.text()).not.toContain('invoice.feeRefunded')
+    expect(wrapper.text()).not.toContain('Invoice refund')
     wrapper.unmount()
   })
 

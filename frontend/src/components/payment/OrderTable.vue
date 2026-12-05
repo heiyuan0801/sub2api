@@ -1,5 +1,8 @@
 <template>
   <DataTable :columns="columns" :data="orders" :loading="loading">
+    <template v-if="showInvoice" #cell-invoice_status="{ row }">
+      <slot name="invoice" :row="row" />
+    </template>
     <template #cell-id="{ value }">
       <span class="font-mono text-sm">#{{ value }}</span>
     </template>
@@ -56,6 +59,7 @@ const props = defineProps<{
   orders: PaymentOrder[]
   loading: boolean
   showUser?: boolean
+  showInvoice?: boolean
 }>()
 
 function formatDate(dateStr: string) { return new Date(dateStr).toLocaleString() }
@@ -67,10 +71,12 @@ function paymentAmountSymbol(order: PaymentOrder): string {
 }
 
 const columns = computed((): Column[] => {
-  const cols: Column[] = [
+  const cols: Column[] = []
+  if (props.showInvoice) cols.push({ key: 'invoice_status', label: t('invoice.statusTitle') })
+  cols.push(
     { key: 'id', label: t('payment.orders.orderId') },
     { key: 'out_trade_no', label: t('payment.orders.orderNo') },
-  ]
+  )
   if (props.showUser) {
     cols.push({ key: 'user_email', label: t('payment.admin.colUser') })
   }
