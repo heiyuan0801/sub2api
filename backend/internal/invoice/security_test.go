@@ -101,8 +101,8 @@ func TestDownloadRedirectBlocksUnsafeTargets(t *testing.T) {
 func signedWebhookHeaders(stamp time.Time, secret string, body []byte) http.Header {
 	stampValue := strconv.FormatInt(stamp.Unix(), 10)
 	mac := hmac.New(sha256.New, []byte(secret))
-	mac.Write([]byte(stampValue + "."))
-	mac.Write(body)
+	_, _ = mac.Write([]byte(stampValue + "."))
+	_, _ = mac.Write(body)
 	headers := make(http.Header)
 	headers.Set(HeaderWebhookID, "event-1")
 	headers.Set(HeaderWebhookEvent, EventInvoiceUpdated)

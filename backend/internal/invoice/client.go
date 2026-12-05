@@ -191,7 +191,7 @@ func (c *Client) doJSONRequest(request *http.Request, apiKey string, destination
 	if err != nil {
 		return nil, err
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		return nil, c.readUpstreamError(response, apiKey, openV1)
 	}
@@ -373,7 +373,7 @@ func (c *Client) DownloadInvoice(ctx context.Context, baseURL, apiKey, orderID, 
 	if err != nil {
 		return nil, err
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 	if response.StatusCode != http.StatusOK {
 		return nil, c.readUpstreamError(response, apiKey, openV1)
 	}

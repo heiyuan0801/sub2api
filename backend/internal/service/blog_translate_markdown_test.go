@@ -62,6 +62,11 @@ func TestBlogTranslationPreservesMarkdownStructure(t *testing.T) {
 	require.Contains(t, output.Markdown, "`curl /v1/models`")
 }
 
+func TestBlogMarkdownProtectedPreservesMultilineCodeSpan(t *testing.T) {
+	markdown := "运行 `` console.log(`keep`)\nnext() ``。\n"
+	require.Equal(t, []string{"code:console.log(`keep`)\nnext()"}, blogMarkdownProtected(markdown))
+}
+
 func TestBlogTranslationBatchesLongContentAndRejectsMissingSegments(t *testing.T) {
 	post := BlogPost{
 		BlogAdminSummary: BlogAdminSummary{BlogFields: BlogFields{Slug: "article", Title: "Título"}, Locale: "pt-BR"},

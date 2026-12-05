@@ -36,11 +36,14 @@ func TestInvoiceRoutesPostgresConfigAndWebhook(t *testing.T) {
 	defer cancel()
 	adminDB, err := sql.Open("postgres", dsn)
 	require.NoError(t, err)
-	defer adminDB.Close()
+	t.Cleanup(func() { require.NoError(t, adminDB.Close()) })
 	schema := "invoice_routes_" + strings.ReplaceAll(uuid.NewString(), "-", "")
 	_, err = adminDB.ExecContext(ctx, "CREATE SCHEMA "+pq.QuoteIdentifier(schema))
 	require.NoError(t, err)
-	defer adminDB.Exec("DROP SCHEMA " + pq.QuoteIdentifier(schema) + " CASCADE")
+	t.Cleanup(func() {
+		_, err := adminDB.Exec("DROP SCHEMA " + pq.QuoteIdentifier(schema) + " CASCADE")
+		require.NoError(t, err)
+	})
 
 	dbURL, err := url.Parse(dsn)
 	require.NoError(t, err)
@@ -49,7 +52,7 @@ func TestInvoiceRoutesPostgresConfigAndWebhook(t *testing.T) {
 	dbURL.RawQuery = params.Encode()
 	db, err := sql.Open("postgres", dbURL.String())
 	require.NoError(t, err)
-	defer db.Close()
+	t.Cleanup(func() { require.NoError(t, db.Close()) })
 	db.SetMaxOpenConns(1)
 	_, err = db.ExecContext(ctx, `
 		CREATE TABLE settings (key text PRIMARY KEY, value text NOT NULL, updated_at timestamptz NOT NULL);

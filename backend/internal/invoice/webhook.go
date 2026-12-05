@@ -66,9 +66,9 @@ func VerifyWebhook(headers http.Header, rawBody []byte, secret string, now time.
 		return nil, errors.New("invalid invoice webhook signature")
 	}
 	mac := hmac.New(sha256.New, []byte(secret))
-	mac.Write([]byte(stamp))
-	mac.Write([]byte("."))
-	mac.Write(rawBody)
+	_, _ = mac.Write([]byte(stamp))
+	_, _ = mac.Write([]byte("."))
+	_, _ = mac.Write(rawBody)
 	if !hmac.Equal(signature, mac.Sum(nil)) {
 		return nil, errors.New("invalid invoice webhook signature")
 	}
