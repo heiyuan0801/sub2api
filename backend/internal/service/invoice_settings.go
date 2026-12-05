@@ -220,7 +220,7 @@ func (s *InvoiceSettingsService) update(ctx context.Context, change func(context
 	if err != nil {
 		return InvoiceConfig{}, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock($1)", InvoiceConfigLockID); err != nil {
 		return InvoiceConfig{}, err
 	}
@@ -427,16 +427,16 @@ func invoiceRotationReferences(ctx context.Context, db invoiceQuery, current Inv
 	for rows.Next() {
 		var ref invoiceRotationReference
 		if err := rows.Scan(&ref.number, &ref.id, &ref.status); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return nil, err
 		}
 		references = append(references, ref)
 	}
 	if err := rows.Err(); err != nil {
-		rows.Close()
+		_ = rows.Close()
 		return nil, err
 	}
-	rows.Close()
+	_ = rows.Close()
 	if len(references) == 0 && current.Protocol == "open_v1" {
 		var pendingReview bool
 		err := db.QueryRowContext(ctx, `SELECT EXISTS (

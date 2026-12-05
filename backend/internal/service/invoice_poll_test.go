@@ -36,11 +36,14 @@ func TestInvoicePollPostgresLeasesAndRetry(t *testing.T) {
 	defer cancel()
 	admin, err := sql.Open("postgres", dsn)
 	require.NoError(t, err)
-	defer admin.Close()
+	t.Cleanup(func() { require.NoError(t, admin.Close()) })
 	schema := "invoice_poll_" + strings.ReplaceAll(uuid.NewString(), "-", "")
 	_, err = admin.ExecContext(ctx, "CREATE SCHEMA "+pq.QuoteIdentifier(schema))
 	require.NoError(t, err)
-	defer admin.Exec("DROP SCHEMA " + pq.QuoteIdentifier(schema) + " CASCADE")
+	t.Cleanup(func() {
+		_, err := admin.Exec("DROP SCHEMA " + pq.QuoteIdentifier(schema) + " CASCADE")
+		require.NoError(t, err)
+	})
 
 	dsnURL, err := url.Parse(dsn)
 	require.NoError(t, err)
@@ -49,7 +52,7 @@ func TestInvoicePollPostgresLeasesAndRetry(t *testing.T) {
 	dsnURL.RawQuery = query.Encode()
 	db, err := sql.Open("postgres", dsnURL.String())
 	require.NoError(t, err)
-	defer db.Close()
+	t.Cleanup(func() { require.NoError(t, db.Close()) })
 
 	_, err = db.ExecContext(ctx, `
 		CREATE TABLE invoice_requests (

@@ -224,7 +224,7 @@ func TestInvoiceRotationRechecksReferencesWithoutLockingDuringHTTP(t *testing.T)
 	}
 	tx, err := db.BeginTx(ctx, nil)
 	require.NoError(t, err)
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	var sharedLockAvailable bool
 	require.NoError(t, tx.QueryRowContext(ctx, `SELECT pg_try_advisory_xact_lock_shared($1)`, InvoiceConfigLockID).Scan(&sharedLockAvailable))
 	require.True(t, sharedLockAvailable, "waiting for upstream must not block invoice traffic")

@@ -22,7 +22,7 @@ func (s *InvoiceSettingsService) InvalidateProviderOptions(ctx context.Context, 
 	if err != nil {
 		return InvoiceConfig{}, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock($1)", InvoiceConfigLockID); err != nil {
 		return InvoiceConfig{}, err
 	}
@@ -92,6 +92,10 @@ func (s *InvoiceSettingsService) ProviderOptions(ctx context.Context, cfg Invoic
 		if outcome.Err != nil {
 			return nil, outcome.Err
 		}
-		return outcome.Val.(*invoice.OptionsResponse), nil
+		options, ok := outcome.Val.(*invoice.OptionsResponse)
+		if !ok {
+			return nil, errInvoiceProvider
+		}
+		return options, nil
 	}
 }
