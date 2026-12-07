@@ -52,6 +52,45 @@ func TestIdempotencyRepo_CreateProcessing_CompeteSameKey(t *testing.T) {
 	require.False(t, owner, "same scope+key hash should be de-duplicated")
 }
 
+func TestIdempotencyRepo_SystemOperationReclaimFencesStaleOwner(t *testing.T) {
+	repo := &idempotencyRepository{sql: testTx(t)}
+	ctx := context.Background()
+	now := time.Now().UTC()
+	first := service.IdempotencyRecord{
+		Scope:              uniqueTestValue(t, "system-lock"),
+		IdempotencyKeyHash: hashedTestValue(t, "system-lock"),
+		RequestFingerprint: "admin-update",
+		Status:             service.IdempotencyStatusProcessing,
+		LockedUntil:        ptrTime(now.Add(time.Minute)),
+		ExpiresAt:          now.Add(time.Hour),
+	}
+	acquired, err := repo.CreateOrReclaimSystemOperation(ctx, &first, now)
+	require.NoError(t, err)
+	require.True(t, acquired)
+
+	second := first
+	second.ID = 0
+	second.RequestFingerprint = "auto-update"
+	second.LockedUntil = ptrTime(now.Add(2 * time.Minute))
+	acquired, err = repo.CreateOrReclaimSystemOperation(ctx, &second, now)
+	require.NoError(t, err)
+	require.False(t, acquired)
+	acquired, err = repo.CreateOrReclaimSystemOperation(ctx, &second, now.Add(time.Minute))
+	require.NoError(t, err)
+	require.True(t, acquired)
+	require.NotEqual(t, first.ID, second.ID)
+
+	require.NoError(t, repo.MarkSucceeded(ctx, first.ID, 200, "stale release", now.Add(time.Hour)))
+	got, err := repo.GetByScopeAndKeyHash(ctx, second.Scope, second.IdempotencyKeyHash)
+	require.NoError(t, err)
+	require.Equal(t, service.IdempotencyStatusProcessing, got.Status)
+	require.Equal(t, second.RequestFingerprint, got.RequestFingerprint)
+
+	renewed, err := repo.ExtendProcessingLock(ctx, second.ID, second.RequestFingerprint, now.Add(3*time.Minute), now.Add(time.Hour))
+	require.NoError(t, err)
+	require.True(t, renewed)
+}
+
 func TestIdempotencyRepo_TryReclaim_StatusAndLockWindow(t *testing.T) {
 	tx := testTx(t)
 	repo := &idempotencyRepository{sql: tx}

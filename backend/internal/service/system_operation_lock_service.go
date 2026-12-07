@@ -36,14 +36,22 @@ func (l *SystemOperationLock) OperationID() string {
 }
 
 type SystemOperationLockService struct {
-	repo IdempotencyRepository
+	repo SystemOperationLockRepository
 
 	lease         time.Duration
 	renewInterval time.Duration
 	ttl           time.Duration
 }
 
-func NewSystemOperationLockService(repo IdempotencyRepository, cfg IdempotencyConfig) *SystemOperationLockService {
+type SystemOperationLockRepository interface {
+	CreateOrReclaimSystemOperation(ctx context.Context, record *IdempotencyRecord, now time.Time) (bool, error)
+	GetByScopeAndKeyHash(ctx context.Context, scope, keyHash string) (*IdempotencyRecord, error)
+	ExtendProcessingLock(ctx context.Context, id int64, requestFingerprint string, newLockedUntil, newExpiresAt time.Time) (bool, error)
+	MarkSucceeded(ctx context.Context, id int64, responseStatus int, responseBody string, expiresAt time.Time) error
+	MarkFailedRetryable(ctx context.Context, id int64, reason string, lockedUntil, expiresAt time.Time) error
+}
+
+func NewSystemOperationLockService(repo SystemOperationLockRepository, cfg IdempotencyConfig) *SystemOperationLockService {
 	lease := cfg.ProcessingTimeout
 	if lease <= 0 {
 		lease = 30 * time.Second
@@ -87,7 +95,7 @@ func (s *SystemOperationLockService) Acquire(ctx context.Context, operationID st
 		ExpiresAt:          expiresAt,
 	}
 
-	owner, err := s.repo.CreateProcessing(ctx, record)
+	owner, err := s.repo.CreateOrReclaimSystemOperation(ctx, record, now)
 	if err != nil {
 		return nil, ErrIdempotencyStoreUnavail.WithCause(err)
 	}
@@ -99,28 +107,7 @@ func (s *SystemOperationLockService) Acquire(ctx context.Context, operationID st
 		if existing == nil {
 			return nil, ErrIdempotencyStoreUnavail
 		}
-		if existing.Status == IdempotencyStatusProcessing && existing.LockedUntil != nil && existing.LockedUntil.After(now) {
-			return nil, s.busyError(existing.RequestFingerprint, existing.LockedUntil, now)
-		}
-		reclaimed, reclaimErr := s.repo.TryReclaim(
-			ctx,
-			existing.ID,
-			existing.Status,
-			now,
-			lockedUntil,
-			expiresAt,
-		)
-		if reclaimErr != nil {
-			return nil, ErrIdempotencyStoreUnavail.WithCause(reclaimErr)
-		}
-		if !reclaimed {
-			latest, _ := s.repo.GetByScopeAndKeyHash(ctx, systemOperationLockScope, keyHash)
-			if latest != nil {
-				return nil, s.busyError(latest.RequestFingerprint, latest.LockedUntil, now)
-			}
-			return nil, ErrSystemOperationBusy
-		}
-		record.ID = existing.ID
+		return nil, s.busyError(existing.RequestFingerprint, existing.LockedUntil, now)
 	}
 
 	if record.ID == 0 {

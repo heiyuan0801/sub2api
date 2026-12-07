@@ -151,7 +151,7 @@ func (s *PaymentService) HandleStripeWebhook(ctx context.Context, body string, h
 	if err := s.attachStripeDisputesForOrder(ctx, providerID, order, n.Stripe); err != nil {
 		return err
 	}
-	if order.Status == OrderStatusExpired && order.UpdatedAt.Before(time.Now().Add(-paymentGraceMinutes*time.Minute)) {
+	if order.Status == OrderStatusExpired && order.UpdatedAt.Before(time.Now().Add(-stripeLatePaymentGrace)) {
 		return s.recordStripePaymentException(ctx, providerID, n, &order.ID, "payment_after_expiry")
 	}
 	return s.confirmPayment(ctx, order.ID, n.TradeNo, n.Amount, payment.TypeStripe, n.Metadata)

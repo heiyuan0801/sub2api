@@ -197,7 +197,7 @@ func (r InvoiceRequest) MarshalJSON() ([]byte, error) {
 		return json.Marshal(struct {
 			InvoiceUserFeeCalculation
 			InvoiceUserFields
-		}{r.InvoiceFeeCalculation.userFee(), fields})
+		}{r.userFee(), fields})
 	}
 	type record InvoiceRequest
 	return json.Marshal(record(r))

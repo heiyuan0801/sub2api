@@ -2,7 +2,7 @@
 #
 # Sub2API Installation Script
 # Sub2API 安装脚本
-# Usage: curl -sSL https://raw.githubusercontent.com/Wei-Shaw/sub2api/main/deploy/install.sh | bash
+# Usage: curl -fsSL https://raw.githubusercontent.com/heiyuan0801/sub2api/codex/multi-node-load-balancing/deploy/install.sh | sudo bash
 #
 
 set -e
@@ -31,7 +31,7 @@ CYAN='\033[0;36m'
 NC='\033[0m' # No Color
 
 # Configuration
-GITHUB_REPO="Wei-Shaw/sub2api"
+GITHUB_REPO="heiyuan0801/sub2api"
 INSTALL_DIR="/opt/sub2api"
 SERVICE_NAME="sub2api"
 SERVICE_USER="sub2api"
@@ -473,6 +473,10 @@ check_dependencies() {
         missing+=("tar")
     fi
 
+    if ! command -v jq &> /dev/null; then
+        missing+=("jq")
+    fi
+
     if [ ${#missing[@]} -gt 0 ]; then
         print_error "$(msg 'missing_deps'): ${missing[*]}"
         print_info "$(msg 'install_deps_first')"
@@ -528,10 +532,32 @@ github_api_curl() {
     fi
 }
 
-# Get latest release version
+# Use package names shared with GoReleaser. Container-only releases have no
+# usable archive or checksums and are excluded from binary installation.
+binary_release_versions() {
+    jq -r --arg platform "${OS}_${ARCH}" '
+        (if type == "array" then . else [.] end)
+        | map(select(.draft == false and (.tag_name | type == "string")))
+        | map(.tag_name as $tag
+            | ($tag | capture("^v(?<major>0|[1-9][0-9]*)\\.(?<minor>0|[1-9][0-9]*)\\.(?<patch>0|[1-9][0-9]*)-weilai\\.(?<revision>0|[1-9][0-9]*)$")) as $version
+            | select(any(.assets[]?; .name == "sub2api_\($tag[1:])_\($platform).tar.gz"))
+            | select(any(.assets[]?; .name == "checksums.txt"))
+            | {tag: $tag, order: ([$version.major, $version.minor, $version.patch, $version.revision] | map(tonumber))})
+        | sort_by(.order) | reverse | .[:20][] | .tag
+    '
+}
+
+fetch_binary_release_versions() (
+    set -o pipefail
+    local release_path=${1:-'releases?per_page=100'}
+    github_api_curl -s --connect-timeout 10 --max-time 30 "https://api.github.com/repos/${GITHUB_REPO}/${release_path}" | binary_release_versions
+)
+
 get_latest_version() {
     print_info "$(msg 'fetching_version')"
-    LATEST_VERSION=$(github_api_curl -s --connect-timeout 10 --max-time 30 "https://api.github.com/repos/${GITHUB_REPO}/releases/latest" 2>/dev/null | grep '"tag_name"' | sed -E 's/.*"([^"]+)".*/\1/')
+    local versions
+    versions=$(fetch_binary_release_versions) || versions=""
+    LATEST_VERSION=${versions%%$'\n'*}
 
     if [ -z "$LATEST_VERSION" ]; then
         print_error "$(msg 'failed_get_version')"
@@ -547,7 +573,7 @@ list_versions() {
     print_info "$(msg 'fetching_versions')"
 
     local versions
-    versions=$(github_api_curl -s --connect-timeout 10 --max-time 30 "https://api.github.com/repos/${GITHUB_REPO}/releases" 2>/dev/null | grep '"tag_name"' | sed -E 's/.*"([^"]+)".*/\1/' | head -20)
+    versions=$(fetch_binary_release_versions) || versions=""
 
     if [ -z "$versions" ]; then
         print_error "$(msg 'failed_get_version')"
@@ -580,19 +606,17 @@ validate_version() {
         version="v$version"
     fi
 
-    print_info "$(msg 'validating_version') $version" >&2
-
-    # Check if the release exists
-    local http_code
-    http_code=$(github_api_curl -s -o /dev/null -w "%{http_code}" --connect-timeout 10 --max-time 30 "https://api.github.com/repos/${GITHUB_REPO}/releases/tags/${version}" 2>/dev/null)
-
-    # Check for network errors (empty or non-numeric response)
-    if [ -z "$http_code" ] || ! [[ "$http_code" =~ ^[0-9]+$ ]]; then
-        print_error "Network error: Failed to connect to GitHub API" >&2
+    if [[ ! "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-weilai\.[0-9]+$ ]]; then
+        print_error "$(msg 'version_not_found'): $version" >&2
         exit 1
     fi
 
-    if [ "$http_code" != "200" ]; then
+    print_info "$(msg 'validating_version') $version" >&2
+
+    # Check if the release exists
+    local installable_version
+    installable_version=$(fetch_binary_release_versions "releases/tags/${version}") || installable_version=""
+    if [ "$installable_version" != "$version" ]; then
         print_error "$(msg 'version_not_found'): $version" >&2
         echo "" >&2
         list_versions >&2
@@ -606,15 +630,18 @@ validate_version() {
 # Get current installed version
 get_current_version() {
     if [ -f "$INSTALL_DIR/sub2api" ]; then
-        # Use grep -E for better compatibility (works on macOS and Linux)
-        "$INSTALL_DIR/sub2api" --version 2>/dev/null | grep -oE 'v?[0-9]+\.[0-9]+\.[0-9]+' | head -1 || echo "unknown"
+        local version
+        version=$("$INSTALL_DIR/sub2api" --version 2>&1 |
+            sed -nE 's/^.*Sub2API (v?[0-9]+\.[0-9]+\.[0-9]+(-weilai\.[0-9]+)?)(\+[^[:space:]]+)?([[:space:]].*)?$/\1/p' |
+            head -n 1)
+        printf '%s\n' "${version:-unknown}"
     else
         echo "not_installed"
     fi
 }
 
-# Download and extract
-download_and_extract() {
+# Prepare the new binary before taking a running service offline.
+prepare_release() {
     local version_num=${LATEST_VERSION#v}
     local archive_name="sub2api_${version_num}_${OS}_${ARCH}.tar.gz"
     local download_url="https://github.com/${GITHUB_REPO}/releases/download/${LATEST_VERSION}/${archive_name}"
@@ -627,18 +654,19 @@ download_and_extract() {
     trap "rm -rf $TEMP_DIR" EXIT
 
     # Download archive
-    if ! curl -sL "$download_url" -o "$TEMP_DIR/$archive_name"; then
+    if ! UPDATE_GITHUB_TOKEN= GITHUB_TOKEN= GH_TOKEN= curl -q -fsSL "$download_url" -o "$TEMP_DIR/$archive_name"; then
         print_error "$(msg 'download_failed')"
         exit 1
     fi
 
     # Download and verify checksum
     print_info "$(msg 'verifying_checksum')"
-    if curl -sL "$checksum_url" -o "$TEMP_DIR/checksums.txt" 2>/dev/null; then
-        local expected_checksum=$(grep "$archive_name" "$TEMP_DIR/checksums.txt" | awk '{print $1}')
-        local actual_checksum=$(sha256sum "$TEMP_DIR/$archive_name" | awk '{print $1}')
+    if UPDATE_GITHUB_TOKEN= GITHUB_TOKEN= GH_TOKEN= curl -q -fsSL "$checksum_url" -o "$TEMP_DIR/checksums.txt"; then
+        local expected_checksum actual_checksum
+        expected_checksum=$(awk -v archive="$archive_name" '$2 == archive {print $1; exit}' "$TEMP_DIR/checksums.txt")
+        actual_checksum=$(sha256sum "$TEMP_DIR/$archive_name" | awk '{print $1}')
 
-        if [ "$expected_checksum" != "$actual_checksum" ]; then
+        if [ -z "$expected_checksum" ] || [ "$expected_checksum" != "$actual_checksum" ]; then
             print_error "$(msg 'checksum_failed')"
             print_error "Expected: $expected_checksum"
             print_error "Actual: $actual_checksum"
@@ -646,12 +674,20 @@ download_and_extract() {
         fi
         print_success "$(msg 'checksum_verified')"
     else
-        print_warning "$(msg 'checksum_not_found')"
+        print_error "$(msg 'checksum_not_found')"
+        exit 1
     fi
 
     # Extract
     print_info "$(msg 'extracting')"
     tar -xzf "$TEMP_DIR/$archive_name" -C "$TEMP_DIR"
+    if [ ! -f "$TEMP_DIR/sub2api" ]; then
+        print_error "$(msg 'download_failed')"
+        exit 1
+    fi
+}
+
+install_prepared_release() {
 
     # Create install directory
     mkdir -p "$INSTALL_DIR"
@@ -666,6 +702,11 @@ download_and_extract() {
     fi
 
     print_success "$(msg 'binary_installed') $INSTALL_DIR/sub2api"
+}
+
+download_and_extract() {
+    prepare_release
+    install_prepared_release
 }
 
 # Create system user
@@ -718,7 +759,7 @@ install_service() {
     cat > /etc/systemd/system/sub2api.service << EOF
 [Unit]
 Description=Sub2API - AI API Gateway Platform
-Documentation=https://github.com/Wei-Shaw/sub2api
+Documentation=https://github.com/${GITHUB_REPO}/releases
 After=network.target postgresql.service redis.service
 Wants=postgresql.service redis.service
 
@@ -863,8 +904,16 @@ upgrade() {
     print_info "$(msg 'upgrading')"
 
     # Get current version
-    CURRENT_VERSION=$("$INSTALL_DIR/sub2api" --version 2>/dev/null | grep -oE 'v?[0-9]+\.[0-9]+\.[0-9]+' || echo "unknown")
+    CURRENT_VERSION=$(get_current_version)
     print_info "$(msg 'current_version'): $CURRENT_VERSION"
+
+    get_latest_version
+    if [[ "$CURRENT_VERSION" == *-weilai.* ]] &&
+        [ "$(latest_weilai_version "$CURRENT_VERSION" "$LATEST_VERSION")" = "${CURRENT_VERSION#v}" ]; then
+        print_warning "$(msg 'same_version')"
+        return
+    fi
+    prepare_release
 
     # Stop service
     if systemctl is-active --quiet sub2api; then
@@ -876,9 +925,7 @@ upgrade() {
     cp "$INSTALL_DIR/sub2api" "$INSTALL_DIR/sub2api.backup"
     print_info "$(msg 'backup_created'): $INSTALL_DIR/sub2api.backup"
 
-    # Download and install new version
-    get_latest_version
-    download_and_extract
+    install_prepared_release
 
     # Set permissions
     chown "$SERVICE_USER:$SERVICE_USER" "$INSTALL_DIR/sub2api"
@@ -888,6 +935,40 @@ upgrade() {
     systemctl start sub2api
 
     print_success "$(msg 'upgrade_complete')"
+}
+
+latest_weilai_version() {
+    printf '%s\n' "${1#v}" "${2#v}" |
+        sed 's/-weilai\././' |
+        LC_ALL=C sort -t. -k1,1nr -k2,2nr -k3,3nr -k4,4nr |
+        sed -n '1s/\.\([0-9][0-9]*\)$/-weilai.\1/p'
+}
+
+hold_automatic_updates_after_downgrade() {
+    local current=${1#v}
+    local target=${2#v}
+    if [[ ! "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+-weilai\.[0-9]+$ ]] ||
+        [ "$current" = "$target" ] ||
+        [ "$(latest_weilai_version "$current" "$target")" != "$current" ]; then
+        return 0
+    fi
+
+    local executable hold_file previous="" temporary
+    executable=$(readlink -f "$INSTALL_DIR/sub2api") || return 1
+    hold_file="$executable.auto-update-hold"
+    if [ -f "$hold_file" ]; then
+        previous=$(cat "$hold_file") || return 1
+        previous=${previous#v}
+        if [[ "$previous" =~ ^[0-9]+\.[0-9]+\.[0-9]+-weilai\.[0-9]+$ ]]; then
+            current=$(latest_weilai_version "$current" "$previous")
+        fi
+    fi
+    temporary=$(mktemp "$hold_file.XXXXXX") || return 1
+    if printf 'v%s\n' "$current" > "$temporary" && chmod 644 "$temporary" && mv -f "$temporary" "$hold_file"; then
+        return 0
+    fi
+    rm -f "$temporary"
+    return 1
 }
 
 # Install specific version (for upgrade or rollback)
@@ -918,10 +999,23 @@ install_version() {
         exit 0
     fi
 
+    LATEST_VERSION="$target_version"
+    prepare_release
+
     # Stop service if running
+    local service_was_running=false
     if systemctl is-active --quiet sub2api; then
+        service_was_running=true
         print_info "$(msg 'stopping_service')"
         systemctl stop sub2api
+    fi
+    current_version=$(get_current_version)
+    if ! hold_automatic_updates_after_downgrade "$current_version" "$target_version"; then
+        if [ "$service_was_running" = true ]; then
+            systemctl start sub2api
+        fi
+        print_error "Could not save the automatic update hold."
+        return 1
     fi
 
     # Backup current binary (for potential recovery)
@@ -936,11 +1030,7 @@ install_version() {
         print_info "$(msg 'backup_created'): $INSTALL_DIR/$backup_name"
     fi
 
-    # Set LATEST_VERSION to the target version for download_and_extract
-    LATEST_VERSION="$target_version"
-
-    # Download and install
-    download_and_extract
+    install_prepared_release
 
     # Set permissions
     chown "$SERVICE_USER:$SERVICE_USER" "$INSTALL_DIR/sub2api"
@@ -952,6 +1042,7 @@ install_version() {
     else
         print_error "$(msg 'service_start_failed')"
         print_info "sudo journalctl -u sub2api -n 50"
+        return 1
     fi
 
     # Print completion message
@@ -1146,7 +1237,6 @@ main() {
                 echo "Usage: $0 rollback -v <version>"
                 echo "       $0 rollback <version>"
                 echo ""
-                list_versions
                 exit 1
             fi
             check_root
@@ -1156,6 +1246,8 @@ main() {
             exit 0
             ;;
         list-versions|versions)
+            detect_platform
+            check_dependencies
             list_versions
             exit 0
             ;;

@@ -684,7 +684,7 @@ func ProvideIdempotencyCoordinator(repo IdempotencyRepository, cfg *config.Confi
 	return coordinator
 }
 
-func ProvideSystemOperationLockService(repo IdempotencyRepository, cfg *config.Config) *SystemOperationLockService {
+func ProvideSystemOperationLockService(repo SystemOperationLockRepository, cfg *config.Config) *SystemOperationLockService {
 	return NewSystemOperationLockService(repo, buildIdempotencyConfig(cfg))
 }
 

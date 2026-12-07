@@ -14,8 +14,40 @@ type idempotencyRepository struct {
 	sql sqlExecutor
 }
 
-func NewIdempotencyRepository(_ *dbent.Client, sqlDB *sql.DB) service.IdempotencyRepository {
+func NewIdempotencyRepository(_ *dbent.Client, sqlDB *sql.DB) *idempotencyRepository {
 	return &idempotencyRepository{sql: sqlDB}
+}
+
+// CreateOrReclaimSystemOperation gives each lease a fresh record ID, including
+// retries of the same operation ID. Former holders then cannot renew or
+// release the new lease using their previous record IDs.
+func (r *idempotencyRepository) CreateOrReclaimSystemOperation(ctx context.Context, record *service.IdempotencyRecord, now time.Time) (bool, error) {
+	query := `
+		INSERT INTO idempotency_records AS current_lock (
+			scope, idempotency_key_hash, request_fingerprint, status, locked_until, expires_at
+		) VALUES ($1, $2, $3, $4, $5, $6)
+		ON CONFLICT (scope, idempotency_key_hash) DO UPDATE SET
+			id = EXCLUDED.id,
+			request_fingerprint = EXCLUDED.request_fingerprint,
+			status = EXCLUDED.status,
+			locked_until = EXCLUDED.locked_until,
+			expires_at = EXCLUDED.expires_at,
+			response_status = NULL,
+			response_body = NULL,
+			error_reason = NULL,
+			created_at = EXCLUDED.created_at,
+			updated_at = EXCLUDED.updated_at
+		WHERE current_lock.locked_until IS NULL OR current_lock.locked_until <= $7
+		RETURNING id
+	`
+	err := scanSingleRow(ctx, r.sql, query, []any{
+		record.Scope, record.IdempotencyKeyHash, record.RequestFingerprint,
+		record.Status, record.LockedUntil, record.ExpiresAt, now,
+	}, &record.ID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 func (r *idempotencyRepository) CreateProcessing(ctx context.Context, record *service.IdempotencyRecord) (bool, error) {

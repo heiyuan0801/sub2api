@@ -83,6 +83,19 @@ type systemUpdateErrorEnvelope struct {
 	Message string `json:"message"`
 }
 
+func (r *memoryIdempotencyRepoStub) CreateOrReclaimSystemOperation(_ context.Context, record *service.IdempotencyRecord, now time.Time) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	key := r.key(record.Scope, record.IdempotencyKeyHash)
+	if existing := r.data[key]; existing != nil && existing.LockedUntil != nil && existing.LockedUntil.After(now) {
+		return false, nil
+	}
+	record.ID = r.nextID
+	r.nextID++
+	r.data[key] = r.clone(record)
+	return true, nil
+}
+
 func newSystemHandlerTestRouter(t *testing.T, updateSvc *systemHandlerUpdateServiceStub, repo *memoryIdempotencyRepoStub) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)

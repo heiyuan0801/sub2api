@@ -106,6 +106,44 @@ func TestGitHubReleaseClientRedirectAuthorization(t *testing.T) {
 	}
 }
 
+func TestGitHubReleaseAssetRedirectPolicy(t *testing.T) {
+	redirect := githubAssetCheckRedirect(nil)
+	for _, target := range []string{
+		"https://github.com/example/release",
+		"https://release-assets.githubusercontent.com/example/release",
+		"https://objects.githubusercontent.com/example/release",
+	} {
+		req, err := http.NewRequest(http.MethodGet, target, nil)
+		require.NoError(t, err)
+		require.NoError(t, redirect(req, nil))
+	}
+	for _, target := range []string{
+		"http://release-assets.githubusercontent.com/example/release",
+		"https://release-assets.githubusercontent.com:444/example/release",
+		"https://user@github.com/example/release",
+		"https://github.com.example.org/example/release",
+		"https://127.0.0.1/example/release",
+	} {
+		req, err := http.NewRequest(http.MethodGet, target, nil)
+		require.NoError(t, err)
+		require.Error(t, redirect(req, nil))
+	}
+}
+
+func TestGitHubReleaseClientLimitsChecksumSize(t *testing.T) {
+	client := newTestGitHubReleaseClient()
+	client.downloadHTTPClient.Transport = githubReleaseRoundTripFunc(func(req *http.Request) (*http.Response, error) {
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     make(http.Header),
+			Body:       io.NopCloser(strings.NewReader(strings.Repeat("x", 1024*1024+1))),
+			Request:    req,
+		}, nil
+	})
+	_, err := client.FetchChecksumFile(context.Background(), "https://github.com/test/repo/releases/download/v1/checksums.txt")
+	require.ErrorContains(t, err, "checksum file too large")
+}
+
 func TestGitHubReleaseClientDoesNotAuthorizeDownloads(t *testing.T) {
 	client := newTestGitHubReleaseClient()
 	client.updateGitHubToken = "update-secret"

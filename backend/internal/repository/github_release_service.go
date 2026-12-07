@@ -61,6 +61,7 @@ func NewGitHubReleaseClient(proxyURL string, allowDirectOnProxyError bool) servi
 		downloadClient = &http.Client{Timeout: 10 * time.Minute}
 	}
 	downloadClient = cloneHTTPClient(downloadClient)
+	downloadClient.CheckRedirect = githubAssetCheckRedirect(downloadClient.CheckRedirect)
 
 	return &githubReleaseClient{
 		httpClient:         apiClient,
@@ -83,6 +84,26 @@ func githubAPICheckRedirect(previous func(*http.Request, []*http.Request) error)
 	return func(req *http.Request, via []*http.Request) error {
 		if !isGitHubAPIURL(req.URL) {
 			req.Header.Del("Authorization")
+		}
+		if previous != nil {
+			return previous(req, via)
+		}
+		return nil
+	}
+}
+
+func githubAssetCheckRedirect(previous func(*http.Request, []*http.Request) error) func(*http.Request, []*http.Request) error {
+	return func(req *http.Request, via []*http.Request) error {
+		if req.URL.Scheme != "https" || req.URL.User != nil {
+			return fmt.Errorf("invalid GitHub asset redirect")
+		}
+		switch strings.ToLower(req.URL.Host) {
+		case "github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com":
+		default:
+			return fmt.Errorf("untrusted GitHub asset redirect host: %s", req.URL.Host)
+		}
+		if len(via) >= 10 {
+			return fmt.Errorf("too many GitHub asset redirects")
 		}
 		if previous != nil {
 			return previous(req, via)
@@ -207,14 +228,18 @@ func (c *githubReleaseClient) DownloadFile(ctx context.Context, url, dest string
 
 	// SECURITY: Use LimitReader to enforce max download size even if Content-Length is missing/wrong
 	limited := io.LimitReader(resp.Body, maxSize+1)
-	written, err := io.Copy(out, limited)
+	written, copyErr := io.Copy(out, limited)
 
 	// Close file before attempting to remove (required on Windows)
-	_ = out.Close()
+	closeErr := out.Close()
 
-	if err != nil {
+	if copyErr != nil {
 		_ = os.Remove(dest) // Clean up partial file (best-effort)
-		return err
+		return copyErr
+	}
+	if closeErr != nil {
+		_ = os.Remove(dest)
+		return closeErr
 	}
 
 	// Check if we hit the limit (downloaded more than maxSize)
@@ -227,12 +252,13 @@ func (c *githubReleaseClient) DownloadFile(ctx context.Context, url, dest string
 }
 
 func (c *githubReleaseClient) FetchChecksumFile(ctx context.Context, url string) ([]byte, error) {
+	const maxChecksumSize = 1024 * 1024
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
 	}
 
-	resp, err := c.httpClient.Do(req)
+	resp, err := c.downloadHTTPClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -242,5 +268,12 @@ func (c *githubReleaseClient) FetchChecksumFile(ctx context.Context, url string)
 		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
 
-	return io.ReadAll(resp.Body)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxChecksumSize+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(body) > maxChecksumSize {
+		return nil, fmt.Errorf("checksum file too large: maximum %d bytes", maxChecksumSize)
+	}
+	return body, nil
 }

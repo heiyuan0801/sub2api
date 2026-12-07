@@ -224,7 +224,7 @@ func recordInvoiceAudit(ctx context.Context, tx *sql.Tx, reqID, actorID int64, a
 func writeInvoiceLedger(ctx context.Context, tx *sql.Tx, req *InvoiceRequest, refund bool, reason string) (*int64, error) {
 	// Write directly to the existing ledger so the NUMERIC delta, history
 	// entry, invoice transition and order links commit together.
-	delta := req.FeeBalanceAmount.Decimal.Neg()
+	delta := req.FeeBalanceAmount.Neg()
 	kind := RedeemTypeInvoiceFee
 	prefix := "ivf"
 	notes := "发票服务费扣除 - " + req.InvoiceNo

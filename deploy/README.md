@@ -60,10 +60,10 @@ Use the automated preparation script for the easiest setup:
 
 ```bash
 # Download and run the preparation script
-curl -sSL https://raw.githubusercontent.com/Wei-Shaw/sub2api/main/deploy/docker-deploy.sh | bash
+curl -fsSL https://raw.githubusercontent.com/heiyuan0801/sub2api/codex/multi-node-load-balancing/deploy/docker-deploy.sh | bash
 
 # Or download first, then run
-curl -sSL https://raw.githubusercontent.com/Wei-Shaw/sub2api/main/deploy/docker-deploy.sh -o docker-deploy.sh
+curl -fsSL https://raw.githubusercontent.com/heiyuan0801/sub2api/codex/multi-node-load-balancing/deploy/docker-deploy.sh -o docker-deploy.sh
 chmod +x docker-deploy.sh
 ./docker-deploy.sh
 ```
@@ -96,7 +96,7 @@ If you prefer manual control:
 
 ```bash
 # Clone repository
-git clone https://github.com/Wei-Shaw/sub2api.git
+git clone --branch codex/multi-node-load-balancing https://github.com/heiyuan0801/sub2api.git
 cd sub2api/deploy
 
 # Configure environment
@@ -397,17 +397,17 @@ GEMINI_OAUTH_CLIENT_SECRET=GOCSPX-your-client-secret
 
 ## Binary Installation
 
-For production servers using systemd.
+For production servers using systemd. The installer uses Bash 4+, `curl`, `jq`, and `tar` to select and verify a published WeiLai binary release.
 
 ### One-Line Installation
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/Wei-Shaw/sub2api/main/deploy/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/heiyuan0801/sub2api/codex/multi-node-load-balancing/deploy/install.sh | sudo bash
 ```
 
 ### Manual Installation
 
-1. Download the latest release from [GitHub Releases](https://github.com/Wei-Shaw/sub2api/releases)
+1. Download the latest WeiLai binary release from [GitHub Releases](https://github.com/heiyuan0801/sub2api/releases)
 2. Extract and copy the binary to `/opt/sub2api/`
 3. Copy `sub2api.service` to `/etc/systemd/system/`
 4. Run:
@@ -430,6 +430,31 @@ sudo ./install.sh upgrade
 # Uninstall
 sudo ./install.sh uninstall
 ```
+
+### Automatic Binary Updates
+
+Automatic updates are off by default. For a standalone Linux binary installation supervised by systemd with `Restart=always`, enable them with a systemd override.
+
+```bash
+sudo systemctl edit sub2api
+```
+
+```ini
+[Service]
+Environment=UPDATE_AUTO_ENABLED=true
+```
+
+```bash
+sudo systemctl restart sub2api
+```
+
+The server checks published WeiLai releases on `heiyuan0801/sub2api` five minutes after startup and then hourly. A newer release with a matching archive and checksum is installed in place, then systemd restarts the service. For clustered installations, follow the [rolling upgrade procedure](CLUSTER.md).
+
+After a rollback, automatic updates wait for a release newer than the version you rolled back from. You can still install a release explicitly.
+
+### Container Image Updates
+
+The Compose examples use `ghcr.io/heiyuan0801/sub2api:latest`. Set `SUB2API_IMAGE` in `.env` to pin a version or digest. Apply the selected image with `docker compose pull sub2api` followed by `docker compose up -d sub2api`. With the local-directory example, include `-f docker-compose.local.yml` in both commands.
 
 ### Service Management
 

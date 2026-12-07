@@ -90,6 +90,8 @@ var ProviderSet = wire.NewSet(
 	NewBatchImageRepository,
 	NewGeminiCachedContentRepository,
 	NewIdempotencyRepository,
+	wire.Bind(new(service.IdempotencyRepository), new(*idempotencyRepository)),
+	wire.Bind(new(service.SystemOperationLockRepository), new(*idempotencyRepository)),
 	NewUsageCleanupRepository,
 	NewDashboardAggregationRepository,
 	ProvideSettingRepository,

@@ -31,6 +31,8 @@ type Application struct {
 	Server        *http.Server
 	PromptAudit   *securityaudit.PromptService
 	PluginManager *service.PluginManager
+	Updater       *service.UpdateService
+	UpdateLock    *service.SystemOperationLockService
 	Cleanup       func()
 }
 
@@ -61,7 +63,7 @@ func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
 		provideCleanup,
 
 		// Application struct
-		wire.Struct(new(Application), "Server", "PromptAudit", "PluginManager", "Cleanup", "NodeRuntime", "Settings"),
+		wire.Struct(new(Application), "Server", "PromptAudit", "PluginManager", "Cleanup", "NodeRuntime", "Settings", "Updater", "UpdateLock"),
 	)
 	return nil, nil
 }

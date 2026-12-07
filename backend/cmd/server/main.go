@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -225,7 +226,28 @@ func runMainServer() error {
 	// 等待中断信号
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
-	<-quit
+	defer signal.Stop(quit)
+	if cfg.Update.AutoEnabled {
+		if reason := automaticUpdateUnavailable(cfg, runtime.GOOS, BuildType, os.Getenv("INVOCATION_ID"), runningInContainer()); reason != "" {
+			log.Printf("Automatic updates disabled: %s", reason)
+			<-quit
+		} else {
+			updateCtx, cancelUpdates := context.WithCancel(context.Background())
+			updateStopped := make(chan struct{})
+			go func() {
+				defer close(updateStopped)
+				runAutomaticUpdates(updateCtx, app.Updater, app.UpdateLock)
+			}()
+			select {
+			case <-updateStopped:
+			case <-quit:
+			}
+			cancelUpdates()
+			<-updateStopped
+		}
+	} else {
+		<-quit
+	}
 
 	log.Println("Shutting down server...")
 

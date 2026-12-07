@@ -299,7 +299,7 @@ func (c *Client) CancelInvoiceWithReason(ctx context.Context, baseURL, apiKey, o
 	return c.requestSnapshot(ctx, http.MethodPost, baseURL, apiKey, "/invoices/"+orderID+"/cancel", orderID, nil)
 }
 
-var ErrWebhookUnsupported = errors.New("Banknote OpenAPI v1 does not support webhook configuration")
+var ErrWebhookUnsupported = errors.New("webhook configuration is unsupported by Banknote OpenAPI v1")
 
 func (c *Client) GetWebhook(ctx context.Context, baseURL, apiKey string) (*WebhookConfigResponse, error) {
 	if IsOpenV1(baseURL) {

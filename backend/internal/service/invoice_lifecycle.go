@@ -895,8 +895,8 @@ func updateInvoiceFromSnapshot(ctx context.Context, tx *sql.Tx, req *InvoiceRequ
 	transition := invoiceMayTransition(req.Status, next)
 	// Preserve confirmed progress while recording subsequent uncertain V1 results.
 	keepProgress := v1 && next == InvoiceStatusUnknown && (req.Status == InvoiceStatusQueued || req.Status == InvoiceStatusPending)
-	if req.RedFlushStatus == InvoiceRedFlushCompleted || stale ||
-		(!transition && !keepProgress && !(req.Status == InvoiceStatusCompleted && redFlush)) {
+	applyRedFlush := req.Status == InvoiceStatusCompleted && redFlush
+	if req.RedFlushStatus == InvoiceRedFlushCompleted || stale || (!transition && !keepProgress && !applyRedFlush) {
 		_, err := tx.ExecContext(ctx, `UPDATE invoice_requests SET last_webhook_sequence = $2, last_synced_at = $3 WHERE id = $1`,
 			req.ID, req.LastWebhookSequence, now)
 		req.LastSyncedAt = &now

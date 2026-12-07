@@ -44,6 +44,10 @@ func TestSystemOperationLockService_RenewLease(t *testing.T) {
 		ProcessingTimeout:  1200 * time.Millisecond,
 	})
 
+	first, err := svc.Acquire(context.Background(), "op-first")
+	require.NoError(t, err)
+	require.NoError(t, svc.Release(context.Background(), first, true, ""))
+
 	lock, err := svc.Acquire(context.Background(), "op-renew")
 	require.NoError(t, err)
 	require.NotNil(t, lock)
@@ -55,6 +59,8 @@ func TestSystemOperationLockService_RenewLease(t *testing.T) {
 	initial, _ := repo.GetByScopeAndKeyHash(context.Background(), systemOperationLockScope, keyHash)
 	require.NotNil(t, initial)
 	require.NotNil(t, initial.LockedUntil)
+	require.Equal(t, "op-renew", initial.RequestFingerprint)
+	require.NotEqual(t, first.recordID, lock.recordID)
 	initialLockedUntil := *initial.LockedUntil
 
 	time.Sleep(1500 * time.Millisecond)
@@ -130,6 +136,7 @@ func TestSystemOperationLockService_SameOperationIDRetryWhileRunning(t *testing.
 	lock2, err := svc.Acquire(context.Background(), "op-same")
 	require.NoError(t, err)
 	require.NotNil(t, lock2)
+	require.NotEqual(t, lock1.recordID, lock2.recordID)
 	require.NoError(t, svc.Release(context.Background(), lock2, true, ""))
 }
 
@@ -157,18 +164,29 @@ func TestSystemOperationLockService_RecoverAfterLeaseExpired(t *testing.T) {
 	require.NoError(t, svc.Release(context.Background(), lock2, true, ""))
 }
 
+func (r *inMemoryIdempotencyRepo) CreateOrReclaimSystemOperation(_ context.Context, record *IdempotencyRecord, now time.Time) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	key := r.key(record.Scope, record.IdempotencyKeyHash)
+	if existing := r.data[key]; existing != nil && existing.LockedUntil != nil && existing.LockedUntil.After(now) {
+		return false, nil
+	}
+	record.ID = r.nextID
+	r.nextID++
+	r.data[key] = cloneRecord(record)
+	return true, nil
+}
+
 type systemLockRepoStub struct {
 	createOwner bool
 	createErr   error
 	existing    *IdempotencyRecord
 	getErr      error
-	reclaimOK   bool
-	reclaimErr  error
 	markSuccErr error
 	markFailErr error
 }
 
-func (s *systemLockRepoStub) CreateProcessing(context.Context, *IdempotencyRecord) (bool, error) {
+func (s *systemLockRepoStub) CreateOrReclaimSystemOperation(context.Context, *IdempotencyRecord, time.Time) (bool, error) {
 	if s.createErr != nil {
 		return false, s.createErr
 	}
@@ -182,13 +200,6 @@ func (s *systemLockRepoStub) GetByScopeAndKeyHash(context.Context, string, strin
 	return cloneRecord(s.existing), nil
 }
 
-func (s *systemLockRepoStub) TryReclaim(context.Context, int64, string, time.Time, time.Time, time.Time) (bool, error) {
-	if s.reclaimErr != nil {
-		return false, s.reclaimErr
-	}
-	return s.reclaimOK, nil
-}
-
 func (s *systemLockRepoStub) ExtendProcessingLock(context.Context, int64, string, time.Time, time.Time) (bool, error) {
 	return true, nil
 }
@@ -199,10 +210,6 @@ func (s *systemLockRepoStub) MarkSucceeded(context.Context, int64, int, string, 
 
 func (s *systemLockRepoStub) MarkFailedRetryable(context.Context, int64, string, time.Time, time.Time) error {
 	return s.markFailErr
-}
-
-func (s *systemLockRepoStub) DeleteExpired(context.Context, time.Time, int) (int64, error) {
-	return 0, nil
 }
 
 func TestSystemOperationLockService_InputAndStoreErrorBranches(t *testing.T) {
@@ -234,7 +241,7 @@ func TestSystemOperationLockService_InputAndStoreErrorBranches(t *testing.T) {
 	require.Equal(t, infraerrors.Code(ErrIdempotencyStoreUnavail), infraerrors.Code(err))
 }
 
-func TestSystemOperationLockService_ExistingNilAndReclaimBranches(t *testing.T) {
+func TestSystemOperationLockService_AcquireConflictBranches(t *testing.T) {
 	now := time.Now()
 	repo := &systemLockRepoStub{
 		createOwner: false,
@@ -257,13 +264,12 @@ func TestSystemOperationLockService_ExistingNilAndReclaimBranches(t *testing.T) 
 		LockedUntil:        ptrTime(now.Add(-time.Second)),
 		ExpiresAt:          now.Add(time.Hour),
 	}
-	repo.reclaimErr = errors.New("reclaim failed")
+	repo.getErr = errors.New("get failed")
 	_, err = svc.Acquire(context.Background(), "op")
 	require.Error(t, err)
 	require.Equal(t, infraerrors.Code(ErrIdempotencyStoreUnavail), infraerrors.Code(err))
 
-	repo.reclaimErr = nil
-	repo.reclaimOK = false
+	repo.getErr = nil
 	_, err = svc.Acquire(context.Background(), "op")
 	require.Error(t, err)
 	require.Equal(t, infraerrors.Code(ErrSystemOperationBusy), infraerrors.Code(err))
