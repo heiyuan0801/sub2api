@@ -44,6 +44,15 @@
             <Icon name="book" size="md" />
           </RouterLink>
           <RouterLink
+            :to="localizedPublicPath('/download', locale)"
+            :title="t('publicPortal.nav.download')"
+            :aria-label="t('publicPortal.nav.download')"
+            class="flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-dark-400 dark:hover:bg-dark-800 dark:hover:text-white"
+          >
+            <Download class="size-4" aria-hidden="true" />
+            <span class="hidden sm:inline">{{ t('publicPortal.nav.download') }}</span>
+          </RouterLink>
+          <RouterLink
             :to="localizedPublicPath('/blog', locale)"
             :title="t('blog.title')"
             :aria-label="t('blog.title')"
@@ -189,7 +198,7 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowRight, Check, Newspaper } from '@lucide/vue'
+import { ArrowRight, Check, Download, Newspaper } from '@lucide/vue'
 
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { getActivePinia } from 'pinia'

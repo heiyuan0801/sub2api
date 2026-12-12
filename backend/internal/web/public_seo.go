@@ -16,11 +16,12 @@ import (
 )
 
 const (
-	seoHomePath    = "/home"
-	seoMarketPath  = "/model-plaza"
-	seoDocsPath    = "/docs"
-	seoBlogPath    = "/blog"
-	seoSettingsTTL = 15 * time.Second
+	seoHomePath     = "/home"
+	seoMarketPath   = "/model-plaza"
+	seoDownloadPath = "/download"
+	seoDocsPath     = "/docs"
+	seoBlogPath     = "/blog"
+	seoSettingsTTL  = 15 * time.Second
 )
 
 type PublicSEOSettings struct {
@@ -121,6 +122,8 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 		}
 		path = seoMarketPath
 		meta.Title, meta.Description = language.market.title, language.market.description
+	case seoDownloadPath:
+		meta.Title, meta.Description = language.download.title, language.download.description
 	case seoDocsPath:
 		if s.docs == nil {
 			return meta, true
@@ -191,7 +194,7 @@ func (s *PublicSEO) PageMetadata(request *http.Request) (PageMetadata, bool) {
 		return meta, true
 	}
 	variant := "en"
-	if (path == seoHomePath && !settings.CustomHome) || path == seoMarketPath {
+	if (path == seoHomePath && !settings.CustomHome) || path == seoMarketPath || path == seoDownloadPath {
 		variant = language.code
 		meta.Alternates = seoAlternates(settings.FrontendURL, path)
 	}
@@ -313,7 +316,7 @@ func seoJSONLD(siteName, siteURL, path string, meta PageMetadata) []byte {
 	}
 	pageType := "CollectionPage"
 	switch {
-	case path == seoHomePath:
+	case path == seoHomePath || path == seoDownloadPath:
 		pageType = "WebPage"
 	case path == seoBlogPath:
 		pageType = "Blog"
@@ -353,7 +356,7 @@ func (s *PublicSEO) Sitemap(w http.ResponseWriter, request *http.Request) {
 		XHTML: "http://www.w3.org/1999/xhtml",
 	}
 	if loaded && !settings.BackendMode && settings.FrontendURL != "" {
-		paths := []string{seoHomePath}
+		paths := []string{seoHomePath, seoDownloadPath}
 		if settings.MarketPublic {
 			paths = append(paths, seoMarketPath)
 		}

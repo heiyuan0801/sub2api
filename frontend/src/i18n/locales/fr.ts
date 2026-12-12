@@ -670,6 +670,10 @@ export default {
     }
   },
   seo: {
+    download: {
+      title: 'Télécharger WeiLai pour ordinateur',
+      description: 'Téléchargez WeiLai, assistant de programmation IA pour macOS et Windows, et consultez les dernières notes de version.'
+    },
     home: {
       title: 'Passerelle API de modèles d’IA',
       description: 'Accédez aux modèles d’IA via une API unifiée et consultez les tarifs et guides d’intégration.'
@@ -748,7 +752,27 @@ export default {
     }
   },
   publicPortal: {
+    download: {
+      title: 'WeiLai Desktop',
+      subtitle: 'Un assistant de programmation IA basé sur OpenCode Rune. Connectez-vous avec votre compte WeiLai.Chat ou votre clé API pour changer de modèle, déléguer des tâches, relire le code et créer des images dans Studio.',
+      stable: 'Version stable',
+      choose: 'Choisir une version',
+      downloadFor: 'Télécharger pour {platform}',
+      installers: 'Programmes d’installation',
+      allVersions: 'Toutes les versions',
+      notes: 'Nouveautés',
+      fullNotes: 'Notes complètes',
+      unavailable: 'La dernière version est indisponible. Téléchargez-la sur GitHub.',
+      retry: 'Réessayer',
+      stale: 'Version en cache. Consultez GitHub pour la dernière version.',
+      preview: 'Agrandir la discussion et la revue de code dans WeiLai',
+      close: 'Fermer l’aperçu',
+      loading: 'Recherche de la dernière version',
+      macHint: 'Consultez la puce dans À propos de ce Mac.',
+      windowsHint: 'Vérifiez le type du système dans Paramètres → Système → Informations système.'
+    },
     nav: {
+      download: 'Télécharger',
       quickstart: 'Démarrage rapide',
       serviceStatus: 'État du service',
       support: 'Support',

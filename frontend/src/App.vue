@@ -87,7 +87,7 @@ function updateDocumentHead() {
     type: page.type,
     locale: customHome ? undefined : getLocale(),
     urlLocale,
-    translated: page.key === 'market' || (page.key === 'home' && !customHome),
+    translated: page.key === 'download' || page.key === 'market' || (page.key === 'home' && !customHome),
   })
 }
 

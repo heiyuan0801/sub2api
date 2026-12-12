@@ -24,6 +24,10 @@ import cluster from './cluster'
 export default {
   ...planOps,
   seo: {
+    download: {
+      title: '下载 WeiLai 桌面版',
+      description: '下载适用于 macOS 和 Windows 的 WeiLai AI 编程助手，查看最新版本说明和安装包。'
+    },
     home: { title: 'AI 模型 API 网关', description: '通过统一 API 接入 AI 模型，查看模型定价和接入指南。' },
     market: { title: '模型市场', description: '按分组比较 AI 模型的输入、输出和缓存价格。' },
     docs: { title: 'API 文档', description: '查看 AI API 接入、客户端配置和 API 密钥管理指南。' },

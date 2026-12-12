@@ -1,5 +1,25 @@
 export default {
+  download: {
+    title: 'WeiLai Desktop',
+    subtitle: 'An AI coding assistant built on OpenCode Rune. Sign in with your WeiLai.Chat account or API key to switch models, delegate tasks, review code and generate images in Studio.',
+    stable: 'Latest stable',
+    choose: 'Choose a download',
+    downloadFor: 'Download for {platform}',
+    installers: 'Installers',
+    allVersions: 'All releases',
+    notes: 'Release notes',
+    fullNotes: 'Full release notes',
+    unavailable: 'Unable to load the latest version. Download directly from GitHub.',
+    retry: 'Retry',
+    stale: 'Showing the last available release. Check GitHub for the latest version.',
+    preview: 'Enlarge the WeiLai chat and code review preview',
+    close: 'Close preview',
+    loading: 'Checking for the latest release',
+    macHint: 'Check the chip in About This Mac.',
+    windowsHint: 'Find System type in Settings → System → About.'
+  },
   nav: {
+    download: 'Download',
     quickstart: 'Quickstart',
     serviceStatus: 'Service Status',
     support: 'Support',

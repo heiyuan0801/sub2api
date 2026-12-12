@@ -670,6 +670,10 @@ export default {
     }
   },
   seo: {
+    download: {
+      title: 'WeiLai Desktop herunterladen',
+      description: 'WeiLai für macOS und Windows herunterladen. Hier finden Sie die neuesten Installationsdateien und Versionshinweise.'
+    },
     home: {
       title: 'KI-Modell-API-Gateway',
       description: 'Greifen Sie über eine einheitliche API auf KI-Modelle zu und vergleichen Sie Preise und Integrationsleitfäden.'
@@ -748,7 +752,27 @@ export default {
     }
   },
   publicPortal: {
+    download: {
+      title: 'WeiLai Desktop',
+      subtitle: 'KI-Programmierassistent auf Basis von OpenCode Rune. Mit Ihrem WeiLai.Chat-Konto oder API-Schlüssel können Sie Modelle wechseln, Aufgaben verteilen, Code prüfen und in Studio Bilder erstellen.',
+      stable: 'Stabile Version',
+      choose: 'Download auswählen',
+      downloadFor: 'Download für {platform}',
+      installers: 'Installationsdateien',
+      allVersions: 'Alle Versionen',
+      notes: 'Versionshinweise',
+      fullNotes: 'Alle Änderungen',
+      unavailable: 'Aktuelle Version nicht verfügbar. Laden Sie WeiLai direkt von GitHub herunter.',
+      retry: 'Erneut versuchen',
+      stale: 'Die zuletzt geladene Version wird angezeigt. Die aktuelle Version finden Sie auf GitHub.',
+      preview: 'Chat und Codeprüfung in WeiLai vergrößern',
+      close: 'Vorschau schließen',
+      loading: 'Aktuelle Version wird abgerufen',
+      macHint: 'Den Chip finden Sie unter „Über diesen Mac“.',
+      windowsHint: 'Sie finden den Systemtyp unter Einstellungen → System → Info.'
+    },
     nav: {
+      download: 'Download',
       quickstart: 'Schnellstart',
       serviceStatus: 'Dienststatus',
       support: 'Support',

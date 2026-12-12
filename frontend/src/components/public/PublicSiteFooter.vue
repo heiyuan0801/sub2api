@@ -23,6 +23,7 @@
         <h2>{{ isLanding ? copy.products : t('publicSite.footer.platform') }}</h2>
         <a v-if="isLanding" href="#features">{{ t('publicHome.services.title') }}</a>
         <RouterLink v-if="showModels" :to="localizedPublicPath('/model-plaza', locale)">{{ t(isLanding ? 'publicSite.market.heading' : 'publicSite.nav.models') }}</RouterLink>
+        <RouterLink :to="localizedPublicPath('/download', locale)">{{ t('publicPortal.nav.download') }}</RouterLink>
         <RouterLink v-if="isLanding" to="/keys">{{ t('keys.title') }}</RouterLink>
         <RouterLink v-if="isLanding && showMonitor" to="/monitor">{{ t('nav.channelStatus') }}</RouterLink>
         <RouterLink :to="dashboardTarget">{{ t('publicSite.nav.console') }}</RouterLink>

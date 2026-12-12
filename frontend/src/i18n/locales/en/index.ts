@@ -24,6 +24,10 @@ import cluster from './cluster'
 export default {
   ...planOps,
   seo: {
+    download: {
+      title: 'Download WeiLai Desktop',
+      description: 'Get the WeiLai AI coding assistant for macOS and Windows, with the latest installers and release notes.'
+    },
     home: { title: 'AI Model API Gateway', description: 'Access AI models through a unified API and browse model pricing and integration guides.' },
     market: { title: 'Model Market', description: 'Compare AI models and see input, output and cache prices by group.' },
     docs: { title: 'API Documentation', description: 'Learn how to connect to the AI API, configure clients and manage API keys.' },

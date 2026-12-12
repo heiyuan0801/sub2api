@@ -27,7 +27,7 @@ export function matchBrowserLocale(language: string): LocaleCode | undefined {
 }
 
 export function localeHasPublicUrl(path: string): boolean {
-  return /^\/(?:home|model-plaza|model-market|models|quickstart|status|support|terms|docs(?:\/[a-z0-9-]+)?)\/?$/.test(path)
+  return /^\/(?:home|model-plaza|model-market|models|quickstart|download|status|support|terms|docs(?:\/[a-z0-9-]+)?)\/?$/.test(path)
     || /^\/blog(?:\/(?:[\p{L}\p{N}-]|%[\da-f]{2})+)?\/?$/iu.test(path)
 }
 

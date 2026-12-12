@@ -245,6 +245,7 @@ func RegisterAuthRoutes(
 	{
 		settings.GET("/public", h.Setting.GetPublicSettings)
 		settings.GET("/website-status", newWebsiteStatusHandler())
+		settings.GET("/desktop-release", newDesktopReleaseHandler())
 		settings.GET("/email-unsubscribe", h.Setting.UnsubscribeNotificationEmail)
 	}
 

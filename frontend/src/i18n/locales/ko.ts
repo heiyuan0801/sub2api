@@ -658,6 +658,10 @@ export default {
     }
   },
   "seo": {
+    "download": {
+      "title": "WeiLai 데스크톱 다운로드",
+      "description": "macOS와 Windows용 WeiLai AI 코딩 도우미의 최신 설치 파일과 릴리스 노트를 확인하세요."
+    },
     "home": {
       "title": "AI 모델 API 게이트웨이",
       "description": "통합 API로 AI 모델에 연결하고 모델 요금과 연동 가이드를 확인하세요."
@@ -736,7 +740,27 @@ export default {
     }
   },
   "publicPortal": {
+    "download": {
+      "title": "WeiLai 데스크톱",
+      "subtitle": "OpenCode Rune 기반의 AI 코딩 도우미입니다. WeiLai.Chat 계정이나 API 키로 로그인해 모델을 바꾸고 작업을 나누고 코드를 검토하세요. Studio에서 이미지도 생성할 수 있습니다.",
+      "stable": "최신 안정 버전",
+      "choose": "다운로드 선택",
+      "downloadFor": "{platform}용 다운로드",
+      "installers": "설치 파일",
+      "allVersions": "모든 버전",
+      "notes": "릴리스 노트",
+      "fullNotes": "전체 내용 보기",
+      "unavailable": "최신 버전을 불러올 수 없습니다. GitHub에서 다운로드하세요.",
+      "retry": "다시 시도",
+      "stale": "이전에 불러온 버전입니다. GitHub에서 최신 버전을 확인하세요.",
+      "preview": "WeiLai 대화 및 코드 검토 화면 확대",
+      "close": "미리보기 닫기",
+      "loading": "최신 버전 확인 중",
+      "macHint": "이 Mac에 관하여에서 칩을 확인하세요.",
+      "windowsHint": "설정 → 시스템 → 정보에서 시스템 종류를 확인하세요."
+    },
     "nav": {
+      "download": "다운로드",
       "quickstart": "빠른 시작",
       "serviceStatus": "서비스 상태",
       "support": "지원",

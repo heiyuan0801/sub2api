@@ -1,5 +1,25 @@
 export default {
+  download: {
+    title: 'WeiLai 桌面版',
+    subtitle: '基于 OpenCode Rune 的 AI 编程助手。用 WeiLai.Chat 账号或 API 密钥登录，就能切换模型、分配编程任务、审阅代码，还能在 Studio 里生成图片。',
+    stable: '最新稳定版',
+    choose: '查看下载选项',
+    downloadFor: '下载 {platform} 版',
+    installers: '安装包',
+    allVersions: '所有版本',
+    notes: '版本更新',
+    fullNotes: '查看完整说明',
+    unavailable: '暂时无法获取最新版本，请前往 GitHub 下载。',
+    retry: '重试',
+    stale: '目前显示的是上次获取的版本，请前往 GitHub 确认最新版本。',
+    preview: '放大查看 WeiLai 的对话和代码审阅界面',
+    close: '关闭预览',
+    loading: '正在获取最新版本',
+    macHint: '在“关于本机”中查看芯片型号。',
+    windowsHint: '在“设置 → 系统 → 系统信息”中查看系统类型。'
+  },
   nav: {
+    download: '下载',
     quickstart: '快速开始',
     serviceStatus: '服务状态',
     support: '技术支持',

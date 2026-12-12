@@ -99,6 +99,8 @@ func TestPublicSEOPageMetadata(t *testing.T) {
 		{"/model-plaza?lang=en", "Model Market · Example", "/model-plaza", "en", false, allAlternates},
 		{"/model-market?lang=ja", "モデルマーケット · Example", "/model-plaza?lang=ja", "ja", false, allAlternates},
 		{"/model-plaza?lang=de", "Modellkatalog · Example", "/model-plaza?lang=de", "de", false, allAlternates},
+		{"/download?lang=zh", "下载 WeiLai 桌面版 · Example", "/download?lang=zh", "zh-Hans", false, allAlternates},
+		{path: "/download?invalid=1", noIndex: true},
 		{"/docs?lang=ko", "API 문서 · Example", "/docs", "ko", false, 0},
 		{"/docs/quickstart", "Quickstart · Example", "/docs/quickstart", "en", false, 0},
 		{path: "/model-plaza?embedded=1", noIndex: true},
@@ -186,6 +188,7 @@ func TestPublicSEODiscovery(t *testing.T) {
 		require.NotContains(t, w.Body.String(), "spoofed.example")
 		require.NotContains(t, w.Body.String(), "embedded")
 		if want != 0 {
+			require.Contains(t, w.Body.String(), "<loc>https://gateway.example/download</loc>")
 			require.Contains(t, w.Body.String(), `xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"`)
 			require.Contains(t, w.Body.String(), `xmlns:xhtml="http://www.w3.org/1999/xhtml"`)
 			if settings.CustomHome {
@@ -210,14 +213,14 @@ func TestPublicSEODiscovery(t *testing.T) {
 			require.NotContains(t, w.Body.String(), "Sitemap:")
 		}
 	}
-	readSitemap(len(seoLanguages) + 1)
+	readSitemap(2*len(seoLanguages) + 1)
 	readRobots(true)
 	settings.MarketPublic = true
 	seo.Invalidate()
-	readSitemap(2*len(seoLanguages) + 1)
+	readSitemap(3*len(seoLanguages) + 1)
 	settings.CustomHome = true
 	seo.Invalidate()
-	readSitemap(len(seoLanguages) + 2)
+	readSitemap(2*len(seoLanguages) + 2)
 	settings.CustomHome = false
 	settings.BackendMode = true
 	seo.Invalidate()

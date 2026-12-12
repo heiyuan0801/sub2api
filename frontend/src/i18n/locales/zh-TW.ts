@@ -658,6 +658,10 @@ export default {
     }
   },
   "seo": {
+    "download": {
+      "title": "下載 WeiLai 桌面版",
+      "description": "下載適用於 macOS 和 Windows 的 WeiLai AI 程式設計助手，查看最新版本說明與安裝檔。"
+    },
     "home": {
       "title": "AI 模型 API 閘道",
       "description": "透過統一 API 串接 AI 模型，查看模型價格與串接指南。"
@@ -736,7 +740,27 @@ export default {
     }
   },
   "publicPortal": {
+    "download": {
+      "title": "WeiLai 桌面版",
+      "subtitle": "基於 OpenCode Rune 的 AI 程式設計助手。用 WeiLai.Chat 帳號或 API 金鑰登入，即可切換模型、分派任務、審閱程式碼，還能在 Studio 產生圖片。",
+      "stable": "最新穩定版",
+      "choose": "查看下載選項",
+      "downloadFor": "下載 {platform} 版",
+      "installers": "安裝檔",
+      "allVersions": "所有版本",
+      "notes": "版本更新",
+      "fullNotes": "查看完整說明",
+      "unavailable": "目前無法取得最新版本，請前往 GitHub 下載。",
+      "retry": "重試",
+      "stale": "目前顯示上次取得的版本。請前往 GitHub 確認最新版本。",
+      "preview": "放大查看 WeiLai 對話與程式碼審閱畫面",
+      "close": "關閉預覽",
+      "loading": "正在取得最新版本",
+      "macHint": "在「關於這台 Mac」中查看晶片型號。",
+      "windowsHint": "在「設定 → 系統 → 關於」中查看系統類型。"
+    },
     "nav": {
+      "download": "下載",
       "quickstart": "快速開始",
       "serviceStatus": "服務狀態",
       "support": "技術支援",

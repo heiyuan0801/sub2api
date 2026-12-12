@@ -4,6 +4,7 @@ import { availableLocales, DEFAULT_LOCALE, isLocaleCode, localizedPublicPath, ty
 const pages = {
   Home: { key: 'home', path: '/home', type: 'WebPage' },
   ModelPlaza: { key: 'market', path: '/model-plaza', type: 'CollectionPage' },
+  Download: { key: 'download', path: '/download', type: 'WebPage' },
   DocsIndex: { key: 'docs', path: '/docs', type: 'CollectionPage' },
   BlogIndex: { key: 'blog', path: '/blog', type: 'Blog' },
 } as const

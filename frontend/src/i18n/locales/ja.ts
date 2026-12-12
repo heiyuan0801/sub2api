@@ -658,6 +658,10 @@ export default {
     }
   },
   "seo": {
+    "download": {
+      "title": "WeiLai デスクトップ版をダウンロード",
+      "description": "macOS と Windows 向けの AI コーディングアシスタント WeiLai の最新版とリリースノート。"
+    },
     "home": {
       "title": "AIモデル APIゲートウェイ",
       "description": "統一APIでAIモデルに接続し、モデルの料金と導入ガイドを確認できます。"
@@ -736,7 +740,27 @@ export default {
     }
   },
   "publicPortal": {
+    "download": {
+      "title": "WeiLai デスクトップ版",
+      "subtitle": "OpenCode Rune ベースの AI コーディングアシスタント。WeiLai.Chat アカウントまたは API キーでログインすると、モデルの切り替え、タスクの割り当て、コードレビュー、Studio での画像生成ができます。",
+      "stable": "最新安定版",
+      "choose": "ダウンロードを選択",
+      "downloadFor": "{platform} 版を入手",
+      "installers": "インストーラー",
+      "allVersions": "すべてのバージョン",
+      "notes": "リリースノート",
+      "fullNotes": "詳細を見る",
+      "unavailable": "最新版を取得できません。GitHub からダウンロードしてください。",
+      "retry": "再試行",
+      "stale": "前回取得したバージョンです。最新版は GitHub でご確認ください。",
+      "preview": "WeiLai のチャットとコードレビュー画面を拡大",
+      "close": "プレビューを閉じる",
+      "loading": "最新版を確認中",
+      "macHint": "「この Mac について」でチップを確認できます。",
+      "windowsHint": "「設定 → システム → バージョン情報」でシステムの種類を確認できます。"
+    },
     "nav": {
+      "download": "ダウンロード",
       "quickstart": "クイックスタート",
       "serviceStatus": "サービスステータス",
       "support": "サポート",
