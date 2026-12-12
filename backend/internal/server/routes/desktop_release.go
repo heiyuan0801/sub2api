@@ -82,7 +82,7 @@ func fetchDesktopRelease(client *http.Client) *desktopRelease {
 	if err != nil {
 		return nil
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return nil
 	}
