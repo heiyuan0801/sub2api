@@ -36,12 +36,18 @@ type PublicSettingsProvider interface {
 
 // FrontendServer serves the embedded frontend with settings injection
 type FrontendServer struct {
-	distFS      fs.FS
-	fileServer  http.Handler
-	baseHTML    []byte
-	cache       *HTMLCache
-	settings    PublicSettingsProvider
-	overrideDir string // local file override directory
+	distFS             fs.FS
+	fileServer         http.Handler
+	baseHTML           []byte
+	cache              *HTMLCache
+	staticCache        *compressedAssetCache
+	routePreloads            map[string]string
+	routeExtraModulePreloads map[string][]string
+	routeStylePreloads       map[string]string
+	routeExtraStylePreloads  map[string][]string
+	localePreloads           map[string]string
+	settings           PublicSettingsProvider
+	overrideDir        string // local file override directory
 }
 
 // NewFrontendServer creates a new frontend server with settings injection
@@ -67,12 +73,18 @@ func NewFrontendServer(settingsProvider PublicSettingsProvider) (*FrontendServer
 	cache.SetBaseHTML(baseHTML)
 
 	return &FrontendServer{
-		distFS:      distFS,
-		fileServer:  http.FileServer(http.FS(distFS)),
-		baseHTML:    baseHTML,
-		cache:       cache,
-		settings:    settingsProvider,
-		overrideDir: filepath.Join("data", "public"),
+		distFS:             distFS,
+		fileServer:         http.FileServer(http.FS(distFS)),
+		baseHTML:           baseHTML,
+		cache:              cache,
+		staticCache:        newCompressedAssetCache(),
+		routePreloads:            scanRouteModulePreloads(distFS),
+		routeExtraModulePreloads: scanRouteExtraModulePreloads(distFS),
+		routeStylePreloads:       scanRouteStylePreloads(distFS),
+		routeExtraStylePreloads:  scanRouteExtraStylePreloads(distFS),
+		localePreloads:           scanLocaleModulePreloads(distFS),
+		settings:           settingsProvider,
+		overrideDir:        filepath.Join("data", "public"),
 	}, nil
 }
 
@@ -88,8 +100,8 @@ func (s *FrontendServer) Middleware(providers ...PageMetadataProvider) gin.Handl
 	return func(c *gin.Context) {
 		path := c.Request.URL.Path
 
-		// Skip API routes
-		if shouldBypassEmbeddedFrontend(path) {
+		// Skip API routes (allow unauthenticated non-JSON GET/HEAD /models/:modelId through to SEO SPA when providers are active)
+		if shouldBypassEmbeddedFrontendRequest(c.Request, len(providers) > 0) {
 			c.Next()
 			return
 		}
@@ -108,6 +120,15 @@ func (s *FrontendServer) Middleware(providers ...PageMetadataProvider) gin.Handl
 					break
 				}
 			}
+			if meta != nil && strings.HasPrefix(meta.RedirectURL, "/") && !strings.HasPrefix(meta.RedirectURL, "//") {
+				status := meta.Status
+				if status == 0 {
+					status = http.StatusMovedPermanently
+				}
+				c.Redirect(status, meta.RedirectURL)
+				c.Abort()
+				return
+			}
 			s.serveIndexHTML(c, meta)
 			return
 		}
@@ -117,7 +138,11 @@ func (s *FrontendServer) Middleware(providers ...PageMetadataProvider) gin.Handl
 			return
 		}
 
-		// Serve static files normally (hashed assets get long-lived cache headers)
+		// Serve static files normally (compressible assets use in-memory br/gzip cache;
+		// hashed assets get long-lived immutable cache headers).
+		if s.staticCache.serve(c, s.distFS, cleanPath) {
+			return
+		}
 		applyStaticAssetCacheHeaders(c.Writer.Header(), cleanPath)
 		s.fileServer.ServeHTTP(c.Writer, c.Request)
 		c.Abort()
@@ -163,11 +188,29 @@ func (s *FrontendServer) serveIndexHTML(c *gin.Context, metadata ...*PageMetadat
 			if meta.Status != 0 {
 				status = meta.Status
 			}
-			c.Header("Cache-Control", "private, no-store")
 			if meta.NoIndex {
 				c.Header("X-Robots-Tag", "noindex")
 			}
 			content = injectPageMetadata(content, *meta, nonce)
+		}
+		if status == http.StatusOK && c.Request != nil && c.Request.URL != nil {
+			if preloadHref := matchRouteModulePreload(s.routePreloads, c.Request.URL.Path); preloadHref != "" {
+				content = injectModulePreload(content, preloadHref)
+			}
+			for _, extraJS := range matchRouteExtraPreloads(s.routeExtraModulePreloads, c.Request.URL.Path) {
+				content = injectModulePreload(content, extraJS)
+			}
+			if styleHref := matchRouteStylePreload(s.routeStylePreloads, c.Request.URL.Path); styleHref != "" {
+				content = injectStylePreload(content, styleHref)
+			}
+			for _, extraCSS := range matchRouteExtraPreloads(s.routeExtraStylePreloads, c.Request.URL.Path) {
+				content = injectStylePreload(content, extraCSS)
+			}
+			if meta != nil && !meta.NoIndex {
+				for _, localeHref := range matchLocaleModulePreloadsForLanguage(s.localePreloads, c.Request.URL.RawQuery, meta.Language) {
+					content = injectModulePreloadCrossorigin(content, localeHref)
+				}
+			}
 		}
 		c.Data(status, "text/html; charset=utf-8", content)
 		c.Abort()
@@ -333,6 +376,7 @@ func ServeEmbeddedFrontend() gin.HandlerFunc {
 		panic("failed to get dist subdirectory: " + err.Error())
 	}
 	fileServer := http.FileServer(http.FS(distFS))
+	staticCache := newCompressedAssetCache()
 	overrideDir := filepath.Join("data", "public")
 
 	return func(c *gin.Context) {
@@ -352,6 +396,9 @@ func ServeEmbeddedFrontend() gin.HandlerFunc {
 			_ = file.Close()
 			// Try local override first
 			if tryServeOverrideFile(c, overrideDir, cleanPath) {
+				return
+			}
+			if staticCache.serve(c, distFS, cleanPath) {
 				return
 			}
 			applyStaticAssetCacheHeaders(c.Writer.Header(), cleanPath)
@@ -379,11 +426,46 @@ func tryServeOverrideFile(c *gin.Context, overrideDir, cleanPath string) bool {
 	return true
 }
 
+func shouldBypassEmbeddedFrontendRequest(req *http.Request, hasSEOProvider bool) bool {
+	if req == nil {
+		return false
+	}
+	trimmed := strings.TrimSpace(req.URL.Path)
+	if hasSEOProvider && strings.HasPrefix(trimmed, "/models/") && trimmed != "/models/" {
+		// Authenticated gateway clients, non-GET/HEAD calls, and explicit JSON callers
+		// must continue reaching the bare gateway API route GET /models/:model.
+		if req.Method != http.MethodGet && req.Method != http.MethodHead {
+			return true
+		}
+		if hasGatewayAPIRequestMarkers(req) {
+			return true
+		}
+		return false
+	}
+	return shouldBypassEmbeddedFrontend(trimmed)
+}
+
+func hasGatewayAPIRequestMarkers(req *http.Request) bool {
+	if req.Header.Get("Authorization") != "" ||
+		req.Header.Get("x-api-key") != "" ||
+		req.Header.Get("x-goog-api-key") != "" ||
+		req.Header.Get("api-key") != "" {
+		return true
+	}
+	if q := req.URL.Query(); q.Has("key") || q.Has("client_version") {
+		return true
+	}
+	accept := strings.ToLower(req.Header.Get("Accept"))
+	return strings.Contains(accept, "application/json") && !strings.Contains(accept, "text/html")
+}
+
 func shouldBypassEmbeddedFrontend(path string) bool {
 	trimmed := strings.TrimSpace(path)
 	return strings.HasPrefix(trimmed, "/api/") ||
 		trimmed == "/robots.txt" ||
 		trimmed == "/sitemap.xml" ||
+		trimmed == "/llms.txt" ||
+		trimmed == "/llms-full.txt" ||
 		trimmed == BlogRSSPath ||
 		trimmed == "/.well-known/oauth-protected-resource" ||
 		trimmed == "/.well-known/oauth-protected-resource/api/v1/mcp" ||
@@ -436,6 +518,7 @@ func serveIndexHTML(c *gin.Context, fsys fs.FS) {
 		return
 	}
 
+	applyHTMLNoCacheHeaders(c.Writer.Header())
 	c.Data(http.StatusOK, "text/html; charset=utf-8", content)
 	c.Abort()
 }

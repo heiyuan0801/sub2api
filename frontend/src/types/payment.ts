@@ -19,7 +19,7 @@ export type OrderStatus =
   | 'REFUNDED'
   | 'REFUND_FAILED'
 
-export type PaymentType = 'alipay' | 'wxpay' | 'alipay_direct' | 'wxpay_direct' | 'stripe' | 'easypay' | 'airwallex' | 'bepusdt'
+export type PaymentType = 'alipay' | 'wxpay' | 'alipay_direct' | 'wxpay_direct' | 'stripe' | 'easypay' | 'airwallex' | 'bepusdt' | 'waffo'
 
 export type OrderType = 'balance' | 'subscription'
 
@@ -118,6 +118,42 @@ export interface PaymentOrder {
   refund_request_reason?: string
   plan_id?: number
   provider_instance_id?: string
+}
+
+export interface ReceiptSellerInfo {
+  name: string
+  address: string
+  email: string
+  tax_id: string
+  footer_note: string
+}
+
+export interface ReceiptBuyerInfo {
+  name: string
+  email: string
+  address: string
+  country: string
+  tax_id: string
+}
+
+export interface OrderReceipt {
+  document_title: string
+  receipt_number: string
+  issued_at: string
+  paid_at?: string | null
+  order_id: number
+  out_trade_no: string
+  order_type: string
+  item_description: string
+  payment_method: string
+  status: OrderStatus | string
+  currency: string
+  pay_amount: number
+  credit_amount: number
+  bonus_amount: number
+  refund_amount: number
+  seller: ReceiptSellerInfo
+  buyer: ReceiptBuyerInfo
 }
 
 // ==================== Plans & Channels ====================

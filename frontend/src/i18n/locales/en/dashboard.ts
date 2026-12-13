@@ -59,11 +59,6 @@ export default {
     addBalanceWithCode: 'Add balance with a code'
   },
 
-  // Groups (shared)
-  groups: {
-    subscription: 'Sub'
-  },
-
   // API Keys
   keys: {
     magpie: {
@@ -208,6 +203,7 @@ export default {
         codexCli: 'Codex CLI',
         codexCliWs: 'Codex CLI (WebSocket)',
         grokCli: 'Grok CLI',
+        happywan: 'HappyWan Video',
         systemOne: 'System One',
         opencode: 'OpenCode',
       },
@@ -256,6 +252,16 @@ export default {
       minimax: {
         description: 'Configure Claude Code, Codex, or OpenCode through the current MiniMax group.',
         codexDescription: 'Configure Codex with API key authentication through the current MiniMax group.',
+        codexConfigTomlHint: 'Save config.toml and restart Codex to load the remote catalog. In local file mode, also download the catalog to the configured path.',
+        codexNote: 'Export SUB2API_API_KEY before starting Codex. The downloaded catalog contains model metadata only, not your API key.',
+      },
+      qwen: {
+        description: 'Configure OpenAI-compatible SDKs, Claude Code, or Alibaba Bailian HappyWan video generation through the current Qwen group.',
+        happywanDescription: 'Submit asynchronous HappyWan video generation tasks (text-to-video, first/last frame, multi-reference, edit, extend) and poll results through this gateway — no Alibaba WorkspaceId required on the client.',
+        happywanHttpHint: 'Two-step async flow: Step 1 returns output.task_id (PENDING); Step 2 polls every ~15s until SUCCEEDED (video_url valid 24h). Also supports POST /api/v1/tasks/TASK_ID/cancel and oss:// media inputs.',
+        happywanSdkHint: 'Install DashScope Python SDK 2.0 (dashscope>=2.0.1) and point dashscope.base_http_api_url to this gateway /api/v1. For multi-reference input.media, edit, or extend, use the native HTTP JSON body above.',
+        happywanNote: 'Video generation is billed once when task polling observes SUCCEEDED, based on output resolution (480P/720P/1080P) and billed duration (usage.duration). Save output.video_url within 24 hours.',
+        codexDescription: 'Configure Codex with API key authentication through the current Qwen group.',
         codexConfigTomlHint: 'Save config.toml and restart Codex to load the remote catalog. In local file mode, also download the catalog to the configured path.',
         codexNote: 'Export SUB2API_API_KEY before starting Codex. The downloaded catalog contains model metadata only, not your API key.',
       },
@@ -562,6 +568,7 @@ export default {
       zhipu: 'Zhipu GLM',
       deepseek: 'DeepSeek',
       minimax: 'MiniMax',
+      qwen: 'Qwen',
       opencode_go: 'OpenCode',
       ollama_cloud: 'Ollama Cloud'
     },
@@ -699,70 +706,6 @@ export default {
       intervals: 'Tiered Pricing',
       unitPerMillion: '/ 1M tokens',
       unitPerRequest: '/ request'
-    }
-  },
-
-  // Model Plaza (public group/model pricing showcase)
-  modelPlaza: {
-    title: 'Model Plaza',
-    description: 'Browse available models and pricing by group',
-    loading: 'Loading...',
-    empty: 'No groups to display',
-    loadFailed: 'Failed to load model plaza',
-    noSearchResult: 'No matching models',
-    anonymousHint: 'Sign in to see your exclusive groups and personal rates',
-    filters: {
-      platformLabel: 'Platform',
-      groupLabel: 'Group',
-      rateLabel: 'Rate',
-      modelLabel: 'Model',
-      searchPlaceholder: 'Search models',
-      all: 'All'
-    },
-    badges: {
-      exclusive: 'Exclusive',
-      subscription: 'Subscription'
-    },
-    detail: {
-      noModels: 'No models configured for this group',
-      noPricing: 'Pricing not configured',
-      peakNote: 'Peak hours {window}: billing rate ×{multiplier}',
-      longContextDisabledNote: 'Long-context tier pricing is disabled for this group: requests above the threshold are billed at the base tier; official tiers are for reference only'
-    },
-    table: {
-      model: 'Model',
-      copyModelId: 'Copy model ID {model}',
-      input: 'Input',
-      output: 'Output',
-      cache: 'Cache',
-      cacheWrite: 'Write',
-      cacheRead: 'Read',
-      cacheWriteShort: 'W',
-      cacheReadShort: 'R',
-      tierHint: 'The whole request is billed at the tier matching its total context (input + cache write + cache read)',
-      tierHintMarginal: 'Only the portion above the threshold is billed at this tier; output is unaffected',
-      reasoningMultiplierBadge: '{effort} ×{multiplier}',
-      reasoningMultiplierHint: 'When the forwarded reasoning effort is {effort}, billing and quota usage for the request are multiplied by {multiplier}. Unconfigured levels use 1×',
-      marginalBadge: 'excess-only tiers',
-      timePricingRowHint: 'Requests made within this period ({timezone} time) are billed at the prices in this row',
-      timePricingRowHintWeekdays:
-        'On weekdays (Mon–Fri) only, requests made within this period ({timezone} time) are billed at the prices in this row; weekends use the standard prices',
-      timePricingRowHintPeak:
-        '; prices in this row exclude the peak-hour rate — where this period overlaps the peak hours {window}, the overlapping portion is additionally multiplied by ×{multiplier}',
-      timePricingWeekdays: 'Weekdays',
-      timePricingRateHint: 'Effective rate {rate} × period multiplier {multiplier}',
-      paidPrice: 'Your Price (Discounted)',
-      officialPrice: 'Official Price',
-      rate: 'Rate',
-      unitPerMillion: '$ / 1M tokens',
-      perUnitRequest: '/ request',
-      perUnitImage: '/ image',
-      perRequest: 'Per request',
-      perImage: 'Per image'
-    },
-    nav: {
-      login: 'Sign In',
-      backToDashboard: 'Back to Console'
     }
   },
 
@@ -994,6 +937,32 @@ export default {
       maxEmailsReached: 'Maximum number of notification emails reached',
       unverified: 'Unverified',
       verified: 'Verified',
+      webhookUrl: 'Webhook Alert URL (Discord / Slack / Custom JSON)',
+      webhookUrlHint: 'Optional public HTTPS webhook endpoint that receives Discord/Slack-compatible JSON alerts when your balance drops below threshold. Leave empty to disable.',
+      webhookUrlPlaceholder: 'https://discord.com/api/webhooks/... or https://hooks.slack.com/services/...',
+      webhookUrlInvalid: 'Please enter a valid http:// or https:// webhook URL.',
+      webhookUrlTooLong: 'Webhook URL must be 500 characters or fewer.',
+      webhookSaved: 'Webhook alert URL saved',
+      webhookCleared: 'Webhook alert URL cleared',
+      webhookTestButton: 'Send Test Alert',
+      webhookTesting: 'Sending...',
+      webhookTestSuccess: 'Test webhook alert delivered successfully',
+      webhookTestFailed: 'Failed to deliver test webhook alert',
+    },
+    billing: {
+      title: 'Billing Information (for Receipts)',
+      description: 'Optional company or individual details printed on your downloadable PDF Payment Receipts.',
+      name: 'Company or Full Name',
+      namePlaceholder: 'e.g., Acme Corp or Jane Doe',
+      country: 'Country / Region',
+      countryPlaceholder: 'e.g., United States',
+      taxId: 'VAT / Tax ID (Optional)',
+      taxIdPlaceholder: 'e.g., EU123456789 or EIN 12-3456789',
+      taxIdHint: 'Shown on your Payment Receipt for expense reporting or bookkeeping.',
+      address: 'Billing Address',
+      addressPlaceholder: 'Street address, suite, city, state/province, postal code',
+      receiptNote: 'Used only on Payment Receipts. You can update or clear this at any time.',
+      saveSuccess: 'Billing information saved',
     },
     avatar: {
       title: 'Profile Avatar',
@@ -1035,6 +1004,8 @@ export default {
       },
       providers: {
         email: 'Email',
+        google: 'Google',
+        github: 'GitHub',
         linuxdo: 'LinuxDo',
         dingtalk: 'DingTalk',
         oidc: '{providerName}',
@@ -1052,44 +1023,10 @@ export default {
     }
   },
 
-  // Empty States
-  empty: {
-    noData: 'No data found'
-  },
-
   // Table
   table: {
     expandActions: 'Expand More Actions',
     collapseActions: 'Collapse Actions'
-  },
-
-  // Pagination
-  pagination: {
-    showing: 'Showing',
-    to: 'to',
-    of: 'of',
-    results: 'results',
-    page: 'Page',
-    pageOf: 'Page {page} of {total}',
-    previous: 'Previous',
-    next: 'Next',
-    perPage: 'Per page',
-    goToPage: 'Go to page {page}',
-    jumpTo: 'Jump to',
-    jumpPlaceholder: 'Page',
-    jumpAction: 'Go'
-  },
-
-  // Errors
-  errors: {
-    somethingWentWrong: 'Something went wrong',
-    pageNotFound: 'Page not found',
-    unauthorized: 'Unauthorized',
-    forbidden: 'Forbidden',
-    serverError: 'Server error',
-    networkError: 'Network error',
-    timeout: 'Request timeout',
-    tryAgain: 'Please try again'
   },
 
   // Dates

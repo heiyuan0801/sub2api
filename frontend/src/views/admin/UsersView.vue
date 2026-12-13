@@ -265,7 +265,7 @@
 
             <!-- Create User Button (full width on mobile, auto width on desktop) -->
             <button @click="showCreateModal = true" class="btn btn-primary flex-1 whitespace-nowrap md:flex-initial">
-              <Icon name="plus" size="sm" />
+              <Icon name="plus" size="sm" class="shrink-0" />
               {{ t('admin.users.createUser') }}
             </button>
           </div>

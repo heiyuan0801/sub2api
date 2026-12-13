@@ -30,6 +30,8 @@ func RegisterUserRoutes(
 		user := authenticated.Group("/user")
 		{
 			user.GET("/profile", h.User.GetProfile)
+			user.GET("/billing-profile", h.User.GetBillingProfile)
+			user.PUT("/billing-profile", h.User.UpdateBillingProfile)
 			if h.MCPOAuth != nil {
 				user.GET("/mcp/config", h.MCPOAuth.ConnectionConfig)
 				user.GET("/mcp/grants", h.MCPOAuth.ListGrants)
@@ -56,6 +58,9 @@ func RegisterUserRoutes(
 				notifyEmail.PUT("/toggle", h.User.ToggleNotifyEmail)
 				notifyEmail.DELETE("", h.User.RemoveNotifyEmail)
 			}
+
+			// 低余额告警 Webhook 测试
+			user.POST("/balance-notify/test-webhook", h.User.TestBalanceNotifyWebhook)
 
 			// TOTP 双因素认证
 			totp := user.Group("/totp")
@@ -85,6 +90,17 @@ func RegisterUserRoutes(
 			rewards.GET("", h.RewardActivity.Status)
 			rewards.POST("/check-in", h.RewardActivity.CheckIn)
 			rewards.POST("/draw", h.RewardActivity.Draw)
+		}
+
+		// Stripe Auto Top-Up
+		if h.AutoTopUp != nil {
+			autoTopUp := authenticated.Group("/payment/auto-topup")
+			{
+				autoTopUp.GET("", h.AutoTopUp.GetConfig)
+				autoTopUp.POST("/setup-intent", h.AutoTopUp.CreateSetupIntent)
+				autoTopUp.PUT("", h.AutoTopUp.UpdateConfig)
+				autoTopUp.DELETE("/payment-method", h.AutoTopUp.RemovePaymentMethod)
+			}
 		}
 
 		// API Key管理

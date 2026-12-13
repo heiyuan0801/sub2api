@@ -270,6 +270,8 @@ func (s *SettingService) InitializeDefaultSettings(ctx context.Context) error {
 		SettingKeyOpenAIAdvancedSchedulerWeightSessionSticky:         "",
 
 		SettingKeyAllowUserViewErrorRequests: "false",
+
+		SettingKeyJpTokushohoContentMD: "",
 	}
 
 	return s.settingRepo.SetMultiple(ctx, defaults)
@@ -364,6 +366,14 @@ func (s *SettingService) parseSettings(settings map[string]string) *SystemSettin
 		SiteSubtitle:                           s.getStringOrDefault(settings, SettingKeySiteSubtitle, "Subscription to API Conversion Platform"),
 		APIBaseURL:                             settings[SettingKeyAPIBaseURL],
 		ContactInfo:                            settings[SettingKeyContactInfo],
+		SupportEmail:                           strings.TrimSpace(settings[SettingKeySupportEmail]),
+		SupportDiscordURL:                      strings.TrimSpace(settings[SettingKeySupportDiscordURL]),
+		StatusPageURL:                          resolveStatusPageURL(settings),
+		ReceiptMerchantName:                    strings.TrimSpace(settings[SettingKeyReceiptMerchantName]),
+		ReceiptMerchantAddress:                 strings.TrimSpace(settings[SettingKeyReceiptMerchantAddress]),
+		ReceiptMerchantEmail:                   strings.TrimSpace(settings[SettingKeyReceiptMerchantEmail]),
+		ReceiptMerchantTaxID:                   strings.TrimSpace(settings[SettingKeyReceiptMerchantTaxID]),
+		ReceiptFooterNote:                      strings.TrimSpace(settings[SettingKeyReceiptFooterNote]),
 		DocURL:                                 settings[SettingKeyDocURL],
 		HomeContent:                            settings[SettingKeyHomeContent],
 		CompactHomeEnabled:                     settings[SettingKeyCompactHomeEnabled] == "true",
@@ -993,6 +1003,8 @@ func (s *SettingService) parseSettings(settings map[string]string) *SystemSettin
 
 	result.AllowUserViewErrorRequests = settings[SettingKeyAllowUserViewErrorRequests] == "true" // default false
 
+	result.JpTokushohoContentMD = strings.TrimSpace(settings[SettingKeyJpTokushohoContentMD])
+
 	// Publish Grok default model_mapping options for accounts with empty mapping.
 	xai.SetRuntimeModelMappingOptions(xai.ModelMappingOptions{
 		DefaultText:          result.GrokDefaultTextModel,
@@ -1353,4 +1365,15 @@ func normalizeTablePreferences(defaultPageSize int, options []int) (int, []int) 
 	}
 
 	return defaultPageSize, normalizedOptions
+}
+
+func resolveStatusPageURL(settings map[string]string) string {
+	if settings == nil {
+		return DefaultStatusPageURL
+	}
+	val, exists := settings[SettingKeyStatusPageURL]
+	if !exists {
+		return DefaultStatusPageURL
+	}
+	return strings.TrimSpace(val)
 }

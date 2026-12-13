@@ -32,6 +32,25 @@
               <span class="model-billing" :class="{ 'dynamic-price': dynamicPricing }">{{ billingLabel }}</span>
               <span class="model-group-count">{{ t('publicSite.modelDetail.availableGroups') }} <strong>{{ groups.length }}</strong></span>
             </div>
+            <div
+              v-if="capabilityItems.length"
+              class="model-capabilities"
+              data-testid="model-capabilities"
+              :aria-label="growthCopy.modelPlaza.capabilitiesTitle"
+            >
+              <span class="capabilities-title">{{ growthCopy.modelPlaza.capabilitiesTitle }}</span>
+              <ul class="capabilities-list">
+                <li
+                  v-for="cap in capabilityItems"
+                  :key="cap.id"
+                  :data-testid="`model-capability-${cap.id}`"
+                  class="capability-chip"
+                >
+                  <component :is="cap.icon" :size="12" aria-hidden="true" />
+                  <span>{{ cap.label }}</span>
+                </li>
+              </ul>
+            </div>
           </div>
         </header>
         <div class="model-navigation">
@@ -41,7 +60,17 @@
             <TabsTrigger value="performance"><HeartPulse aria-hidden="true" />{{ t('publicSite.modelDetail.performance') }}</TabsTrigger>
             <TabsTrigger value="api"><CodeXml aria-hidden="true" />{{ t('publicSite.modelDetail.api') }}</TabsTrigger>
           </TabsList>
-          <RouterLink :to="apiDocsPath" class="model-docs" @click="emit('close')">{{ t('publicSite.nav.apiDocs') }}<ArrowUpRight :size="15" aria-hidden="true" /></RouterLink>
+          <div class="model-docs-links">
+            <RouterLink
+              :to="modelPagePath"
+              class="model-docs"
+              data-testid="model-detail-page-link"
+              @click="emit('close')"
+            >
+              {{ t('publicSite.modelPage.pageLink') }}<ArrowUpRight :size="15" aria-hidden="true" />
+            </RouterLink>
+            <RouterLink :to="apiDocsPath" class="model-docs" @click="emit('close')">{{ t('publicSite.nav.apiDocs') }}<ArrowUpRight :size="15" aria-hidden="true" /></RouterLink>
+          </div>
         </div>
       </div>
       <TabsContent value="overview" class="model-tab-panel">
@@ -76,10 +105,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, unref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowUpRight, Check, CodeXml, Copy, HeartPulse, Info, X } from '@lucide/vue'
+import { ArrowUpRight, Brain, Check, CodeXml, Copy, Database, Eye, HeartPulse, Info, Radio, Wrench, X } from '@lucide/vue'
 import AButton from '@arco-design/web-vue/es/button'
 import '@arco-design/web-vue/es/button/style/css.js'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
@@ -90,13 +119,31 @@ import type { ModelPlazaGroup, PlazaModel } from '@/api/modelPlaza'
 import { useClipboard } from '@/composables/useClipboard'
 import type { GroupPlatform } from '@/types'
 import { platformLabel } from '@/utils/platformColors'
+import { getGrowthCopy } from '@/features/overseas/growthCopy'
+import { inferModelCapabilities, type ModelCapabilityId } from './catalogPricing'
 import PlazaModelOverview from './PlazaModelOverview.vue'
 
 const PlazaModelPerformance = defineAsyncComponent(() => import('./PlazaModelPerformance.vue'))
 const props = defineProps<{ model: PlazaModel; groups: ModelPlazaGroup[]; initialGroupId?: number }>()
 const emit = defineEmits<{ close: [] }>()
 const { t, locale } = useI18n()
-const apiDocsPath = computed(() => localizedPublicPath('/docs/api', locale.value))
+const growthCopy = computed(() => getGrowthCopy(locale))
+const CAPABILITY_ICONS: Record<ModelCapabilityId, typeof Radio> = {
+  streaming: Radio,
+  toolCalling: Wrench,
+  promptCaching: Database,
+  vision: Eye,
+  reasoning: Brain,
+}
+const capabilityItems = computed(() =>
+  inferModelCapabilities(props.model, props.groups).map(id => ({
+    id,
+    icon: CAPABILITY_ICONS[id],
+    label: growthCopy.value.modelPlaza.capabilities[id],
+  }))
+)
+const apiDocsPath = computed(() => localizedPublicPath('/docs/api', unref(locale)))
+const modelPagePath = computed(() => localizedPublicPath(`/models/${encodeURIComponent(props.model.name)}`, unref(locale)))
 const { copyToClipboard } = useClipboard()
 const dialog = ref<HTMLDialogElement | null>(null)
 const activeTab = ref('overview')
@@ -212,6 +259,23 @@ onBeforeUnmount(() => {
 .dynamic-price { color: var(--detail-warning); }
 .model-group-count { display: inline-flex; gap: 7px; align-items: center; padding-inline-start: 4px; }
 .model-group-count strong { padding: 2px 7px; color: var(--detail-ink); background: var(--detail-subtle); border-radius: 999px; font-size: .7rem; }
+.model-capabilities { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 10px; }
+.capabilities-title { color: var(--detail-muted); font-size: .72rem; font-weight: 550; white-space: nowrap; }
+.capabilities-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.capability-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2.5px 9px;
+  border: 1px solid var(--detail-border);
+  border-radius: 999px;
+  background: var(--detail-subtle);
+  color: var(--detail-ink);
+  font-size: .71rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.capability-chip svg { color: var(--detail-accent); flex: none; }
 .model-close, .model-copy { flex: none; padding: 0; color: var(--detail-muted); border-radius: 50%; }
 .model-copy { width: 32px; height: 32px; }
 .model-close { position: absolute; top: 20px; right: 20px; z-index: 2; width: 38px; height: 38px; background: var(--detail-subtle); }
@@ -227,6 +291,7 @@ onBeforeUnmount(() => {
 .model-tab-list :deep(button[data-state='active']) { background: transparent; color: var(--detail-accent); font-weight: 600; }
 .model-tab-list :deep(button:active) { transform: scale(.96); }
 .model-tab-list :deep(button:focus-visible) { outline: 2px solid var(--detail-accent); outline-offset: 3px; box-shadow: none; }
+.model-docs-links { display: inline-flex; align-items: center; gap: 14px; }
 .model-docs { display: inline-flex; align-items: center; gap: 7px; padding: 8px 0 8px 12px; color: var(--detail-muted); font-size: .78rem; white-space: nowrap; }
 .model-docs svg { transition: transform 180ms; }
 .model-docs:hover { color: var(--detail-ink); }

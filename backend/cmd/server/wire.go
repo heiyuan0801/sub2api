@@ -133,6 +133,7 @@ func provideCleanup(
 	invoicePoll *service.InvoicePollWorker,
 	supportTicketEmail *service.SupportTicketEmailWorker,
 	blogTranslation *service.BlogTranslationWorker,
+	docsTranslation *service.DocsTranslationWorker,
 	planPriceWorker *service.PlanPriceWorker,
 	announcementDeliveryWorker *service.AnnouncementDeliveryWorker,
 	channelMonitorRunner *service.ChannelMonitorRunner,
@@ -400,6 +401,7 @@ func provideCleanup(
 				return nil
 			}},
 			{"BlogTranslationWorker", func() error { blogTranslation.Stop(); return nil }},
+			{"DocsTranslationWorker", func() error { docsTranslation.Stop(); return nil }},
 			{"PlanPriceWorker", func() error {
 				if planPriceWorker != nil {
 					planPriceWorker.Stop()

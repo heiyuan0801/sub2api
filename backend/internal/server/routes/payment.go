@@ -54,6 +54,7 @@ func RegisterPaymentRoutes(
 			orders.POST("/verify", paymentHandler.VerifyOrder)
 			orders.GET("/my", paymentHandler.GetMyOrders)
 			orders.GET("/:id", paymentHandler.GetOrder)
+			orders.GET("/:id/receipt", paymentHandler.GetOrderReceipt)
 			orders.POST("/:id/cancel", paymentHandler.CancelOrder)
 			orders.GET("/:id/refund-quote", paymentHandler.GetRefundQuote)
 			orders.POST("/:id/refund-request", paymentHandler.RequestRefund)
@@ -88,6 +89,7 @@ func RegisterPaymentRoutes(
 		webhook.POST("/wxpay", webhookHandler.WxpayNotify)
 		webhook.POST("/stripe", webhookHandler.StripeWebhook)
 		webhook.POST("/airwallex", webhookHandler.AirwallexWebhook)
+		webhook.POST("/waffo", webhookHandler.WaffoWebhook)
 	}
 
 	// --- Admin payment endpoints (admin auth) ---

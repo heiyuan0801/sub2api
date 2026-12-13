@@ -2,9 +2,12 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
+	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
 	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
@@ -14,10 +17,24 @@ import (
 )
 
 type DocsHandler struct {
-	service *service.DocsService
+	service     *service.DocsService
+	siteBaseURL func(context.Context) string
 }
 
-func NewDocsHandler(docs *service.DocsService) *DocsHandler { return &DocsHandler{service: docs} }
+func NewDocsHandler(docs *service.DocsService, settings *service.SettingService) *DocsHandler {
+	h := &DocsHandler{service: docs}
+	if settings != nil {
+		h.siteBaseURL = settings.GetDocsSiteBaseURL
+	}
+	return h
+}
+
+func (h *DocsHandler) resolveSiteBaseURL(ctx context.Context) string {
+	if h == nil || h.siteBaseURL == nil {
+		return ""
+	}
+	return h.siteBaseURL(ctx)
+}
 
 func docsReply(c *gin.Context, data any, err error) {
 	if !response.ErrorFrom(c, err) {
@@ -25,21 +42,38 @@ func docsReply(c *gin.Context, data any, err error) {
 	}
 }
 
+func docsRequestLocale(c *gin.Context) string {
+	c.Writer.Header().Add("Vary", "Accept-Language")
+	return service.ResolveDocRequestLocale(c.Query("lang"), c.GetHeader("Accept-Language"))
+}
+
 func (h *DocsHandler) Navigation(c *gin.Context) {
 	_, signedIn := middleware.GetAuthSubjectFromContext(c)
-	data, err := h.service.Navigation(c.Request.Context(), signedIn)
+	locale := docsRequestLocale(c)
+	data, err := h.service.Navigation(c.Request.Context(), signedIn, locale)
+	if err == nil {
+		data = service.ApplyDocPlaceholderDomainToNavigation(data, h.resolveSiteBaseURL(c.Request.Context()))
+	}
 	docsReply(c, data, err)
 }
 
 func (h *DocsHandler) Search(c *gin.Context) {
 	_, signedIn := middleware.GetAuthSubjectFromContext(c)
-	data, err := h.service.Search(c.Request.Context(), c.Query("q"), signedIn)
+	locale := docsRequestLocale(c)
+	data, err := h.service.Search(c.Request.Context(), c.Query("q"), signedIn, locale)
+	if err == nil {
+		data = service.ApplyDocPlaceholderDomainToSearchResults(data, h.resolveSiteBaseURL(c.Request.Context()))
+	}
 	docsReply(c, data, err)
 }
 
 func (h *DocsHandler) Publication(c *gin.Context) {
 	_, signedIn := middleware.GetAuthSubjectFromContext(c)
-	data, err := h.service.Publication(c.Request.Context(), c.Param("slug"), signedIn)
+	locale := docsRequestLocale(c)
+	data, err := h.service.Publication(c.Request.Context(), c.Param("slug"), signedIn, locale)
+	if err == nil {
+		data = service.ApplyDocPlaceholderDomainToPublication(data, h.resolveSiteBaseURL(c.Request.Context()))
+	}
 	docsReply(c, data, err)
 }
 
@@ -134,11 +168,71 @@ func (h *DocsHandler) SaveCategory(c *gin.Context) {
 		}
 	}
 	var input struct {
-		Name string `json:"name"`
+		Name     string            `json:"name"`
+		NameI18n map[string]string `json:"name_i18n"`
 	}
 	if docsBind(c, &input) {
-		data, err := h.service.SaveCategory(c.Request.Context(), id, input.Name)
+		data, err := h.service.SaveCategory(c.Request.Context(), id, input.Name, input.NameI18n)
 		docsReply(c, data, err)
+	}
+}
+
+var syncTranslationHTTPTimeout = 45 * time.Second
+
+func (h *DocsHandler) TranslateCategories(c *gin.Context) {
+	var input service.DocCategoryTranslateInput
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 32<<10)
+	if err := c.ShouldBindJSON(&input); err != nil && !errors.Is(err, io.EOF) {
+		response.ErrorFrom(c, service.ErrDocInvalid)
+		return
+	}
+	ctx, cancel := context.WithTimeout(c.Request.Context(), syncTranslationHTTPTimeout)
+	defer cancel()
+	if strings.TrimSpace(input.Name) != "" {
+		nameI18n, err := h.service.TranslateCategoryName(ctx, input.Name, input.Locales)
+		if !response.ErrorFrom(c, err) {
+			response.Success(c, gin.H{"name_i18n": nameI18n})
+		}
+		return
+	}
+	result, err := h.service.TranslateCategoriesBatch(ctx, input.CategoryID, input.Locales, input.Overwrite)
+	docsReply(c, result, err)
+}
+
+func (h *DocsHandler) Translations(c *gin.Context) {
+	id, ok := docID(c)
+	if !ok {
+		return
+	}
+	items, err := h.service.DocTranslations(c.Request.Context(), id)
+	if !response.ErrorFrom(c, err) {
+		if items == nil {
+			items = []service.DocTranslation{}
+		}
+		response.Success(c, gin.H{"translations": items})
+	}
+}
+
+func (h *DocsHandler) QueueTranslations(c *gin.Context) {
+	id, ok := docID(c)
+	if !ok {
+		return
+	}
+	var in struct {
+		Revision int64    `json:"revision" binding:"gt=0"`
+		Locales  []string `json:"locales"`
+	}
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 4096)
+	if err := c.ShouldBindJSON(&in); err != nil {
+		response.ErrorFrom(c, service.ErrDocInvalid)
+		return
+	}
+	items, err := h.service.EnqueueDocTranslations(c.Request.Context(), id, in.Revision, in.Locales)
+	if !response.ErrorFrom(c, err) {
+		if items == nil {
+			items = []service.DocTranslation{}
+		}
+		response.Accepted(c, gin.H{"translations": items})
 	}
 }
 
@@ -199,7 +293,55 @@ func (h *DocsHandler) Image(c *gin.Context) {
 }
 
 // PublicMetadata supplies only metadata for anonymously accessible publications.
-func (h *DocsHandler) PublicMetadata(ctx context.Context, slug string) (title, description string, found bool) {
-	title, description, err := h.service.PublicMetadata(ctx, slug)
-	return title, description, err == nil
+func (h *DocsHandler) PublicMetadata(ctx context.Context, slug string) (title, description string, found bool, err error) {
+	title, description, err = h.service.PublicMetadata(ctx, slug)
+	if errors.Is(err, service.ErrDocNotFound) {
+		return "", "", false, nil
+	}
+	if err != nil {
+		return "", "", false, err
+	}
+	baseURL := h.resolveSiteBaseURL(ctx)
+	return service.ReplaceDocPlaceholderDomain(title, baseURL), service.ReplaceDocPlaceholderDomain(description, baseURL), true, nil
+}
+
+// PublicSlugs lists anonymously accessible published documentation slugs and timestamps.
+func (h *DocsHandler) PublicSlugs(ctx context.Context) ([]service.DocSlugEntry, error) {
+	return h.service.PublicSlugs(ctx)
+}
+
+// PublicSitemapEntries returns anonymously accessible published docs with locale and translation locales.
+func (h *DocsHandler) PublicSitemapEntries(ctx context.Context) ([]service.DocSlugEntry, error) {
+	return h.service.PublicSlugs(ctx)
+}
+
+// PublicPublication returns a single anonymously accessible published doc including Markdown.
+func (h *DocsHandler) PublicPublication(ctx context.Context, slug string) (*service.DocPublication, error) {
+	return h.PublicPublicationForLocale(ctx, slug, "")
+}
+
+// PublicPublicationForLocale returns a localized anonymously accessible published doc including Markdown.
+func (h *DocsHandler) PublicPublicationForLocale(ctx context.Context, slug, locale string) (*service.DocPublication, error) {
+	pub, err := h.service.Publication(ctx, slug, false, locale)
+	if errors.Is(err, service.ErrDocNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return service.ApplyDocPlaceholderDomainToPublication(pub, h.resolveSiteBaseURL(ctx)), nil
+}
+
+// PublicNavigation returns anonymously accessible documentation categories and article summaries.
+func (h *DocsHandler) PublicNavigation(ctx context.Context) (*service.DocNavigation, error) {
+	return h.PublicNavigationForLocale(ctx, "")
+}
+
+// PublicNavigationForLocale returns localized anonymously accessible documentation categories and article summaries.
+func (h *DocsHandler) PublicNavigationForLocale(ctx context.Context, locale string) (*service.DocNavigation, error) {
+	nav, err := h.service.Navigation(ctx, false, locale)
+	if err != nil {
+		return nil, err
+	}
+	return service.ApplyDocPlaceholderDomainToNavigation(nav, h.resolveSiteBaseURL(ctx)), nil
 }

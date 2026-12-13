@@ -107,12 +107,23 @@
               {{ t("admin.groups.sortOrder") }}
             </button>
             <button
+              @click="showBatchTranslateModal = true"
+              class="btn btn-secondary px-2.5 md:px-3"
+              data-testid="groups-batch-translate-btn"
+              :title="t('admin.groups.batchTranslate.title')"
+            >
+              <Icon name="sparkles" size="sm" />
+              <span class="hidden md:inline">{{
+                t("admin.groups.batchTranslate.button")
+              }}</span>
+            </button>
+            <button
               @click="showTranslationSettingsModal = true"
               class="btn btn-secondary px-2.5 md:px-3"
               data-testid="groups-translation-settings-btn"
               :title="t('admin.groups.translationSettings.title')"
             >
-              <Icon name="sparkles" size="sm" />
+              <Icon name="cog" size="sm" />
               <span class="hidden md:inline">{{
                 t("admin.groups.translationSettings.button")
               }}</span>
@@ -172,6 +183,8 @@
                               ? 'bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400'
                               : value === 'minimax'
                                 ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400'
+                              : value === 'qwen'
+                                ? 'bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-900/30 dark:text-fuchsia-400'
                               : value === 'opencode_go'
                                 ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300'
                               : value === 'ollama_cloud'
@@ -522,12 +535,13 @@
             v-model="createForm.description"
             v-model:i18n="createForm.i18n"
             :source-name="createForm.name"
-            :show-auto-translate="false"
+            :show-settings-action="true"
             :label="t('admin.groups.form.description')"
             field="description"
             multiline
             rows="3"
             :placeholder="t('admin.groups.optionalDescription')"
+            @open-settings="showTranslationSettingsModal = true"
           />
         </div>
         <div>
@@ -2106,11 +2120,12 @@
             v-model="editForm.description"
             v-model:i18n="editForm.i18n"
             :source-name="editForm.name"
-            :show-auto-translate="false"
+            :show-settings-action="true"
             :label="t('admin.groups.form.description')"
             field="description"
             multiline
             rows="3"
+            @open-settings="showTranslationSettingsModal = true"
           />
         </div>
         <div>
@@ -3752,6 +3767,8 @@
                                   ? 'bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400'
                                   : group.platform === 'minimax'
                                     ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400'
+                                  : group.platform === 'qwen'
+                                    ? 'bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-900/30 dark:text-fuchsia-400'
                                   : group.platform === 'opencode_go'
                                     ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300'
                                   : group.platform === 'ollama_cloud'
@@ -4194,9 +4211,18 @@
       @success="loadGroups"
     />
 
+    <!-- Group Batch Auto-Translate Dialog -->
+    <GroupBatchTranslateDialog
+      :show="showBatchTranslateModal"
+      @close="showBatchTranslateModal = false"
+      @completed="loadGroups"
+      @open-settings="openTranslationSettingsFromBatch"
+    />
+
     <!-- Group Translation Settings Dialog -->
     <GroupTranslationSettingsDialog
       :show="showTranslationSettingsModal"
+      :z-index="70"
       @close="showTranslationSettingsModal = false"
     />
   </AppLayout>
@@ -4252,6 +4278,7 @@ import PlatformIcon from "@/components/common/PlatformIcon.vue";
 import { platformLabel } from "@/utils/platformColors";
 import Icon from "@/components/icons/Icon.vue";
 import GroupI18nField from "@/components/admin/group/GroupI18nField.vue";
+import GroupBatchTranslateDialog from "@/components/admin/group/GroupBatchTranslateDialog.vue";
 import GroupTranslationSettingsDialog from "@/components/admin/group/GroupTranslationSettingsDialog.vue";
 import GroupDisplayTagPicker from "@/components/admin/group/GroupDisplayTagPicker.vue";
 import GroupDisplayTags from "@/components/common/GroupDisplayTags.vue";
@@ -4823,7 +4850,12 @@ const editingGroup = ref<AdminGroup | null>(null);
 const deletingGroup = ref<AdminGroup | null>(null);
 const duplicatingGroupIds = reactive(new Set<number>());
 const showRateMultipliersModal = ref(false);
+const showBatchTranslateModal = ref(false);
 const showTranslationSettingsModal = ref(false);
+const openTranslationSettingsFromBatch = () => {
+  showBatchTranslateModal.value = false;
+  showTranslationSettingsModal.value = true;
+};
 const rateMultipliersGroup = ref<AdminGroup | null>(null);
 const showRPMOverridesModal = ref(false);
 const rpmOverridesGroup = ref<AdminGroup | null>(null);

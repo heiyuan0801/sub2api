@@ -110,6 +110,45 @@
           </div>
         </div>
 
+        <!-- SDK Language Switcher -->
+        <div
+          v-if="activeClientTab === 'sdk'"
+          class="inline-flex rounded-lg bg-gray-100 p-1 dark:bg-dark-700"
+          role="tablist"
+          aria-label="SDK Language"
+        >
+          <button
+            type="button"
+            role="tab"
+            data-testid="use-key-sdk-python"
+            :aria-selected="sdkLang === 'python'"
+            :class="[
+              'rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
+              sdkLang === 'python'
+                ? 'bg-white text-primary-700 shadow-sm dark:bg-dark-800 dark:text-primary-300'
+                : 'text-gray-600 hover:text-gray-900 dark:text-dark-300 dark:hover:text-white'
+            ]"
+            @click="sdkLang = 'python'"
+          >
+            {{ growthCopy.codingTools.sdkPythonTab }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-testid="use-key-sdk-node"
+            :aria-selected="sdkLang === 'node'"
+            :class="[
+              'rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
+              sdkLang === 'node'
+                ? 'bg-white text-primary-700 shadow-sm dark:bg-dark-800 dark:text-primary-300'
+                : 'text-gray-600 hover:text-gray-900 dark:text-dark-300 dark:hover:text-white'
+            ]"
+            @click="sdkLang = 'node'"
+          >
+            {{ growthCopy.codingTools.sdkNodeTab }}
+          </button>
+        </div>
+
         <!-- OS/Shell Tabs -->
         <div v-if="showShellTabs" class="overflow-x-auto border-b border-gray-200 dark:border-dark-700">
           <nav class="-mb-px flex min-w-max gap-4" aria-label="Tabs">
@@ -284,6 +323,12 @@ import {
   parseCodexCatalogModels,
   selectCodexConfigReasoningEffort
 } from '@/utils/codexCatalogConfig'
+import {
+  buildClineGuideBlocks,
+  buildCursorGuideBlocks,
+  buildSdkGuideBlocks,
+  getGrowthCopy,
+} from '@/features/overseas/growthCopy'
 
 interface Props {
   show: boolean
@@ -314,7 +359,10 @@ interface FileConfig {
 const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 
-const { t } = useI18n()
+const i18n = useI18n()
+const { t } = i18n
+const growthCopy = computed(() => getGrowthCopy(i18n.locale))
+const sdkLang = ref<'python' | 'node'>('python')
 const { copyToClipboard: clipboardCopy } = useClipboard()
 
 const copiedIndex = ref<number | null>(null)
@@ -365,6 +413,8 @@ const defaultClientTab = computed(() => {
       return 'codex'
     case 'grok':
       return 'grok'
+    case 'qwen':
+      return 'happywan'
     case 'gemini':
       return 'gemini'
     case 'antigravity':
@@ -469,6 +519,11 @@ const clientTabs = computed((): TabConfig[] => {
   if (props.claudeCodeOnly) {
     return [{ id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon }]
   }
+  const overseasEditorTabs: TabConfig[] = [
+    { id: 'cursor', label: growthCopy.value.codingTools.tabs.cursor, icon: TerminalIcon },
+    { id: 'cline', label: growthCopy.value.codingTools.tabs.clineRoo, icon: TerminalIcon },
+    { id: 'sdk', label: growthCopy.value.codingTools.tabs.sdk, icon: TerminalIcon },
+  ]
   switch (props.platform) {
     case 'openai': {
       const tabs: TabConfig[] = [
@@ -479,31 +534,43 @@ const clientTabs = computed((): TabConfig[] => {
         tabs.push({ id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon })
       }
       tabs.push({ id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon })
+      tabs.push(...overseasEditorTabs)
       return tabs
     }
     case 'gemini':
       return [
         { id: 'gemini', label: t('keys.useKeyModal.cliTabs.geminiCli'), icon: SparkleIcon },
         { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
-        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
+        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon },
+        ...overseasEditorTabs
       ]
     case 'antigravity':
       return [
         { id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon },
         { id: 'gemini', label: t('keys.useKeyModal.cliTabs.geminiCli'), icon: SparkleIcon },
         { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
-        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
+        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon },
+        ...overseasEditorTabs
       ]
     case 'grok':
       return [
         { id: 'grok', label: t('keys.useKeyModal.cliTabs.grokCli'), icon: TerminalIcon },
         { id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon },
         { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
-        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
+        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon },
+        ...overseasEditorTabs
       ]
     case 'typesafe':
       return [
         { id: 'systemone', label: t('keys.useKeyModal.cliTabs.systemOne'), icon: TerminalIcon }
+      ]
+    case 'qwen':
+      return [
+        { id: 'happywan', label: t('keys.useKeyModal.cliTabs.happywan'), icon: SparkleIcon },
+        { id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon },
+        { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
+        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon },
+        ...overseasEditorTabs
       ]
     case 'deepseek':
     case 'minimax':
@@ -511,13 +578,15 @@ const clientTabs = computed((): TabConfig[] => {
       return [
         { id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon },
         { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
-        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
+        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon },
+        ...overseasEditorTabs
       ]
     default:
       return [
         { id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon },
         { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
-        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
+        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon },
+        ...overseasEditorTabs
       ]
   }
 })
@@ -535,7 +604,9 @@ const openaiTabs: TabConfig[] = [
   { id: 'windows', label: 'Windows', icon: WindowsIcon }
 ]
 
-const showShellTabs = computed(() => activeClientTab.value !== 'opencode')
+const showShellTabs = computed(() =>
+  !['opencode', 'cursor', 'cline', 'sdk'].includes(activeClientTab.value)
+)
 
 const showCodexAuthMode = computed(() =>
   props.platform === 'openai' &&
@@ -551,11 +622,21 @@ const currentTabs = computed(() => {
 })
 
 const platformDescription = computed(() => {
+  if (activeClientTab.value === 'cursor') {
+    return growthCopy.value.codingTools.descriptions.cursor
+  }
+  if (activeClientTab.value === 'cline') {
+    return growthCopy.value.codingTools.descriptions.clineRoo
+  }
+  if (activeClientTab.value === 'sdk') {
+    return growthCopy.value.codingTools.descriptions.sdk
+  }
   if (activeClientTab.value === 'codex' &&
     props.platform !== 'openai' &&
     props.platform !== 'grok' &&
     props.platform !== 'deepseek' &&
     props.platform !== 'minimax' &&
+    props.platform !== 'qwen' &&
     props.platform !== 'composite') {
     return t('keys.useKeyModal.routedCodex.description')
   }
@@ -585,6 +666,13 @@ const platformDescription = computed(() => {
       return activeClientTab.value === 'codex'
         ? t('keys.useKeyModal.minimax.codexDescription')
         : t('keys.useKeyModal.minimax.description')
+    case 'qwen':
+      if (activeClientTab.value === 'happywan') {
+        return t('keys.useKeyModal.qwen.happywanDescription')
+      }
+      return activeClientTab.value === 'codex'
+        ? t('keys.useKeyModal.qwen.codexDescription')
+        : t('keys.useKeyModal.qwen.description')
     case 'composite':
       return activeClientTab.value === 'codex'
         ? t('keys.useKeyModal.composite.codexDescription')
@@ -602,6 +690,7 @@ const platformNote = computed(() => {
     props.platform !== 'grok' &&
     props.platform !== 'deepseek' &&
     props.platform !== 'minimax' &&
+    props.platform !== 'qwen' &&
     props.platform !== 'composite') {
     return t('keys.useKeyModal.routedCodex.note')
   }
@@ -644,6 +733,13 @@ const platformNote = computed(() => {
       return activeClientTab.value === 'codex'
         ? t('keys.useKeyModal.minimax.codexNote')
         : t('keys.useKeyModal.note')
+    case 'qwen':
+      if (activeClientTab.value === 'happywan') {
+        return t('keys.useKeyModal.qwen.happywanNote')
+      }
+      return activeClientTab.value === 'codex'
+        ? t('keys.useKeyModal.qwen.codexNote')
+        : t('keys.useKeyModal.note')
     case 'composite':
       return activeClientTab.value === 'codex'
         ? t('keys.useKeyModal.composite.codexNote')
@@ -655,7 +751,9 @@ const platformNote = computed(() => {
   }
 })
 
-const showPlatformNote = computed(() => activeClientTab.value !== 'opencode')
+const showPlatformNote = computed(() =>
+  !['opencode', 'cursor', 'cline', 'sdk'].includes(activeClientTab.value)
+)
 
 function resetCodexModelManifest() {
   codexModelManifestController?.abort()
@@ -757,6 +855,33 @@ const currentFiles = computed((): FileConfig[] => {
     return trimmed.endsWith('/v1beta') ? trimmed : `${trimmed}/v1beta`
   })()
 
+  if (activeClientTab.value === 'cursor') {
+    const targetRoot = props.platform === 'antigravity' ? `${baseRoot}/antigravity` : baseRoot
+    return buildCursorGuideBlocks(targetRoot, apiKey, i18n.locale).map(block => ({
+      path: block.label,
+      content: block.content,
+      hint: block.hint,
+    }))
+  }
+
+  if (activeClientTab.value === 'cline') {
+    const targetRoot = props.platform === 'antigravity' ? `${baseRoot}/antigravity` : baseRoot
+    return buildClineGuideBlocks(targetRoot, apiKey, i18n.locale).map(block => ({
+      path: block.label,
+      content: block.content,
+      hint: block.hint,
+    }))
+  }
+
+  if (activeClientTab.value === 'sdk') {
+    const targetRoot = props.platform === 'antigravity' ? `${baseRoot}/antigravity` : baseRoot
+    return buildSdkGuideBlocks(targetRoot, apiKey, sdkLang.value, i18n.locale).map(block => ({
+      path: block.label,
+      content: block.content,
+      hint: block.hint,
+    }))
+  }
+
   if (activeClientTab.value === 'opencode') {
     switch (props.platform) {
       case 'anthropic':
@@ -772,6 +897,8 @@ const currentFiles = computed((): FileConfig[] => {
         ]
       case 'grok':
         return [generateOpenCodeConfig('grok', apiBase, apiKey)]
+      case 'qwen':
+        return [generateOpenCodeConfig('qwen', apiBase, apiKey)]
       default:
         return [generateOpenCodeConfig('openai', apiBase, apiKey)]
     }
@@ -821,6 +948,14 @@ const currentFiles = computed((): FileConfig[] => {
         return generateRoutedCodexFiles(apiBase, apiKey, 'minimax')
       }
       return generateAnthropicFiles(baseRoot, apiKey)
+    case 'qwen':
+      if (activeClientTab.value === 'happywan') {
+        return generateHappyWanFiles(baseRoot, apiKey)
+      }
+      if (activeClientTab.value === 'codex') {
+        return generateRoutedCodexFiles(apiBase, apiKey, 'qwen')
+      }
+      return generateAnthropicFiles(baseRoot, apiKey)
     case 'composite':
       if (activeClientTab.value === 'codex') {
         return generateRoutedCodexFiles(apiBase, apiKey, 'composite')
@@ -838,6 +973,118 @@ const currentFiles = computed((): FileConfig[] => {
       return generateAnthropicFiles(baseUrl, apiKey)
   }
 })
+
+function generateHappyWanFiles(baseRoot: string, apiKey: string): FileConfig[] {
+  const createEndpoint = `${baseRoot}/api/v1/services/aigc/video-generation/video-synthesis`
+  const taskEndpointPrefix = `${baseRoot}/api/v1/tasks`
+  const payload = `{
+  "model": "happywan-prime",
+  "input": {
+    "prompt": "A kitten running across a moonlit rooftop, cinematic camera",
+    "media": [
+      {
+        "type": "first_frame",
+        "url": "https://example.com/first-frame.png"
+      }
+    ]
+  },
+  "parameters": {
+    "reference_task_type": "auto",
+    "resolution": "720P",
+    "ratio": "adaptive",
+    "duration": 5,
+    "audio": true
+  }
+}`
+
+  let httpPath: string
+  let httpContent: string
+  if (activeTab.value === 'powershell') {
+    httpPath = 'PowerShell (HTTP Async)'
+    httpContent = `# Step 1: Create async HappyWan video task
+$headers = @{
+  Authorization = "Bearer ${apiKey}"
+  "X-DashScope-Async" = "enable"
+}
+$body = @'
+${payload}
+'@
+$task = Invoke-RestMethod -Method Post -Uri "${createEndpoint}" -Headers $headers -ContentType "application/json" -Body $body
+$taskId = $task.output.task_id
+Write-Host "task_id: $taskId"
+
+# Step 2: Poll task result every ~15s until SUCCEEDED / FAILED
+Invoke-RestMethod -Method Get -Uri "${taskEndpointPrefix}/$taskId" -Headers @{ Authorization = "Bearer ${apiKey}" }`
+  } else if (activeTab.value === 'cmd') {
+    httpPath = 'Command Prompt (HTTP Async)'
+    httpContent = `REM Step 1: Create async HappyWan video task (returns output.task_id)
+curl -X POST "${createEndpoint}" ^
+  -H "Authorization: Bearer ${apiKey}" ^
+  -H "Content-Type: application/json" ^
+  -H "X-DashScope-Async: enable" ^
+  -d "{\\"model\\":\\"happywan-prime\\",\\"input\\":{\\"prompt\\":\\"A kitten running across a moonlit rooftop, cinematic camera\\"},\\"parameters\\":{\\"reference_task_type\\":\\"auto\\",\\"resolution\\":\\"720P\\",\\"ratio\\":\\"adaptive\\",\\"duration\\":5,\\"audio\\":true}}"
+
+REM Step 2: Poll task result by task_id (replace TASK_ID)
+curl -X GET "${taskEndpointPrefix}/TASK_ID" ^
+  -H "Authorization: Bearer ${apiKey}"`
+  } else {
+    httpPath = 'Terminal (HTTP Async)'
+    httpContent = `# Step 1: Create async HappyWan video task (returns output.task_id)
+curl -X POST "${createEndpoint}" \\
+  -H "Authorization: Bearer ${apiKey}" \\
+  -H "Content-Type: application/json" \\
+  -H "X-DashScope-Async: enable" \\
+  -d '${payload}'
+
+# Step 2: Poll task result every ~15s until SUCCEEDED (replace TASK_ID)
+curl -X GET "${taskEndpointPrefix}/TASK_ID" \\
+  -H "Authorization: Bearer ${apiKey}"`
+  }
+
+  const sdkContent = `# pip install -U "dashscope>=2.0.1"
+import time
+import dashscope
+from dashscope import VideoSynthesis
+
+dashscope.api_key = "${apiKey}"
+dashscope.base_http_api_url = "${baseRoot}/api/v1"
+
+# Step 1: Create async task
+task = VideoSynthesis.async_call(
+    model="happywan-prime",
+    prompt="A kitten running across a moonlit rooftop, cinematic camera",
+    resolution="720P",
+    ratio="adaptive",
+    duration=5,
+    audio=True,
+)
+print("task_id:", task.output.task_id)
+
+# Step 2: Poll every 15s until SUCCEEDED / FAILED
+while True:
+    res = VideoSynthesis.fetch(task)
+    status = res.output.task_status
+    print("status:", status)
+    if status == "SUCCEEDED":
+        print("video_url:", res.output.video_url)
+        break
+    if status in ("FAILED", "CANCELED", "UNKNOWN"):
+        raise RuntimeError(f"HappyWan task {status}: {res}")
+    time.sleep(15)`
+
+  return [
+    {
+      path: httpPath,
+      content: httpContent,
+      hint: t('keys.useKeyModal.qwen.happywanHttpHint')
+    },
+    {
+      path: 'Python (DashScope SDK 2.0)',
+      content: sdkContent,
+      hint: t('keys.useKeyModal.qwen.happywanSdkHint')
+    }
+  ]
+}
 
 function generateSystemOneCurl(baseUrl: string, apiKey: string): FileConfig {
   const endpoint = `${baseUrl}/v1/systemone`
@@ -1322,6 +1569,7 @@ function generateRoutedCodexFiles(
     zhipu: 'glm-4.7',
     deepseek: 'deepseek-v4-pro',
     minimax: 'MiniMax-M3',
+    qwen: 'qwen3-coder-plus',
     opencode_go: 'glm-5.3',
     ollama_cloud: 'gpt-oss:120b',
     composite: 'gpt-6.1-sol'
@@ -1338,6 +1586,7 @@ function generateRoutedCodexFiles(
     zhipu: 'Zhipu',
     deepseek: 'DeepSeek',
     minimax: 'MiniMax',
+    qwen: 'Qwen',
     opencode_go: 'OpenCode',
     typesafe: 'TypeSafe / Jev',
     command_code: 'Command Code',
@@ -1369,7 +1618,7 @@ supports_websockets = false${codexModelCatalogMode.value === 'remote' ? '\n\n[fe
       path: joinConfigPath(configDir, 'config.toml', isWindows),
       content: configContent,
       hint: t(
-        platform === 'deepseek' || platform === 'minimax' || platform === 'composite'
+        platform === 'deepseek' || platform === 'minimax' || platform === 'qwen' || platform === 'composite'
           ? `keys.useKeyModal.${platform}.codexConfigTomlHint`
           : 'keys.useKeyModal.routedCodex.configTomlHint'
       )
@@ -2069,6 +2318,32 @@ function generateOpenCodeConfig(platform: string, baseUrl: string, apiKey: strin
     provider[platform].npm = '@ai-sdk/openai-compatible'
     provider[platform].name = 'Grok via Sub2API'
     provider[platform].models = grokModels
+  } else if (platform === 'qwen') {
+    provider[platform].npm = '@ai-sdk/openai-compatible'
+    provider[platform].name = 'Qwen via Sub2API'
+    provider[platform].models = {
+      'qwen3-max': {
+        name: 'Qwen3 Max',
+        limit: { context: 262144, output: 32768 }
+      },
+      'qwen3-coder-plus': {
+        name: 'Qwen3 Coder Plus',
+        limit: { context: 262144, output: 65536 }
+      },
+      'qwen-plus': {
+        name: 'Qwen Plus',
+        limit: { context: 131072, output: 16384 }
+      },
+      'qwen-max': {
+        name: 'Qwen Max',
+        limit: { context: 131072, output: 16384 }
+      },
+      'qwen-vl-max': {
+        name: 'Qwen VL Max',
+        limit: { context: 131072, output: 8192 },
+        modalities: { input: ['text', 'image'], output: ['text'] }
+      }
+    }
   }
 
   const agent =

@@ -4,6 +4,13 @@
 
 This directory contains SQL migration files for database schema changes. The migration system uses SHA256 checksums to ensure migration immutability and consistency across environments.
 
+## Optional content
+
+The startup runner embeds only top-level SQL files. The optional example
+[`272_overseas_blog_seeds.sql`](optional/272_overseas_blog_seeds.sql) publishes five
+articles in nine languages when run manually. Review its URLs, pricing and policy
+claims before importing it. Keep it outside the automatic migrations directory.
+
 ## Migration File Naming
 
 Format: `NNN_description.sql`

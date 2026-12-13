@@ -59,11 +59,6 @@ export default {
     addBalanceWithCode: '使用兑换码充值'
   },
 
-  // Groups (shared)
-  groups: {
-    subscription: '订阅'
-  },
-
   // API Keys
   keys: {
     magpie: {
@@ -209,6 +204,7 @@ export default {
         codexCli: 'Codex CLI',
         codexCliWs: 'Codex CLI (WebSocket)',
         grokCli: 'Grok CLI',
+        happywan: 'HappyWan 视频',
         systemOne: 'System One',
         opencode: 'OpenCode'
       },
@@ -260,6 +256,16 @@ export default {
       minimax: {
         description: '通过当前 MiniMax 分组配置 Claude Code、Codex 或 OpenCode。',
         codexDescription: '使用 API Key 配置 Codex，并通过当前 MiniMax 分组发送请求。',
+        codexConfigTomlHint: '保存 config.toml 后重启 Codex，客户端会加载远程目录。使用本地文件模式时，还需下载目录并保存到配置中的路径。',
+        codexNote: '启动 Codex 前先导出 SUB2API_API_KEY。下载的目录只包含模型元数据，不包含 API Key。'
+      },
+      qwen: {
+        description: '通过当前千问分组配置 OpenAI 兼容 SDK、Claude Code 或阿里云百炼 HappyWan 视频生成接口。',
+        happywanDescription: '通过当前网关异步调用 HappyWan 全能视频生成（文生视频、首尾帧、全能参考、视频编辑与延长），客户端无需填写阿里云 WorkspaceId。',
+        happywanHttpHint: '异步两步流程：步骤 1 创建任务返回 output.task_id（PENDING）；步骤 2 建议每 15 秒轮询一次直到 SUCCEEDED（video_url 有效期 24 小时）。同时支持 POST /api/v1/tasks/TASK_ID/cancel 取消任务及 oss:// 临时素材。',
+        happywanSdkHint: '安装 DashScope Python SDK 2.0（dashscope>=2.0.1），将 dashscope.base_http_api_url 指向本网关 /api/v1 即可。多素材 input.media 参考生视频、编辑或延长请使用上方原生 HTTP JSON。',
+        happywanNote: '视频生成仅在轮询到 SUCCEEDED 时按实际分辨率（480P/720P/1080P）与计费时长（usage.duration）扣费一次，重复轮询不会重复扣费。请及时保存 24 小时内有效的 video_url。',
+        codexDescription: '使用 API Key 配置 Codex，并通过当前千问分组发送请求。',
         codexConfigTomlHint: '保存 config.toml 后重启 Codex，客户端会加载远程目录。使用本地文件模式时，还需下载目录并保存到配置中的路径。',
         codexNote: '启动 Codex 前先导出 SUB2API_API_KEY。下载的目录只包含模型元数据，不包含 API Key。'
       },
@@ -567,6 +573,7 @@ export default {
       zhipu: '智谱 GLM',
       deepseek: 'DeepSeek',
       minimax: 'MiniMax',
+      qwen: '千问',
       opencode_go: 'OpenCode',
       ollama_cloud: 'Ollama Cloud'
     },
@@ -704,69 +711,6 @@ export default {
       intervals: '阶梯定价',
       unitPerMillion: '/ 1M token',
       unitPerRequest: '/ 次'
-    }
-  },
-
-  // Model Plaza (public group/model pricing showcase)
-  modelPlaza: {
-    title: '模型广场',
-    description: '按分组浏览可用模型与价格',
-    loading: '加载中...',
-    empty: '暂无可展示的分组',
-    loadFailed: '加载模型广场失败',
-    noSearchResult: '没有匹配的模型',
-    anonymousHint: '登录后可查看你的专属分组与专属倍率',
-    filters: {
-      platformLabel: '平台',
-      groupLabel: '分组',
-      rateLabel: '倍率',
-      modelLabel: '模型',
-      searchPlaceholder: '搜索模型名称',
-      all: '全部'
-    },
-    badges: {
-      exclusive: '专属分组',
-      subscription: '订阅'
-    },
-    detail: {
-      noModels: '该分组暂未配置模型',
-      noPricing: '未配置定价',
-      peakNote: '高峰时段 {window} 计费倍率 ×{multiplier}',
-      longContextDisabledNote: '该分组未启用长上下文阶梯计费，超阈值请求仍按基础档计费，官方阶梯仅供参考'
-    },
-    table: {
-      model: '模型',
-      copyModelId: '复制模型 ID {model}',
-      input: '输入',
-      output: '输出',
-      cache: '缓存',
-      cacheWrite: '写入',
-      cacheRead: '读取',
-      cacheWriteShort: '写',
-      cacheReadShort: '读',
-      tierHint: '按单次请求的总上下文（输入 + 缓存写入 + 缓存读取）所在档位对整单计价',
-      tierHintMarginal: '仅超过阈值的部分按该档计价，输出不加价',
-      reasoningMultiplierBadge: '{effort} ×{multiplier}',
-      reasoningMultiplierHint: '最终转发的思考等级为 {effort} 时，整次请求的计费与额度消耗乘以 {multiplier}；未配置的等级按 1 倍计费',
-      marginalBadge: '超出部分计价',
-      timePricingRowHint: '按 {timezone} 时间，在该时段内发起的请求按本行价格计费',
-      timePricingRowHintWeekdays:
-        '按 {timezone} 时间，仅工作日（周一至周五）在该时段内发起的请求按本行价格计费，周末全天按标准价',
-      timePricingRowHintPeak: '；本行价格未含高峰倍率，与高峰时段 {window} 重叠的部分实付再乘 ×{multiplier}',
-      timePricingWeekdays: '工作日',
-      timePricingRateHint: '生效倍率 {rate} × 时段倍率 {multiplier}',
-      paidPrice: '实付价格(折后)',
-      officialPrice: '官方价格',
-      rate: '折扣倍率',
-      unitPerMillion: '$ / 1M token',
-      perUnitRequest: '/ 次',
-      perUnitImage: '/ 张',
-      perRequest: '按次计费',
-      perImage: '按图片计费'
-    },
-    nav: {
-      login: '登录',
-      backToDashboard: '回到后台'
     }
   },
 
@@ -998,6 +942,32 @@ export default {
       maxEmailsReached: '已达到通知邮箱数量上限',
       unverified: '未验证',
       verified: '已验证',
+      webhookUrl: 'Webhook 告警地址（Discord / Slack / 自定义 JSON）',
+      webhookUrlHint: '可选配置公开 HTTPS Webhook 地址，余额低于阈值时自动发送兼容 Discord/Slack 的 JSON 告警通知；留空即关闭。',
+      webhookUrlPlaceholder: 'https://discord.com/api/webhooks/... 或 https://hooks.slack.com/services/...',
+      webhookUrlInvalid: '请输入有效的 http:// 或 https:// Webhook 地址。',
+      webhookUrlTooLong: 'Webhook 地址长度不能超过 500 个字符。',
+      webhookSaved: 'Webhook 告警地址已保存',
+      webhookCleared: 'Webhook 告警地址已清除',
+      webhookTestButton: '发送测试告警',
+      webhookTesting: '发送中...',
+      webhookTestSuccess: '测试 Webhook 告警发送成功',
+      webhookTestFailed: '测试 Webhook 告警发送失败',
+    },
+    billing: {
+      title: '账单与收据信息（用于付款收据）',
+      description: '可选填写的公司或个人账单资料，将显示在您下载的 PDF 付款收据（Payment Receipt）上，便于报销与记账。',
+      name: '公司名称或个人姓名',
+      namePlaceholder: '例如：Acme Corp 或 张三',
+      country: '国家 / 地区',
+      countryPlaceholder: '例如：United States / Singapore',
+      taxId: 'VAT / 税号（可选）',
+      taxIdPlaceholder: '例如：EU123456789 或 EIN 12-3456789',
+      taxIdHint: '仅展示在付款收据上，方便企业财务核对与费用报销。',
+      address: '账单地址',
+      addressPlaceholder: '街道地址、楼层/房间号、城市、州/省、邮编',
+      receiptNote: '仅用于生成付款收据，您可随时修改或清空。',
+      saveSuccess: '账单信息已保存',
     },
     avatar: {
       title: '资料头像',
@@ -1039,6 +1009,8 @@ export default {
       },
       providers: {
         email: '邮箱',
+        google: 'Google',
+        github: 'GitHub',
         linuxdo: 'LinuxDo',
         dingtalk: '钉钉',
         oidc: '{providerName}',
@@ -1056,44 +1028,10 @@ export default {
     }
   },
 
-  // Empty States
-  empty: {
-    noData: '暂无数据'
-  },
-
   // Table
   table: {
     expandActions: '展开更多操作',
     collapseActions: '收起操作'
-  },
-
-  // Pagination
-  pagination: {
-    showing: '显示',
-    to: '至',
-    of: '共',
-    results: '条结果',
-    page: '页',
-    pageOf: '第 {page} / {total} 页',
-    previous: '上一页',
-    next: '下一页',
-    perPage: '每页',
-    goToPage: '跳转到第 {page} 页',
-    jumpTo: '跳转页',
-    jumpPlaceholder: '页码',
-    jumpAction: '跳转'
-  },
-
-  // Errors
-  errors: {
-    somethingWentWrong: '出错了',
-    pageNotFound: '页面未找到',
-    unauthorized: '未授权',
-    forbidden: '禁止访问',
-    serverError: '服务器错误',
-    networkError: '网络错误',
-    timeout: '请求超时',
-    tryAgain: '请重试'
   },
 
   // Dates

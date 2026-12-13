@@ -52,6 +52,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/userallowedgroup"
 	"github.com/Wei-Shaw/sub2api/ent/userattributedefinition"
 	"github.com/Wei-Shaw/sub2api/ent/userattributevalue"
+	"github.com/Wei-Shaw/sub2api/ent/userautotopupconfig"
 	"github.com/Wei-Shaw/sub2api/ent/userplatformquota"
 	"github.com/Wei-Shaw/sub2api/ent/usersubscription"
 
@@ -137,6 +138,8 @@ type Client struct {
 	UserAttributeDefinition *UserAttributeDefinitionClient
 	// UserAttributeValue is the client for interacting with the UserAttributeValue builders.
 	UserAttributeValue *UserAttributeValueClient
+	// UserAutoTopUpConfig is the client for interacting with the UserAutoTopUpConfig builders.
+	UserAutoTopUpConfig *UserAutoTopUpConfigClient
 	// UserPlatformQuota is the client for interacting with the UserPlatformQuota builders.
 	UserPlatformQuota *UserPlatformQuotaClient
 	// UserSubscription is the client for interacting with the UserSubscription builders.
@@ -189,6 +192,7 @@ func (c *Client) init() {
 	c.UserAllowedGroup = NewUserAllowedGroupClient(c.config)
 	c.UserAttributeDefinition = NewUserAttributeDefinitionClient(c.config)
 	c.UserAttributeValue = NewUserAttributeValueClient(c.config)
+	c.UserAutoTopUpConfig = NewUserAutoTopUpConfigClient(c.config)
 	c.UserPlatformQuota = NewUserPlatformQuotaClient(c.config)
 	c.UserSubscription = NewUserSubscriptionClient(c.config)
 }
@@ -320,6 +324,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		UserAllowedGroup:              NewUserAllowedGroupClient(cfg),
 		UserAttributeDefinition:       NewUserAttributeDefinitionClient(cfg),
 		UserAttributeValue:            NewUserAttributeValueClient(cfg),
+		UserAutoTopUpConfig:           NewUserAutoTopUpConfigClient(cfg),
 		UserPlatformQuota:             NewUserPlatformQuotaClient(cfg),
 		UserSubscription:              NewUserSubscriptionClient(cfg),
 	}, nil
@@ -378,6 +383,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		UserAllowedGroup:              NewUserAllowedGroupClient(cfg),
 		UserAttributeDefinition:       NewUserAttributeDefinitionClient(cfg),
 		UserAttributeValue:            NewUserAttributeValueClient(cfg),
+		UserAutoTopUpConfig:           NewUserAutoTopUpConfigClient(cfg),
 		UserPlatformQuota:             NewUserPlatformQuotaClient(cfg),
 		UserSubscription:              NewUserSubscriptionClient(cfg),
 	}, nil
@@ -419,7 +425,7 @@ func (c *Client) Use(hooks ...Hook) {
 		c.Proxy, c.RedeemCode, c.SecuritySecret, c.Setting, c.SubscriptionPlan,
 		c.TLSFingerprintProfile, c.UsageCleanupTask, c.UsageLog, c.User,
 		c.UserAllowedGroup, c.UserAttributeDefinition, c.UserAttributeValue,
-		c.UserPlatformQuota, c.UserSubscription,
+		c.UserAutoTopUpConfig, c.UserPlatformQuota, c.UserSubscription,
 	} {
 		n.Use(hooks...)
 	}
@@ -439,7 +445,7 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.Proxy, c.RedeemCode, c.SecuritySecret, c.Setting, c.SubscriptionPlan,
 		c.TLSFingerprintProfile, c.UsageCleanupTask, c.UsageLog, c.User,
 		c.UserAllowedGroup, c.UserAttributeDefinition, c.UserAttributeValue,
-		c.UserPlatformQuota, c.UserSubscription,
+		c.UserAutoTopUpConfig, c.UserPlatformQuota, c.UserSubscription,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -522,6 +528,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.UserAttributeDefinition.mutate(ctx, m)
 	case *UserAttributeValueMutation:
 		return c.UserAttributeValue.mutate(ctx, m)
+	case *UserAutoTopUpConfigMutation:
+		return c.UserAutoTopUpConfig.mutate(ctx, m)
 	case *UserPlatformQuotaMutation:
 		return c.UserPlatformQuota.mutate(ctx, m)
 	case *UserSubscriptionMutation:
@@ -6488,6 +6496,139 @@ func (c *UserAttributeValueClient) mutate(ctx context.Context, m *UserAttributeV
 	}
 }
 
+// UserAutoTopUpConfigClient is a client for the UserAutoTopUpConfig schema.
+type UserAutoTopUpConfigClient struct {
+	config
+}
+
+// NewUserAutoTopUpConfigClient returns a client for the UserAutoTopUpConfig from the given config.
+func NewUserAutoTopUpConfigClient(c config) *UserAutoTopUpConfigClient {
+	return &UserAutoTopUpConfigClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `userautotopupconfig.Hooks(f(g(h())))`.
+func (c *UserAutoTopUpConfigClient) Use(hooks ...Hook) {
+	c.hooks.UserAutoTopUpConfig = append(c.hooks.UserAutoTopUpConfig, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `userautotopupconfig.Intercept(f(g(h())))`.
+func (c *UserAutoTopUpConfigClient) Intercept(interceptors ...Interceptor) {
+	c.inters.UserAutoTopUpConfig = append(c.inters.UserAutoTopUpConfig, interceptors...)
+}
+
+// Create returns a builder for creating a UserAutoTopUpConfig entity.
+func (c *UserAutoTopUpConfigClient) Create() *UserAutoTopUpConfigCreate {
+	mutation := newUserAutoTopUpConfigMutation(c.config, OpCreate)
+	return &UserAutoTopUpConfigCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of UserAutoTopUpConfig entities.
+func (c *UserAutoTopUpConfigClient) CreateBulk(builders ...*UserAutoTopUpConfigCreate) *UserAutoTopUpConfigCreateBulk {
+	return &UserAutoTopUpConfigCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *UserAutoTopUpConfigClient) MapCreateBulk(slice any, setFunc func(*UserAutoTopUpConfigCreate, int)) *UserAutoTopUpConfigCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &UserAutoTopUpConfigCreateBulk{err: fmt.Errorf("calling to UserAutoTopUpConfigClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*UserAutoTopUpConfigCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &UserAutoTopUpConfigCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for UserAutoTopUpConfig.
+func (c *UserAutoTopUpConfigClient) Update() *UserAutoTopUpConfigUpdate {
+	mutation := newUserAutoTopUpConfigMutation(c.config, OpUpdate)
+	return &UserAutoTopUpConfigUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *UserAutoTopUpConfigClient) UpdateOne(_m *UserAutoTopUpConfig) *UserAutoTopUpConfigUpdateOne {
+	mutation := newUserAutoTopUpConfigMutation(c.config, OpUpdateOne, withUserAutoTopUpConfig(_m))
+	return &UserAutoTopUpConfigUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *UserAutoTopUpConfigClient) UpdateOneID(id int64) *UserAutoTopUpConfigUpdateOne {
+	mutation := newUserAutoTopUpConfigMutation(c.config, OpUpdateOne, withUserAutoTopUpConfigID(id))
+	return &UserAutoTopUpConfigUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for UserAutoTopUpConfig.
+func (c *UserAutoTopUpConfigClient) Delete() *UserAutoTopUpConfigDelete {
+	mutation := newUserAutoTopUpConfigMutation(c.config, OpDelete)
+	return &UserAutoTopUpConfigDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *UserAutoTopUpConfigClient) DeleteOne(_m *UserAutoTopUpConfig) *UserAutoTopUpConfigDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *UserAutoTopUpConfigClient) DeleteOneID(id int64) *UserAutoTopUpConfigDeleteOne {
+	builder := c.Delete().Where(userautotopupconfig.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &UserAutoTopUpConfigDeleteOne{builder}
+}
+
+// Query returns a query builder for UserAutoTopUpConfig.
+func (c *UserAutoTopUpConfigClient) Query() *UserAutoTopUpConfigQuery {
+	return &UserAutoTopUpConfigQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeUserAutoTopUpConfig},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a UserAutoTopUpConfig entity by its id.
+func (c *UserAutoTopUpConfigClient) Get(ctx context.Context, id int64) (*UserAutoTopUpConfig, error) {
+	return c.Query().Where(userautotopupconfig.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *UserAutoTopUpConfigClient) GetX(ctx context.Context, id int64) *UserAutoTopUpConfig {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *UserAutoTopUpConfigClient) Hooks() []Hook {
+	return c.hooks.UserAutoTopUpConfig
+}
+
+// Interceptors returns the client interceptors.
+func (c *UserAutoTopUpConfigClient) Interceptors() []Interceptor {
+	return c.inters.UserAutoTopUpConfig
+}
+
+func (c *UserAutoTopUpConfigClient) mutate(ctx context.Context, m *UserAutoTopUpConfigMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&UserAutoTopUpConfigCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&UserAutoTopUpConfigUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&UserAutoTopUpConfigUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&UserAutoTopUpConfigDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown UserAutoTopUpConfig mutation op: %q", m.Op())
+	}
+}
+
 // UserPlatformQuotaClient is a client for the UserPlatformQuota schema.
 type UserPlatformQuotaClient struct {
 	config
@@ -6849,8 +6990,8 @@ type (
 		PaymentOrder, PaymentProviderInstance, PendingAuthSession, PromoCode,
 		PromoCodeUsage, Proxy, RedeemCode, SecuritySecret, Setting, SubscriptionPlan,
 		TLSFingerprintProfile, UsageCleanupTask, UsageLog, User, UserAllowedGroup,
-		UserAttributeDefinition, UserAttributeValue, UserPlatformQuota,
-		UserSubscription []ent.Hook
+		UserAttributeDefinition, UserAttributeValue, UserAutoTopUpConfig,
+		UserPlatformQuota, UserSubscription []ent.Hook
 	}
 	inters struct {
 		APIKey, Account, AccountGroup, Announcement, AnnouncementRead, AuthIdentity,
@@ -6861,8 +7002,8 @@ type (
 		PaymentOrder, PaymentProviderInstance, PendingAuthSession, PromoCode,
 		PromoCodeUsage, Proxy, RedeemCode, SecuritySecret, Setting, SubscriptionPlan,
 		TLSFingerprintProfile, UsageCleanupTask, UsageLog, User, UserAllowedGroup,
-		UserAttributeDefinition, UserAttributeValue, UserPlatformQuota,
-		UserSubscription []ent.Interceptor
+		UserAttributeDefinition, UserAttributeValue, UserAutoTopUpConfig,
+		UserPlatformQuota, UserSubscription []ent.Interceptor
 	}
 )
 

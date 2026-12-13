@@ -5,13 +5,19 @@
         <div class="catalog-intro">
           <div>
             <h1>{{ t('publicSite.market.heading') }}</h1>
-            <p>{{ t('publicSite.market.featuredDescription') }}</p>
+            <p>{{ embedded ? t('publicSite.market.featuredDescription') : t('seo.market.description') }}</p>
           </div>
           <RouterLink :to="localizedPublicPath('/docs/api', locale)" class="market-guide">
             <Icon name="document" size="sm" />{{ t('publicSite.nav.apiDocs') }}<Icon name="chevronRight" size="xs" />
           </RouterLink>
         </div>
-        <div v-if="!loading && !error && groups.length" class="catalog-discovery" data-testid="market-filters">
+        <div v-if="loading && !error" class="catalog-discovery catalog-discovery-skeleton" data-testid="market-filters-skeleton" aria-hidden="true">
+          <div class="catalog-search catalog-skeleton-box" />
+          <div class="catalog-facets">
+            <div v-for="idx in 3" :key="idx" class="catalog-facet-skeleton catalog-skeleton-box" />
+          </div>
+        </div>
+        <div v-else-if="!loading && !error && groups.length" class="catalog-discovery" data-testid="market-filters">
           <AInput
             ref="searchInput"
             v-model="searchQuery"
@@ -30,21 +36,48 @@
           </div>
           <Button v-if="filtersActive" variant="ghost" size="sm" type="button" class="clear-filters" @click="resetFilters">{{ t('publicSite.models.clearFilters') }}</Button>
         </div>
-        <nav v-if="!loading && !error && platforms.length" class="provider-navigation" :aria-label="t('publicSite.models.provider')">
+        <div v-if="loading && !error" class="provider-navigation provider-navigation-skeleton" data-testid="provider-nav-skeleton" aria-hidden="true">
+          <span v-for="idx in 4" :key="idx" class="provider-chip-skeleton catalog-skeleton-box" />
+        </div>
+        <nav v-else-if="!loading && !error && platforms.length" class="provider-navigation" :aria-label="t('publicSite.models.provider')">
           <button type="button" :aria-pressed="selectedPlatform === 'all'" @click="selectedPlatform = 'all'">{{ t('publicSite.models.allProviders') }}</button>
           <button v-for="platform in platforms" :key="platform" type="button" :aria-pressed="selectedPlatform === platform" @click="selectedPlatform = platform">
             <PlatformIcon :platform="platform as GroupPlatform" size="sm" />{{ platformLabel(platform) }}
           </button>
         </nav>
+        <div
+          v-if="!embedded && !loading && !error && platforms.length"
+          class="provider-hub-strip"
+          data-testid="provider-hub-links"
+        >
+          <span class="provider-hub-strip-label">{{ hubCopy.hubStripLabel }}:</span>
+          <RouterLink
+            v-for="platform in platforms"
+            :key="`hub-${platform}`"
+            :to="providerPricingPath(platform, locale)"
+            class="provider-hub-link"
+            @pointerenter="prefetchPath(providerPricingPath(platform, locale))"
+            @focus="prefetchPath(providerPricingPath(platform, locale))"
+          >
+            {{ providerHubDisplayName(platform, platformLabel(platform)) }}
+          </RouterLink>
+          <span class="provider-hub-verified" data-testid="catalog-verified-date">{{ hubCopy.verifiedBadge(verifiedDate) }}</span>
+        </div>
       </header>
 
-      <dl v-if="!loading && !error && groups.length" class="catalog-totals">
+      <div v-if="loading && !error" class="catalog-totals catalog-totals-skeleton" data-testid="catalog-totals-skeleton" aria-hidden="true">
+        <div v-for="idx in 3" :key="idx" class="catalog-stat catalog-stat-skeleton">
+          <div class="catalog-skeleton-box h-3.5 w-20 rounded" />
+          <div class="catalog-skeleton-box h-7 w-12 rounded" />
+        </div>
+      </div>
+      <dl v-else-if="!loading && !error && groups.length" class="catalog-totals">
         <div v-for="stat in catalogStats" :key="stat.label" class="catalog-stat">
           <dt>{{ t(stat.label) }}</dt>
           <dd>{{ n(stat.value) }}</dd>
         </div>
       </dl>
-      <div v-if="descriptionHtml" class="catalog-description">
+      <div v-if="hasDescription" class="catalog-description">
         <Button variant="ghost" size="sm" class="market-guide" @click="descriptionOpen = !descriptionOpen" :aria-expanded="descriptionOpen" aria-controls="market-description">
           <Icon name="document" size="sm" />{{ t('publicSite.models.priceDescription') }}
           <Icon name="chevronDown" size="xs" />
@@ -52,8 +85,17 @@
         <div v-show="descriptionOpen" id="market-description" class="description-markdown" v-html="descriptionHtml"></div>
       </div>
 
-      <section class="market-results" :aria-labelledby="loading || error ? undefined : 'catalog-results-title'">
-        <div v-if="!loading && !error" class="catalog-toolbar">
+      <section class="market-results min-h-[560px]" :aria-labelledby="loading || error ? undefined : 'catalog-results-title'">
+        <div v-if="loading && !error" class="catalog-toolbar catalog-toolbar-skeleton" data-testid="catalog-toolbar-skeleton" aria-hidden="true">
+          <div class="catalog-skeleton-box h-6 w-36 rounded" />
+          <div class="summary-actions">
+            <div class="catalog-skeleton-box toolbar-sort-skeleton rounded-full" />
+            <div class="catalog-skeleton-box toolbar-icon-skeleton rounded-full" />
+            <div class="catalog-skeleton-box toolbar-btn-skeleton rounded-full" />
+            <div class="catalog-skeleton-box toolbar-switch-skeleton rounded-full" />
+          </div>
+        </div>
+        <div v-else-if="!loading && !error" class="catalog-toolbar">
           <h2 id="catalog-results-title" ref="resultsTitle" tabindex="-1" class="model-count" aria-live="polite">
             {{ viewMode === 'cards' ? t('publicSite.models.modelCount', { count: n(uniqueModelCount) }) : t('publicSite.market.offerCount', { count: n(entries.length) }) }}
           </h2>
@@ -73,7 +115,42 @@
           </div>
         </div>
 
-        <div v-if="loading" class="catalog-state" role="status" aria-live="polite"><span class="catalog-spinner"></span><span class="sr-only">{{ t('common.loading') }}</span></div>
+        <div
+          v-if="loading"
+          class="catalog-loading-shell min-h-[560px]"
+          data-testid="market-results-skeleton"
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+        >
+          <span class="sr-only">{{ t('common.loading') }}</span>
+          <div class="catalog-grid">
+            <div v-for="idx in 6" :key="idx" class="catalog-card catalog-card-skeleton" aria-hidden="true">
+              <div class="market-card-heading">
+                <span class="catalog-skeleton-box card-brand-skeleton" />
+                <div class="min-w-0 flex-1 space-y-2">
+                  <div class="catalog-skeleton-box h-5 w-3/4 rounded" />
+                  <div class="catalog-skeleton-box h-3.5 w-1/2 rounded" />
+                </div>
+              </div>
+              <div class="card-badges">
+                <span class="catalog-skeleton-box card-badge-skeleton" />
+                <span class="catalog-skeleton-box card-badge-skeleton card-badge-skeleton-wide" />
+              </div>
+              <div class="catalog-skeleton-box card-desc-skeleton rounded-lg" />
+              <div class="market-metrics">
+                <div v-for="m in 4" :key="m" class="space-y-2">
+                  <div class="catalog-skeleton-box h-2.5 w-12 rounded" />
+                  <div class="catalog-skeleton-box h-6 w-20 rounded" />
+                </div>
+              </div>
+              <div class="card-footer">
+                <div class="catalog-skeleton-box h-4 w-24 rounded" />
+                <div class="catalog-skeleton-box h-9 w-24 rounded-full" />
+              </div>
+            </div>
+          </div>
+        </div>
         <div v-else-if="error" class="catalog-state catalog-error" role="alert">
           <Icon name="exclamationCircle" size="lg" />
           <p>{{ t('modelPlaza.loadFailed') }}</p>
@@ -121,7 +198,20 @@
               </dl>
               <footer class="card-footer">
                 <span class="card-group" :title="entry.group.name">{{ entry.group.name }}<template v-if="groupCount > 1"> · {{ t('publicSite.models.groupCount', { count: groupCount }) }}</template></span>
-                <button type="button" :aria-label="t('publicSite.models.priceDetailsLabel', { model: entry.model.name })" @click="selectedEntry = entry">{{ t('publicSite.market.details') }} <Icon name="arrowRight" size="xs" /></button>
+                <div class="card-footer-actions">
+                  <RouterLink
+                    :to="modelPagePath(entry.model.name)"
+                    class="card-page-link"
+                    data-testid="card-model-link"
+                    :aria-label="t('publicSite.modelPage.openDedicatedPage', { model: entry.model.name })"
+                    @pointerenter="prefetchPath(modelPagePath(entry.model.name))"
+                    @focus="prefetchPath(modelPagePath(entry.model.name))"
+                  >
+                    {{ t('publicSite.modelPage.pageLink') }}
+                    <Icon name="externalLink" size="xs" aria-hidden="true" />
+                  </RouterLink>
+                  <button type="button" :aria-label="t('publicSite.models.priceDetailsLabel', { model: entry.model.name })" @click="selectedEntry = entry">{{ t('publicSite.market.details') }} <Icon name="arrowRight" size="xs" /></button>
+                </div>
               </footer>
               <GroupDisplayTags :tags="entry.group.display_tags" :custom-tags="entry.group.custom_display_tags" class="mt-2" />
             </article>
@@ -148,6 +238,17 @@
                   <th scope="row">
                     <div class="offer-model">
                       <button type="button" class="offer-detail" @click="selectedEntry = entry">{{ entry.model.name }}</button>
+                      <RouterLink
+                        :to="modelPagePath(entry.model.name)"
+                        class="offer-page-link"
+                        data-testid="offer-model-link"
+                        :title="t('publicSite.modelPage.openDedicatedPage', { model: entry.model.name })"
+                        :aria-label="t('publicSite.modelPage.openDedicatedPage', { model: entry.model.name })"
+                        @pointerenter="prefetchPath(modelPagePath(entry.model.name))"
+                        @focus="prefetchPath(modelPagePath(entry.model.name))"
+                      >
+                        <Icon name="externalLink" size="xs" aria-hidden="true" />
+                      </RouterLink>
                       <button type="button" class="market-copy" :aria-label="t('publicSite.models.copyNameLabel', { model: entry.model.name })" :title="t('publicSite.models.copyName')" @click="copyToClipboard(entry.model.name)">
                         <Icon name="copy" size="sm" />
                       </button>
@@ -190,7 +291,6 @@
             <button type="button" class="catalog-page-button" :aria-label="t('pagination.next')" :title="t('pagination.next')" :disabled="page === pageCount" @click="changePage(page + 1)"><Icon name="chevronRight" size="sm" /></button>
           </div>
           <p v-if="entries.length" class="catalog-price-note">{{ t(viewMode === 'cards' ? 'publicSite.market.priceNote' : 'publicSite.market.comparisonPriceNote') }}</p>
-          <p v-if="!isAuthenticated" class="catalog-price-note">{{ t('modelPlaza.anonymousHint') }}</p>
         </template>
       </section>
     </div>
@@ -200,7 +300,7 @@
 
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, unref, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import AInput from '@arco-design/web-vue/es/input'
 import '@arco-design/web-vue/es/input/style/css.js'
@@ -208,34 +308,37 @@ import { useI18n } from 'vue-i18n'
 import GroupDisplayTags from '@/components/common/GroupDisplayTags.vue'
 import Select from '@/components/common/Select.vue'
 import { useRoute } from 'vue-router'
-import { marked } from 'marked'
-import DOMPurify from 'dompurify'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { useClipboard } from '@/composables/useClipboard'
-import { useAuthStore } from '@/stores/auth'
+import { prefetchPath } from '@/composables/useRoutePrefetch'
 import { platformLabel } from '@/utils/platformColors'
 import { BILLING_MODE_IMAGE, BILLING_MODE_TOKEN, BILLING_MODE_VIDEO } from '@/constants/channel'
 import { localizedPublicPath } from '@/i18n/localeConfig'
 import type { ModelPlazaGroup, ModelPlazaResponse, PlazaModel } from '@/api/modelPlaza'
 import type { GroupPlatform } from '@/types'
-import { catalogPrices, groupRate, groupsForPlazaModel, modelRate, unitPriceSuffixKey } from './catalogPricing'
+import { catalogPrices, computeSavingsPercent, groupRate, groupsForPlazaModel, modelRate, unitPriceSuffixKey } from './catalogPricing'
+import { getProviderPricingCopy, providerHubDisplayName, providerPricingPath } from '@/utils/providerPricing'
 import PlazaPriceQuote from './PlazaPriceQuote.vue'
-import PlazaModelDetail from './PlazaModelDetail.vue'
+
+const PlazaModelDetail = defineAsyncComponent(() => import('./PlazaModelDetail.vue'))
 
 const props = defineProps<{ response: ModelPlazaResponse | null; loading: boolean; error?: boolean; embedded?: boolean }>()
 const emit = defineEmits<{ retry: [] }>()
 interface CatalogEntry { key: string; group: ModelPlazaGroup; model: PlazaModel; prices: ReturnType<typeof catalogPrices> }
 const { t, n, locale } = useI18n()
 const route = useRoute()
-const authStore = useAuthStore()
 const { copyToClipboard } = useClipboard()
-const isAuthenticated = computed(() => authStore.isAuthenticated)
 const selectedPlatform = ref('all')
 const selectedMode = ref('all')
 const sortOrder = ref('default')
+const hubCopy = computed(() => getProviderPricingCopy(locale.value))
+const verifiedDate = computed(() => new Date().toISOString().slice(0, 10))
 const sortOptions = computed(() => [
   { value: 'default', label: t('publicSite.market.defaultSort') },
+  { value: 'price-input-asc', label: t('publicSite.market.byInputPrice') },
+  { value: 'price-output-asc', label: t('publicSite.market.byOutputPrice') },
+  { value: 'savings-desc', label: t('publicSite.market.bySavings') },
   { value: 'latest', label: t('publicSite.market.latest') },
   { value: 'name', label: t('publicSite.market.byName') },
 ])
@@ -288,9 +391,34 @@ const rateOptions = computed(() => [
 ])
 const filtersActive = computed(() => Boolean(searchQuery.value.trim()) || selectedMode.value !== 'all' ||
   selectedPlatform.value !== 'all' || selectedGroupId.value !== 'all' || selectedRate.value !== 'all')
-const descriptionHtml = computed(() => {
-  const description = props.response?.description?.trim()
-  return description ? DOMPurify.sanitize(marked.parse(description) as string) : ''
+const hasDescription = computed(() => Boolean(props.response?.description?.trim()))
+const descriptionHtml = ref('')
+let descriptionRenderSeq = 0
+
+async function renderDescription(markdown: string) {
+  const seq = ++descriptionRenderSeq
+  const trimmed = markdown.trim()
+  if (!trimmed) {
+    descriptionHtml.value = ''
+    return
+  }
+  const [{ marked }, { default: DOMPurify }] = await Promise.all([
+    import('marked'),
+    import('dompurify'),
+  ])
+  if (seq !== descriptionRenderSeq) return
+  descriptionHtml.value = DOMPurify.sanitize(marked.parse(trimmed) as string)
+}
+
+watch([() => props.response?.description ?? '', descriptionOpen], ([description, open]) => {
+  if (!description.trim()) {
+    descriptionRenderSeq++
+    descriptionHtml.value = ''
+    return
+  }
+  if (open) {
+    void renderDescription(description)
+  }
 })
 
 watch(groups, () => {
@@ -330,6 +458,25 @@ const entries = computed<CatalogEntry[]>(() => {
     key: `${group.id}:${model.platform}:${model.name}`, group, model, prices: catalogPrices(model, group),
   })))
   if (sortOrder.value === 'name') rows.sort((a, b) => a.model.name.localeCompare(b.model.name))
+  if (sortOrder.value === 'price-input-asc') {
+    const val = (e: CatalogEntry) => (e.prices.mode === BILLING_MODE_TOKEN ? e.prices.input : e.prices.request) ?? Number.POSITIVE_INFINITY
+    rows.sort((a, b) => val(a) - val(b) || a.model.name.localeCompare(b.model.name))
+  }
+  if (sortOrder.value === 'price-output-asc') {
+    const val = (e: CatalogEntry) => (e.prices.mode === BILLING_MODE_TOKEN ? e.prices.output : e.prices.request) ?? Number.POSITIVE_INFINITY
+    rows.sort((a, b) => val(a) - val(b) || a.model.name.localeCompare(b.model.name))
+  }
+  if (sortOrder.value === 'savings-desc') {
+    const pct = (e: CatalogEntry) => {
+      if (e.prices.mode === BILLING_MODE_TOKEN) {
+        return computeSavingsPercent(e.model.official_pricing?.input_price ?? e.prices.base.input, e.prices.input)
+          ?? computeSavingsPercent(e.model.official_pricing?.output_price ?? e.prices.base.output, e.prices.output)
+          ?? -1
+      }
+      return computeSavingsPercent(e.prices.base.request, e.prices.request) ?? -1
+    }
+    rows.sort((a, b) => pct(b) - pct(a) || a.model.name.localeCompare(b.model.name))
+  }
   if (sortOrder.value === 'latest') {
     const order = (model: PlazaModel) => latestOrder.value.get(modelKey(model)) ?? Number.MAX_SAFE_INTEGER
     rows.sort((a, b) => order(a.model) - order(b.model))
@@ -400,6 +547,9 @@ function billingLabel(model: PlazaModel) {
 function entryRate({ model, group }: CatalogEntry) {
   return modelRate(model, group)
 }
+function modelPagePath(modelName: string) {
+  return localizedPublicPath(`/models/${encodeURIComponent(modelName)}`, unref(locale))
+}
 function onShortcut(event: KeyboardEvent) {
   if (!props.embedded && searchInput.value && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !selectedEntry.value) {
     event.preventDefault()
@@ -467,7 +617,7 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 .catalog-intro { display:flex; justify-content:space-between; align-items:flex-end; gap:20px; }
 .catalog-hero h1 { margin:0; font-size:clamp(30px,3.6vw,48px); font-weight:650; letter-spacing:-.035em; line-height:1.1; }
 .model-catalog-embedded .catalog-hero h1 { font-size:clamp(24px,3vw,34px); }
-.catalog-intro p { max-width:58ch; margin:9px 0 0; color:var(--muted); font-size:14px; line-height:1.5; }
+.catalog-intro p { max-width:58ch; margin:9px 0 0; color:var(--muted); font-size:15px; line-height:1.55; }
 .market-guide { flex:none; display:inline-flex; align-items:center; gap:7px; min-height:40px; padding:8px 16px; border:1px solid var(--accent); border-radius:24px; color:var(--accent); font-size:13px; font-weight:500; white-space:nowrap; }
 .market-guide:hover { color:var(--on-accent); background:var(--accent); }
 .catalog-discovery { display:flex; align-items:center; gap:10px; margin-top:22px; padding:12px; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
@@ -477,7 +627,7 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 .clear-filters { flex:none; white-space:nowrap; }
 .catalog-search kbd { flex:none; border:1px solid var(--line); border-radius:6px; padding:3px 6px; font-size:11px; color:var(--muted); }
 .catalog-totals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:0 0 18px; }
-.catalog-stat { display:flex; flex-direction:column-reverse; gap:4px; min-width:0; padding:12px 16px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+.catalog-stat { display:flex; flex-direction:column-reverse; justify-content:space-between; gap:4px; min-width:0; min-height:80px; padding:12px 16px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
 .catalog-stat dt { color:var(--muted); font-size:13px; line-height:1.4; }
 .catalog-stat dd { margin:0; font-size:clamp(23px,2.5vw,30px); font-weight:650; line-height:1.1; letter-spacing:-.025em; font-variant-numeric:tabular-nums; }
 .catalog-description { margin-bottom:22px; }
@@ -485,13 +635,32 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 .catalog-description .market-guide:hover { color:var(--accent); background:var(--accent-soft); }
 .description-markdown { margin-top:12px; padding:16px 20px; border:1px solid var(--line); border-radius:16px; background:var(--surface); font-size:14px; line-height:1.65; overflow-wrap:anywhere; overflow:auto; }
 .description-markdown :deep(a) { color:var(--accent); text-decoration:underline; }
-.market-results { min-width:0; scroll-margin-top:88px; }
+.market-results { min-width:0; min-height:560px; scroll-margin-top:88px; }
+.catalog-skeleton-box { background:var(--soft); animation:catalog-shimmer 1.4s ease-in-out infinite; }
+.catalog-facet-skeleton { min-height:40px; border-radius:8px; }
+.provider-chip-skeleton { flex:none; width:96px; min-height:36px; border-radius:24px; }
+.toolbar-sort-skeleton { width:175px; height:40px; }
+.toolbar-icon-skeleton { width:40px; height:40px; }
+.toolbar-btn-skeleton { width:68px; height:40px; }
+.toolbar-switch-skeleton { width:88px; height:40px; }
+.catalog-loading-shell { min-height:560px; }
+.catalog-card-skeleton { pointer-events:none; }
+.card-brand-skeleton { flex:none; width:48px; height:48px; border-radius:16px; }
+.card-badge-skeleton { display:inline-block; width:64px; height:22px; border-radius:20px; }
+.card-badge-skeleton-wide { width:84px; }
+.card-desc-skeleton { width:100%; min-height:38px; margin-bottom:20px; }
+@keyframes catalog-shimmer { 0%, 100% { opacity:.55; } 50% { opacity:1; } }
 .model-count { margin:0; border-radius:4px; font-size:17px; font-weight:600; font-variant-numeric:tabular-nums; scroll-margin-top:88px; }
 .provider-navigation { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:4px; margin:12px -4px 0; }
 .provider-navigation button { display:inline-flex; flex:none; align-items:center; justify-content:center; gap:7px; min-height:36px; padding:7px 13px; border:1px solid var(--line); border-radius:24px; background:var(--surface); font-size:13px; font-weight:500; transition:color 180ms,background-color 180ms,border-color 180ms; }
 .provider-navigation button:hover:not(:disabled) { background:var(--soft); }
 .provider-navigation button[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
 .provider-navigation button:disabled { opacity:.35; cursor:not-allowed; }
+.provider-hub-strip { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-top:10px; font-size:12.5px; color:var(--muted); }
+.provider-hub-strip-label { font-weight:500; }
+.provider-hub-link { display:inline-flex; align-items:center; padding:2px 9px; border-radius:999px; border:1px solid var(--line); background:var(--surface); color:var(--accent); font-weight:500; text-decoration:none; transition:border-color 150ms,background-color 150ms; }
+.provider-hub-link:hover { border-color:var(--accent); background:var(--accent-soft); }
+.provider-hub-verified { margin-left:auto; font-size:12px; color:var(--muted); }
 .catalog-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:0 0 12px; }
 .market-sort-arco { width: 175px; }
 .market-sort-arco :deep(.arco-select-view-single) { min-height: 40px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--ink); font-size: 13px; }
@@ -529,6 +698,9 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 .market-metrics .metric-meta dd { font-size:15px; line-height:1.9; letter-spacing:0; }
 .card-footer { display:flex; align-items:center; justify-content:space-between; gap:9px; padding-top:18px; font-size:11px; color:var(--muted); }
 .card-group { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.card-footer-actions { display:inline-flex; align-items:center; gap:6px; flex-shrink:0; }
+.card-page-link { display:inline-flex; flex-shrink:0; gap:4px; align-items:center; min-height:36px; padding:8px 10px; border:1px solid var(--line); border-radius:22px; color:var(--muted); font-size:12px; font-weight:500; transition:background-color 180ms,color 180ms,border-color 180ms; }
+.card-page-link:hover { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
 .card-footer button { display:inline-flex; flex-shrink:0; gap:5px; align-items:center; min-height:36px; padding:8px 11px; border:1px solid var(--line); border-radius:22px; color:var(--accent); font-size:12px; font-weight:500; transition:background-color 180ms,color 180ms; }
 .card-footer button:hover { background:var(--accent-soft); }
 .catalog-price-note { margin-top:13px; font-size:12px; line-height:1.6; color:var(--muted); }
@@ -560,6 +732,8 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 .offer-model { display:flex; align-items:center; gap:4px; }
 .offer-detail { min-height:36px; border-radius:6px; color:var(--accent); text-align:left; overflow-wrap:anywhere; }
 .offer-detail:hover { text-decoration:underline; text-underline-offset:3px; }
+.offer-page-link { flex:none; display:grid; place-items:center; width:30px; height:30px; border-radius:50%; color:var(--muted); transition:background-color 150ms, color 150ms; }
+.offer-page-link:hover { background:var(--accent-soft); color:var(--accent); }
 .offer-model .market-copy { width:34px; height:34px; }
 .offer-provider { display:inline-flex; align-items:center; gap:7px; }
 .offer-provider :deep(svg) { flex:none; }
@@ -599,15 +773,20 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
   .catalog-intro p { margin-top:10px; }
   .catalog-discovery { margin-top:16px; gap:8px; padding:9px; }
   .catalog-facets { flex-basis:100%; }
-  .catalog-search, .catalog-facets :deep(.s2a-select) { min-height:44px; }
+  .catalog-search, .catalog-facets :deep(.s2a-select), .catalog-facet-skeleton { min-height:44px; }
   .catalog-search kbd { display:none; }
   .market-guide { min-height:44px; }
   .provider-navigation { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .provider-chip-skeleton { min-height:44px; }
   .catalog-totals { gap:7px; margin-bottom:18px; }
-  .catalog-stat { padding:13px 10px; border-radius:14px; }
+  .catalog-stat { min-height:78px; padding:13px 10px; border-radius:14px; }
   .catalog-stat dt { font-size:11px; overflow-wrap:anywhere; }
   .catalog-stat dd { font-size:25px; }
   .catalog-toolbar { align-items:flex-start; flex-direction:column; }
+  .toolbar-sort-skeleton { width:130px; height:44px; }
+  .toolbar-icon-skeleton { width:44px; height:44px; }
+  .toolbar-btn-skeleton { height:44px; }
+  .toolbar-switch-skeleton { height:44px; }
   .catalog-grid { grid-template-columns:minmax(0,1fr); }
   .market-sort-arco { width:130px; }
   .rate-toggle { padding-inline:10px; }
@@ -624,6 +803,6 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 @media (prefers-reduced-motion:reduce) {
   .catalog-card, .catalog-view-switch::before, .catalog-view-switch button, .provider-navigation button, .card-footer button { transition:none; }
   .catalog-card:hover { transform:none; }
-  .catalog-spinner { animation:none; }
+  .catalog-spinner, .catalog-skeleton-box { animation:none; }
 }
 </style>

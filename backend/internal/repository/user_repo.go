@@ -326,6 +326,13 @@ func (r *userRepository) Update(ctx context.Context, userIn *service.User, field
 	if fields.RestrictPublicGroups {
 		updateOp = updateOp.SetRestrictPublicGroups(userIn.RestrictPublicGroups)
 	}
+	if fields.BillingProfile {
+		updateOp = updateOp.
+			SetBillingName(userIn.BillingName).
+			SetBillingAddress(userIn.BillingAddress).
+			SetBillingCountry(userIn.BillingCountry).
+			SetBillingTaxID(userIn.BillingTaxID)
+	}
 	if fields.BalanceNotifySettings {
 		updateOp = updateOp.
 			SetBalanceNotifyEnabled(userIn.BalanceNotifyEnabled).
@@ -337,6 +344,9 @@ func (r *userRepository) Update(ctx context.Context, userIn *service.User, field
 	}
 	if fields.BalanceNotifyExtraEmails {
 		updateOp = updateOp.SetBalanceNotifyExtraEmails(marshalExtraEmails(userIn.BalanceNotifyExtraEmails))
+	}
+	if fields.BalanceNotifyWebhookURL {
+		updateOp = updateOp.SetBalanceNotifyWebhookURL(userIn.BalanceNotifyWebhookURL)
 	}
 	if fields.SignupSource && userIn.SignupSource != "" {
 		updateOp = updateOp.SetSignupSource(userIn.SignupSource)

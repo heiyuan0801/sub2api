@@ -120,6 +120,13 @@ vi.mock("@/api", () => ({
   },
 }));
 
+vi.mock("@/api/admin/affiliates", () => {
+  const affiliatesAPI = {
+    listUsers: vi.fn().mockResolvedValue({ items: [], total: 0 }),
+  };
+  return { affiliatesAPI, default: affiliatesAPI };
+});
+
 vi.mock("@/stores", () => ({
   useAppStore: () => ({
     showError,
@@ -573,6 +580,9 @@ function mountView() {
         ProxySelector: true,
         ImageUpload: ImageUploadStub,
         BackupSettings: true,
+        AdminAccessKeysSettings: true,
+        EmailTemplateEditor: true,
+        RouterLink: true,
       },
     },
   });
@@ -1375,6 +1385,9 @@ describe("admin SettingsView payment visible method controls", () => {
           ProxySelector: true,
           ImageUpload: ImageUploadStub,
           BackupSettings: true,
+          AdminAccessKeysSettings: true,
+          EmailTemplateEditor: true,
+          RouterLink: true,
         },
       },
     });
@@ -1721,6 +1734,9 @@ describe("admin SettingsView payment visible method controls", () => {
           ProxySelector: true,
           ImageUpload: ImageUploadStub,
           BackupSettings: true,
+          AdminAccessKeysSettings: true,
+          EmailTemplateEditor: true,
+          RouterLink: true,
         },
       },
     });

@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"strings"
 
@@ -27,6 +28,7 @@ func blogError(err error) error {
 }
 
 const blogCoverField = "COALESCE('" + service.BlogImagePrefix + "' || cover_image_id::text,'')"
+const blogPublicationCoverField = "COALESCE('" + service.BlogImagePrefix + "' || p.cover_image_id::text,'')"
 const blogAdminFields = "b.id,b.slug,b.title,b.description,b.revision,b.status,coalesce(p.revision,0),coalesce(p.slug,''),b.updated_at,COALESCE('" + service.BlogImagePrefix + "' || b.cover_image_id::text,''),b.locale"
 const blogAdminFrom = " FROM blog_posts b LEFT JOIN blog_publications p ON p.post_id=b.id"
 
@@ -58,7 +60,7 @@ func blogPage[T any](ctx context.Context, db *sql.DB, page pagination.Pagination
 
 func (r *blogRepository) PublicPosts(ctx context.Context, page pagination.PaginationParams, locale string) ([]service.BlogSummary, int64, error) {
 	return blogPage(ctx, r.db, page, "SELECT count(*) FROM blog_publications",
-		"SELECT p.post_id,COALESCE(t.slug,p.slug),COALESCE(t.title,p.title),COALESCE(t.description,p.description),p.published_at,"+blogCoverField+`,
+		"SELECT p.post_id,COALESCE(t.slug,p.slug),COALESCE(t.title,p.title),COALESCE(t.description,p.description),p.published_at,"+blogPublicationCoverField+`,
 		COALESCE(t.locale,p.locale) FROM blog_publications p
 		LEFT JOIN blog_translation_publications t ON t.post_id=p.post_id AND t.locale=$3
 		ORDER BY p.published_at DESC,p.post_id DESC LIMIT $1 OFFSET $2`, blogPublicFieldsTo, locale)
@@ -68,6 +70,43 @@ func (r *blogRepository) PublicSlugs(ctx context.Context) ([]string, error) {
 	rows, err := r.db.QueryContext(ctx, `SELECT slug FROM blog_publications
 		UNION ALL SELECT slug FROM blog_translation_publications ORDER BY slug`)
 	return collectRows(rows, err, func(s *string) []any { return []any{s} })
+}
+
+func (r *blogRepository) PublicSitemapEntries(ctx context.Context) ([]service.BlogSitemapEntry, error) {
+	rows, err := r.db.QueryContext(ctx, `WITH variants AS (
+		SELECT post_id, slug FROM blog_publications
+		UNION ALL
+		SELECT post_id, slug FROM blog_translation_publications
+	)
+	SELECT v.slug,
+		CASE WHEN b.revision = p.revision THEN GREATEST(p.published_at, b.updated_at) ELSE p.published_at END,
+		p.slug,
+		p.locale,
+		COALESCE((
+			SELECT json_agg(json_build_object('locale', t.locale, 'slug', t.slug) ORDER BY t.locale)
+			FROM blog_translation_publications t WHERE t.post_id = v.post_id
+		), '[]'::json)
+	FROM variants v
+	JOIN blog_publications p ON p.post_id = v.post_id
+	LEFT JOIN blog_posts b ON b.id = p.post_id
+	ORDER BY v.slug`)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	entries := make([]service.BlogSitemapEntry, 0)
+	for rows.Next() {
+		var entry service.BlogSitemapEntry
+		var links []byte
+		if err := rows.Scan(&entry.Slug, &entry.UpdatedAt, &entry.OriginalSlug, &entry.OriginalLocale, &links); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(links, &entry.Translations); err != nil {
+			return nil, err
+		}
+		entries = append(entries, entry)
+	}
+	return entries, rows.Err()
 }
 
 func (r *blogRepository) AdminPosts(ctx context.Context, page pagination.PaginationParams) ([]service.BlogAdminSummary, int64, error) {
@@ -88,6 +127,17 @@ func readBlogPost(ctx context.Context, q blogQuerier, id int64) (*service.BlogPo
 
 func (r *blogRepository) Post(ctx context.Context, id int64) (*service.BlogPost, error) {
 	return readBlogPost(ctx, r.db, id)
+}
+
+func (r *blogRepository) PostBySlug(ctx context.Context, slug string) (*service.BlogPost, error) {
+	normalized := strings.ToLower(strings.TrimSpace(slug))
+	if !service.ValidBlogSlug(normalized) {
+		return nil, service.ErrBlogNotFound
+	}
+	var b service.BlogPost
+	err := r.db.QueryRowContext(ctx, "SELECT "+blogAdminFields+",b.markdown"+blogAdminFrom+" WHERE b.slug=$1", normalized).
+		Scan(append(blogAdminFieldsTo(&b.BlogAdminSummary), &b.Markdown)...)
+	return &b, blogError(err)
 }
 
 // Serialize editorial writes across nodes so a slug reserved by a draft or

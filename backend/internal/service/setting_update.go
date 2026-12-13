@@ -341,6 +341,14 @@ func (s *SettingService) buildSystemSettingsUpdates(ctx context.Context, setting
 	updates[SettingKeySiteSubtitle] = settings.SiteSubtitle
 	updates[SettingKeyAPIBaseURL] = settings.APIBaseURL
 	updates[SettingKeyContactInfo] = settings.ContactInfo
+	updates[SettingKeySupportEmail] = strings.TrimSpace(settings.SupportEmail)
+	updates[SettingKeySupportDiscordURL] = strings.TrimSpace(settings.SupportDiscordURL)
+	updates[SettingKeyStatusPageURL] = strings.TrimSpace(settings.StatusPageURL)
+	updates[SettingKeyReceiptMerchantName] = strings.TrimSpace(settings.ReceiptMerchantName)
+	updates[SettingKeyReceiptMerchantAddress] = strings.TrimSpace(settings.ReceiptMerchantAddress)
+	updates[SettingKeyReceiptMerchantEmail] = strings.TrimSpace(settings.ReceiptMerchantEmail)
+	updates[SettingKeyReceiptMerchantTaxID] = strings.TrimSpace(settings.ReceiptMerchantTaxID)
+	updates[SettingKeyReceiptFooterNote] = strings.TrimSpace(settings.ReceiptFooterNote)
 	updates[SettingKeyDocURL] = settings.DocURL
 	updates[SettingKeyHomeContent] = settings.HomeContent
 	updates[SettingKeyCompactHomeEnabled] = strconv.FormatBool(settings.CompactHomeEnabled)
@@ -558,6 +566,8 @@ func (s *SettingService) buildSystemSettingsUpdates(ctx context.Context, setting
 	}
 
 	updates[SettingKeyAllowUserViewErrorRequests] = strconv.FormatBool(settings.AllowUserViewErrorRequests)
+
+	updates[SettingKeyJpTokushohoContentMD] = strings.TrimSpace(settings.JpTokushohoContentMD)
 
 	return updates, nil
 }

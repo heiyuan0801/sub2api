@@ -73,6 +73,9 @@ func (h *SettingHandler) GetPublicSettings(c *gin.Context) {
 		SiteSubtitle:                        settings.SiteSubtitle,
 		APIBaseURL:                          settings.APIBaseURL,
 		ContactInfo:                         settings.ContactInfo,
+		SupportEmail:                        settings.SupportEmail,
+		SupportDiscordURL:                   settings.SupportDiscordURL,
+		StatusPageURL:                       settings.StatusPageURL,
 		DocURL:                              settings.DocURL,
 		HomeContent:                         settings.HomeContent,
 		CompactHomeEnabled:                  settings.CompactHomeEnabled,
@@ -124,6 +127,11 @@ func (h *SettingHandler) GetPublicSettings(c *gin.Context) {
 		RiskControlEnabled: settings.RiskControlEnabled,
 
 		AllowUserViewErrorRequests: settings.AllowUserViewErrorRequests,
+
+		JpTokushohoContentMD:   settings.JpTokushohoContentMD,
+		ReceiptMerchantName:    settings.ReceiptMerchantName,
+		ReceiptMerchantAddress: settings.ReceiptMerchantAddress,
+		ReceiptMerchantEmail:   settings.ReceiptMerchantEmail,
 	})
 }
 

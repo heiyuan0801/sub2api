@@ -55,38 +55,51 @@
             :to="blogListPath"
             data-testid="blog-back-link"
             class="inline-flex items-center gap-1.5 text-[var(--blog-fg)] hover:underline hover:underline-offset-4"
+            @pointerenter="prefetchPath(blogListPath)"
+            @focus="prefetchPath(blogListPath)"
           >
             <ArrowLeft class="size-3.5" aria-hidden="true" />
             <span>{{ t('blog.backToList') }}</span>
           </RouterLink>
         </div>
 
-        <div class="mx-auto max-w-[740px] rounded-[22px] border border-[var(--blog-line)] bg-[var(--blog-surface-2)] px-6 py-12">
-          <AResult
-            :status="resultStatus"
-            :title="t(problemTitleKey)"
-            :subtitle="t(problemDescriptionKey)"
-          >
-            <template #extra>
-              <div class="flex flex-wrap items-center justify-center gap-2.5">
-                <button
-                  v-if="problem === 'loadFailed'"
-                  type="button"
-                  data-testid="blog-article-retry"
-                  class="blog-btn blog-btn-primary"
-                  @click="reload"
-                >
-                  {{ t('blog.retry') }}
-                </button>
-                <RouterLink
-                  :to="blogListPath"
-                  :class="['blog-btn', problem === 'loadFailed' ? 'blog-btn-ghost' : 'blog-btn-primary']"
-                >
-                  {{ t('blog.backToList') }}
-                </RouterLink>
-              </div>
-            </template>
-          </AResult>
+        <div
+          class="mx-auto max-w-[740px] rounded-[22px] border border-[var(--blog-line)] bg-[var(--blog-surface-2)] px-6 py-16 text-center"
+          role="alert"
+        >
+          <div class="mx-auto flex size-12 items-center justify-center rounded-full border border-[var(--blog-line)] bg-[var(--blog-bg)] text-[var(--blog-fg)]">
+            <SearchX v-if="resultStatus === '404'" class="size-5" aria-hidden="true" />
+            <ShieldAlert v-else-if="resultStatus === '403'" class="size-5" aria-hidden="true" />
+            <AlertCircle v-else class="size-5" aria-hidden="true" />
+          </div>
+          <p class="mt-4 font-mono text-[11.5px] uppercase tracking-[0.08em] text-[var(--blog-muted)]">
+            {{ resultStatus === '404' ? '404' : resultStatus === '403' ? '403' : `${siteName} · ${t('blog.title')}` }}
+          </p>
+          <h1 class="mt-2 text-[24px] font-semibold tracking-[-0.03em] text-[var(--blog-fg)] sm:text-[28px]">
+            {{ t(problemTitleKey) }}
+          </h1>
+          <p class="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-[var(--blog-muted)]">
+            {{ t(problemDescriptionKey) }}
+          </p>
+          <div class="mt-7 flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              v-if="problem === 'loadFailed'"
+              type="button"
+              data-testid="blog-article-retry"
+              class="blog-btn blog-btn-primary"
+              @click="reload"
+            >
+              {{ t('blog.retry') }}
+            </button>
+            <RouterLink
+              :to="blogListPath"
+              :class="['blog-btn', problem === 'loadFailed' ? 'blog-btn-ghost' : 'blog-btn-primary']"
+              @pointerenter="prefetchPath(blogListPath)"
+              @focus="prefetchPath(blogListPath)"
+            >
+              {{ t('blog.backToList') }}
+            </RouterLink>
+          </div>
         </div>
       </section>
 
@@ -100,6 +113,8 @@
                 :to="blogListPath"
                 data-testid="blog-back-link"
                 class="inline-flex items-center gap-1.5 text-[var(--blog-fg)] hover:underline hover:underline-offset-4"
+                @pointerenter="prefetchPath(blogListPath)"
+                @focus="prefetchPath(blogListPath)"
               >
                 <ArrowLeft class="size-3.5" aria-hidden="true" />
                 <span>{{ t('blog.backToList') }}</span>
@@ -220,7 +235,12 @@
                     <span>{{ t('blog.editorial.subscribeRss') }}</span>
                   </a>
 
-                  <RouterLink :to="blogListPath" class="blog-btn blog-btn-ghost">
+                  <RouterLink
+                    :to="blogListPath"
+                    class="blog-btn blog-btn-ghost"
+                    @pointerenter="prefetchPath(blogListPath)"
+                    @focus="prefetchPath(blogListPath)"
+                  >
                     <span>{{ t('blog.editorial.allPosts') }}</span>
                   </RouterLink>
 
@@ -265,6 +285,35 @@
             </aside>
           </div>
         </article>
+
+        <!-- Alternate Language Editions (real clickable <a href> links outside <article>) -->
+        <nav
+          v-if="alternateLanguages.length > 0"
+          data-testid="blog-alternate-languages"
+          :aria-label="t('blog.translation.title')"
+          class="blog-editorial-container mt-12"
+        >
+          <div class="flex flex-wrap items-center gap-3 border-t border-[var(--blog-line)] pt-5">
+            <span class="font-mono text-[11.5px] uppercase tracking-[0.08em] text-[var(--blog-muted)]">
+              {{ t('blog.translation.title') }}
+            </span>
+            <div class="flex flex-wrap items-center gap-2">
+              <RouterLink
+                v-for="lang in alternateLanguages"
+                :key="lang.code"
+                :to="lang.path"
+                :hreflang="lang.tag"
+                :lang="lang.tag"
+                data-testid="blog-alternate-link"
+                class="inline-flex min-h-[32px] items-center rounded-full border border-[var(--blog-line-strong)] bg-[var(--blog-bg)] px-3 py-1 text-[13px] font-medium text-[var(--blog-fg)] transition-colors hover:bg-[var(--blog-surface)]"
+                @pointerenter="prefetchPath(lang.path)"
+                @focus="prefetchPath(lang.path)"
+              >
+                {{ lang.name }}
+              </RouterLink>
+            </div>
+          </div>
+        </nav>
 
         <!-- Keep Reading (Latest Related Posts + Valid Editorial Navigation Cards) -->
         <section
@@ -364,9 +413,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import ADrawer from '@arco-design/web-vue/es/drawer'
 import '@arco-design/web-vue/es/drawer/style/css.js'
-import AResult from '@arco-design/web-vue/es/result'
-import '@arco-design/web-vue/es/result/style/css.js'
-import { ArrowLeft, ArrowRight, BookOpen, Check, Copy, LifeBuoy, ListTree, Rss } from '@lucide/vue'
+import { AlertCircle, ArrowLeft, ArrowRight, BookOpen, Check, Copy, LifeBuoy, ListTree, Rss, SearchX, ShieldAlert } from '@lucide/vue'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import DocsMarkdown from '@/components/docs/DocsMarkdown.vue'
@@ -380,31 +427,41 @@ import {
   isCjkLocale,
 } from '@/components/blog/blogHelpers'
 import '@/components/blog/blogEditorial.css'
-import { blogAPI, blogCoverUrl, type BlogPublication, type BlogSummary } from '@/api/blog'
-import { getPreferredLocale, loadLocaleMessages, setLocale } from '@/i18n'
-import { availableLocales, isLocaleCode, localizedPublicPath, type LocaleCode } from '@/i18n/localeConfig'
+import { blogAPI, BLOG_PUBLIC_PAGE_SIZE, blogCoverUrl, type BlogPublication, type BlogSummary } from '@/api/blog'
+import { loadLocaleMessages, setLocale } from '@/i18n'
+import { availableLocales, DEFAULT_LOCALE, isLocaleCode, localizedPublicPath, type LocaleCode } from '@/i18n/localeConfig'
 import { indexablePublicQuery, writePageHead } from '@/utils/publicSeo'
 import { sanitizeUrl } from '@/utils/url'
 import { useAppStore } from '@/stores/app'
+import { useOptionalPublicCacheStore } from '@/stores/publicCache'
+import { prefetchPath } from '@/composables/useRoutePrefetch'
 
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const app = useAppStore()
+const publicCache = useOptionalPublicCacheStore()
 
-const article = ref<BlogPublication>()
-const latestPosts = ref<BlogSummary[]>([])
+const slug = computed(() => (typeof route.params.slug === 'string' ? route.params.slug : ''))
+const requestedLanguage = computed(() => isLocaleCode(route.query.lang) ? route.query.lang : undefined)
+
+const initialCachedArticle = slug.value ? (publicCache?.peekBlogArticle(slug.value) ?? undefined) : undefined
+const initialArticle = initialCachedArticle
+const initialRelated =
+  publicCache?.peekBlogPosts(1, BLOG_PUBLIC_PAGE_SIZE, locale.value)?.items ??
+  publicCache?.peekBlogPosts(1, 4, locale.value)?.items ??
+  []
+
+const article = ref<BlogPublication | undefined>(initialArticle)
+const latestPosts = ref<BlogSummary[]>(initialRelated)
 const headings = ref<DocHeading[]>([])
 const activeHeading = ref('')
-const loading = ref(true)
+const loading = ref(!initialArticle)
 const problem = ref<'' | 'notFound' | 'unavailable' | 'loadFailed'>('')
 const refreshTick = ref(0)
 const outlineOpen = ref(false)
 const linkCopied = ref(false)
 let copyTimer: ReturnType<typeof setTimeout> | null = null
-
-const slug = computed(() => (typeof route.params.slug === 'string' ? route.params.slug : ''))
-const requestedLanguage = computed(() => isLocaleCode(route.query.lang) ? route.query.lang : undefined)
 const blogListPath = computed(() => localizedPublicPath('/blog', locale.value))
 const siteName = computed(() => app.cachedPublicSettings?.site_name || app.siteName.trim() || 'Sub2API')
 const siteLogo = computed(() =>
@@ -423,12 +480,21 @@ const articleLanguages = computed(() => {
   if (current.original_locale && current.original_slug) slugs.set(current.original_locale, current.original_slug)
   return availableLocales.flatMap(language => {
     const slug = slugs.get(language.code)
-    return slug ? [{ code: language.code, tag: language.tag, slug, path: `/blog/${encodeURIComponent(slug)}?lang=${language.code}` }] : []
+    return slug ? [{ code: language.code, tag: language.tag, slug, path: localizedPublicPath(`/blog/${encodeURIComponent(slug)}`, language.code) }] : []
   })
 })
 
 const languagePaths = computed<Partial<Record<LocaleCode, string>>>(() =>
   Object.fromEntries(articleLanguages.value.map(language => [language.code, language.path])),
+)
+
+const alternateLanguages = computed(() =>
+  articleLanguages.value
+    .filter(language => language.slug !== article.value?.slug)
+    .map(language => ({
+      ...language,
+      name: availableLocales.find(item => item.code === language.code)?.name ?? language.code,
+    })),
 )
 
 const formattedDate = computed(() => formatBlogDate(article.value?.published_at, locale.value, 'long'))
@@ -488,38 +554,48 @@ async function copyArticleLink() {
 
 watch(
   [slug, requestedLanguage, refreshTick],
-  async ([currentSlug, requested], _, cleanup) => {
+  async ([currentSlug, requested, tick], previous, cleanup) => {
     const controller = new AbortController()
     cleanup(() => controller.abort())
-    loading.value = true
+    const force = previous !== undefined && tick !== previous[2]
     problem.value = ''
-    article.value = undefined
-    latestPosts.value = []
     headings.value = []
     linkCopied.value = false
     if (!currentSlug) {
+      article.value = undefined
+      latestPosts.value = []
       problem.value = 'notFound'
       loading.value = false
       return
     }
+
+    const cachedArticle = !force ? (publicCache?.peekBlogArticle(currentSlug) ?? null) : null
+    if (cachedArticle) {
+      article.value = cachedArticle
+      loading.value = false
+    } else {
+      loading.value = true
+      article.value = undefined
+    }
+
     try {
-      const result = await blogAPI.publication(currentSlug, controller.signal)
+      const result = publicCache
+        ? await publicCache.getBlogArticle(currentSlug, {
+            signal: controller.signal,
+            force,
+            onUpdate: (fresh) => {
+              if (!controller.signal.aborted && slug.value === currentSlug) {
+                article.value = fresh
+              }
+            },
+          })
+        : await blogAPI.publication(currentSlug, controller.signal)
       if (controller.signal.aborted) return
 
-      const preferred = requested ?? getPreferredLocale()
-      const isOriginal = !result.original_slug || result.slug === result.original_slug
-      const translation = isOriginal ? result.translations?.find(entry => entry.locale === preferred && entry.slug !== currentSlug) : undefined
-      if (translation) {
-        const failure = await router.replace({
-          name: 'BlogArticle',
-          params: { slug: translation.slug },
-          query: { ...route.query, lang: preferred },
-          hash: route.hash,
-        })
-        if (!failure || controller.signal.aborted) return
-      }
-
-      const language = requested ?? (isOriginal ? preferred : result.locale ?? preferred)
+      // Never auto-redirect an article URL based on browser or localStorage locale.
+      // Render the article at this URL using explicit ?lang= or the article's own locale.
+      const articleLocale = isLocaleCode(result.locale) ? result.locale : undefined
+      const language: LocaleCode = requested ?? articleLocale ?? DEFAULT_LOCALE
       if (language !== locale.value) {
         try {
           await loadLocaleMessages(language)
@@ -532,6 +608,8 @@ watch(
     } catch (error) {
       if (controller.signal.aborted) return
       const status = (error as { status?: number })?.status
+      article.value = undefined
+      latestPosts.value = []
       problem.value = status === 404 ? 'notFound' : status === 403 ? 'unavailable' : 'loadFailed'
     } finally {
       if (!controller.signal.aborted) loading.value = false
@@ -539,7 +617,21 @@ watch(
 
     if (controller.signal.aborted || !article.value) return
     try {
-      const list = await blogAPI.publicPosts(1, 4, controller.signal, locale.value)
+      const cachedIndex = publicCache?.peekBlogPosts(1, BLOG_PUBLIC_PAGE_SIZE, locale.value)
+      if (cachedIndex && Array.isArray(cachedIndex.items) && cachedIndex.items.length > 0) {
+        latestPosts.value = cachedIndex.items
+        return
+      }
+      const list = publicCache
+        ? await publicCache.getBlogPosts(1, 4, locale.value, {
+            signal: controller.signal,
+            onUpdate: (fresh) => {
+              if (!controller.signal.aborted && Array.isArray(fresh?.items)) {
+                latestPosts.value = fresh.items
+              }
+            },
+          })
+        : await blogAPI.publicPosts(1, 4, controller.signal, locale.value)
       if (!controller.signal.aborted && Array.isArray(list?.items)) {
         latestPosts.value = list.items
       }
@@ -558,6 +650,7 @@ watch(
     locale,
     () => app.siteName,
     () => app.siteLogo,
+    () => app.cachedPublicSettings,
     () => app.backendModeEnabled,
     () => route.fullPath,
   ],
@@ -569,9 +662,15 @@ watch(
       if (indexable) {
         writePageHead({
           title: `${item.title} · ${currentSiteName}`,
+          headline: item.title,
+          ...(item.published_at ? { publishedAt: item.published_at } : {}),
           description: item.description || undefined,
           siteName: currentSiteName,
           siteLogo: blogCoverUrl(item.cover_image),
+          ...(app.cachedPublicSettings?.support_email ? { supportEmail: app.cachedPublicSettings.support_email } : {}),
+          ...(app.cachedPublicSettings?.support_discord_url
+            ? { supportDiscordUrl: app.cachedPublicSettings.support_discord_url }
+            : {}),
           path: `/blog/${encodeURIComponent(item.slug || slug.value)}`,
           type: 'BlogPosting',
           ...(item.locale ? { locale: item.locale } : {}),

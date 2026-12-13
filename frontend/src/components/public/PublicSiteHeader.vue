@@ -55,7 +55,14 @@
               :popover.attr="usePopover ? 'auto' : undefined"
               @toggle="onMoreToggle" @click="closeMore"
             >
-              <RouterLink :to="localizedPublicPath('/status', locale)">
+              <RouterLink to="/playground">
+                <Terminal :size="16" aria-hidden="true" />{{ t('nav.playground') }}
+              </RouterLink>
+              <a v-if="statusPageUrl" :href="statusPageUrl" target="_blank" rel="noopener noreferrer">
+                <Activity :size="16" aria-hidden="true" />{{ t('publicPortal.nav.serviceStatus') }}
+                <Icon name="externalLink" size="xs" class="ms-auto" aria-hidden="true" />
+              </a>
+              <RouterLink v-else :to="localizedPublicPath('/status', locale)">
                 <Activity :size="16" aria-hidden="true" />{{ t('publicPortal.nav.serviceStatus') }}
               </RouterLink>
               <RouterLink v-if="showMonitor" to="/monitor">
@@ -109,7 +116,7 @@
 import { Button } from '@/components/ui/button'
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { getActivePinia } from 'pinia'
-import { Activity, BookOpen, ChevronDown, Headphones, Monitor, Moon, Radio, Sun } from '@lucide/vue'
+import { Activity, BookOpen, ChevronDown, Headphones, Monitor, Moon, Radio, Sun, Terminal } from '@lucide/vue'
 import { onClickOutside, useResizeObserver } from '@vueuse/core'
 import ADropdown from '@arco-design/web-vue/es/dropdown'
 import '@arco-design/web-vue/es/dropdown/style/css.js'
@@ -157,6 +164,7 @@ const siteName = computed(() => settings.value?.site_name || appStore.siteName |
 const brandName = computed(() => siteName.value.split(/\s+[–—-]\s+/, 1)[0] || siteName.value)
 const siteLogo = computed(() => sanitizeUrl(settings.value?.site_logo || appStore.siteLogo || '', { allowRelative: true, allowDataUrl: true }))
 const docUrl = computed(() => sanitizeUrl(settings.value?.doc_url || appStore.docUrl || ''))
+const statusPageUrl = computed(() => sanitizeUrl(settings.value?.status_page_url ?? 'https://status.weilai.chat/status/weilai'))
 const registrationEnabled = computed(() => settings.value?.registration_enabled === true)
 const showModels = computed(() => isFeatureFlagEnabled(FeatureFlags.modelPlaza) && (authStore.isAuthenticated || settings.value?.model_plaza_require_auth !== true))
 const showMonitor = computed(() => isFeatureFlagEnabled(FeatureFlags.channelMonitor))

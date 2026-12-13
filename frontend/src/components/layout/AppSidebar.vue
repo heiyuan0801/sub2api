@@ -20,6 +20,8 @@
         :to="homePath"
         class="sidebar-logo flex size-7 items-center justify-center overflow-hidden rounded-md transition-opacity hover:opacity-85"
         :title="effectiveCollapsed ? siteName : undefined"
+        @pointerenter="handleMenuItemPrefetch(homePath)"
+        @focus="handleMenuItemPrefetch(homePath)"
         @click="handleMenuItemClick(homePath)"
       >
         <img
@@ -34,6 +36,8 @@
           :to="homePath"
           class="sidebar-brand-title"
           :title="siteName"
+          @pointerenter="handleMenuItemPrefetch(homePath)"
+          @focus="handleMenuItemPrefetch(homePath)"
           @click="handleMenuItemClick(homePath)"
         >
           {{ siteName }}
@@ -107,6 +111,8 @@
                             'bg-primary/10 font-medium text-primary':
                               route.path === child.path
                           }"
+                          @pointerenter="handleMenuItemPrefetch(child.path)"
+                          @focus="handleMenuItemPrefetch(child.path)"
                           @click="handleMenuItemClick(child.path)"
                         >
                           <component
@@ -157,6 +163,8 @@
                       :class="{
                         'sidebar-sub-link-active': route.path === child.path
                       }"
+                      @pointerenter="handleMenuItemPrefetch(child.path)"
+                      @focus="handleMenuItemPrefetch(child.path)"
                       @click="handleMenuItemClick(child.path)"
                     >
                       <component
@@ -190,6 +198,8 @@
                           : undefined
                   "
                   :data-tour="item.path === '/keys' ? 'sidebar-my-keys' : undefined"
+                  @pointerenter="handleMenuItemPrefetch(item.path)"
+                  @focus="handleMenuItemPrefetch(item.path)"
                   @click="handleMenuItemClick(item.path)"
                 >
                   <span
@@ -258,6 +268,8 @@
                 ]"
                 :aria-label="effectiveCollapsed ? item.label : undefined"
                 :data-tour="item.path === '/keys' ? 'sidebar-my-keys' : undefined"
+                @pointerenter="handleMenuItemPrefetch(item.path)"
+                @focus="handleMenuItemPrefetch(item.path)"
                 @click="handleMenuItemClick(item.path)"
               >
                 <span
@@ -322,6 +334,8 @@
                 ]"
                 :aria-label="effectiveCollapsed ? item.label : undefined"
                 :data-tour="item.path === '/keys' ? 'sidebar-my-keys' : undefined"
+                @pointerenter="handleMenuItemPrefetch(item.path)"
+                @focus="handleMenuItemPrefetch(item.path)"
                 @click="handleMenuItemClick(item.path)"
               >
                 <span
@@ -410,6 +424,7 @@ import {
   Signal,
   Sparkles,
   Tag,
+  Terminal,
   Ticket,
   TrendingUp,
   User,
@@ -431,6 +446,7 @@ import { sanitizeUrl } from '@/utils/url'
 import { FeatureFlags, makeSidebarFlag } from '@/utils/featureFlags'
 import { resolveSiteBillingMode } from '@/utils/siteBillingMode'
 import { useBatchImageAccess } from '@/composables/useBatchImageAccess'
+import { prefetchPath } from '@/composables/useRoutePrefetch'
 
 type UserNavGroupKey = 'workspace' | 'services' | 'billing' | 'account'
 
@@ -555,6 +571,7 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
   }
   items.push(
     { path: '/keys', label: t('nav.apiKeys'), icon: KeyRound, group: 'workspace' },
+    { path: '/playground', label: t('nav.playground'), icon: Terminal, group: 'workspace' },
     { path: '/usage', label: t('nav.usage'), icon: FileText, hideInSimpleMode: true, group: 'workspace' },
     { path: '/batch-image', label: t('nav.batchImage'), icon: Image, hideInSimpleMode: true, featureFlag: flagBatchImageAccess, group: 'workspace' },
     { path: '/available-channels', label: t('nav.availableChannels'), icon: Radio, hideInSimpleMode: true, featureFlag: flagAvailableChannels, group: 'services' },
@@ -766,6 +783,10 @@ function toggleSidebar() {
 
 function closeMobile() {
   appStore.setMobileOpen(false)
+}
+
+function handleMenuItemPrefetch(itemPath: string) {
+  prefetchPath(itemPath, router)
 }
 
 function handleMenuItemClick(itemPath: string) {

@@ -1824,8 +1824,13 @@ var (
 		{Name: "balance_notify_threshold_type", Type: field.TypeString, Default: "fixed"},
 		{Name: "balance_notify_threshold", Type: field.TypeFloat64, Nullable: true, SchemaType: map[string]string{"postgres": "decimal(20,8)"}},
 		{Name: "balance_notify_extra_emails", Type: field.TypeString, Default: "[]", SchemaType: map[string]string{"postgres": "text"}},
+		{Name: "balance_notify_webhook_url", Type: field.TypeString, Size: 500, Default: ""},
 		{Name: "total_recharged", Type: field.TypeFloat64, Default: 0, SchemaType: map[string]string{"postgres": "decimal(20,8)"}},
 		{Name: "rpm_limit", Type: field.TypeInt, Default: 0},
+		{Name: "billing_name", Type: field.TypeString, Size: 200, Default: ""},
+		{Name: "billing_address", Type: field.TypeString, Default: "", SchemaType: map[string]string{"postgres": "text"}},
+		{Name: "billing_country", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "billing_tax_id", Type: field.TypeString, Size: 100, Default: ""},
 	}
 	// UsersTable holds the schema information for the "users" table.
 	UsersTable = &schema.Table{
@@ -1961,6 +1966,40 @@ var (
 				Name:    "userattributevalue_attribute_id",
 				Unique:  false,
 				Columns: []*schema.Column{UserAttributeValuesColumns[5]},
+			},
+		},
+	}
+	// UserAutoTopupConfigsColumns holds the columns for the "user_auto_topup_configs" table.
+	UserAutoTopupConfigsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "user_id", Type: field.TypeInt64, Unique: true},
+		{Name: "enabled", Type: field.TypeBool, Default: false},
+		{Name: "provider_instance_id", Type: field.TypeString, Size: 64, Default: ""},
+		{Name: "stripe_customer_id", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "stripe_payment_method_id", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "card_brand", Type: field.TypeString, Size: 32, Default: ""},
+		{Name: "card_last4", Type: field.TypeString, Size: 8, Default: ""},
+		{Name: "card_exp_month", Type: field.TypeInt, Default: 0},
+		{Name: "card_exp_year", Type: field.TypeInt, Default: 0},
+		{Name: "threshold_amount", Type: field.TypeFloat64, Default: 10, SchemaType: map[string]string{"postgres": "decimal(20,2)"}},
+		{Name: "topup_amount", Type: field.TypeFloat64, Default: 50, SchemaType: map[string]string{"postgres": "decimal(20,2)"}},
+		{Name: "monthly_cap", Type: field.TypeFloat64, Default: 250, SchemaType: map[string]string{"postgres": "decimal(20,2)"}},
+		{Name: "consecutive_failures", Type: field.TypeInt, Default: 0},
+		{Name: "last_error", Type: field.TypeString, Default: "", SchemaType: map[string]string{"postgres": "text"}},
+		{Name: "last_triggered_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+	}
+	// UserAutoTopupConfigsTable holds the schema information for the "user_auto_topup_configs" table.
+	UserAutoTopupConfigsTable = &schema.Table{
+		Name:       "user_auto_topup_configs",
+		Columns:    UserAutoTopupConfigsColumns,
+		PrimaryKey: []*schema.Column{UserAutoTopupConfigsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "userautotopupconfig_enabled",
+				Unique:  false,
+				Columns: []*schema.Column{UserAutoTopupConfigsColumns[2]},
 			},
 		},
 	}
@@ -2139,6 +2178,7 @@ var (
 		UserAllowedGroupsTable,
 		UserAttributeDefinitionsTable,
 		UserAttributeValuesTable,
+		UserAutoTopupConfigsTable,
 		UserPlatformQuotasTable,
 		UserSubscriptionsTable,
 	}
@@ -2287,6 +2327,9 @@ func init() {
 	UserAttributeValuesTable.ForeignKeys[1].RefTable = UserAttributeDefinitionsTable
 	UserAttributeValuesTable.Annotation = &entsql.Annotation{
 		Table: "user_attribute_values",
+	}
+	UserAutoTopupConfigsTable.Annotation = &entsql.Annotation{
+		Table: "user_auto_topup_configs",
 	}
 	UserPlatformQuotasTable.ForeignKeys[0].RefTable = UsersTable
 	UserPlatformQuotasTable.Annotation = &entsql.Annotation{

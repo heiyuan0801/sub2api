@@ -926,7 +926,8 @@ var ProviderSet = wire.NewSet(
 	ProvideInvoiceService,
 	ProvideInvoicePollWorker,
 	NewRewardActivityService,
-	NewDocsService,
+	NewGroupTranslationService,
+	ProvideDocsService,
 	// Core services
 	ProvideAuthService,
 	NewPasskeyService,
@@ -1050,9 +1051,11 @@ var ProviderSet = wire.NewSet(
 	NewAffiliateService,
 	ProvidePaymentConfigService,
 	ProvidePaymentService,
+	ProvideAutoTopUpService,
 	ProvidePaymentOrderExpiryService,
 	ProvideSupportTicketEmailWorker,
 	ProvideBlogTranslationWorker,
+	ProvideDocsTranslationWorker,
 	ProvidePlanPriceWorker,
 	ProvideAnnouncementDeliveryWorker,
 	ProvideBalanceNotifyService,
@@ -1098,6 +1101,15 @@ func ProvideBalanceNotifyService(emailService *EmailService, settingRepo Setting
 func ProvidePaymentService(entClient *dbent.Client, registry *payment.Registry, loadBalancer payment.LoadBalancer, redeemService *RedeemService, subscriptionSvc *SubscriptionService, configService *PaymentConfigService, userRepo UserRepository, groupRepo GroupRepository, affiliateService *AffiliateService, notificationEmailService *NotificationEmailService) *PaymentService {
 	svc := NewPaymentService(entClient, registry, loadBalancer, redeemService, subscriptionSvc, configService, userRepo, groupRepo, affiliateService)
 	svc.SetNotificationEmailService(notificationEmailService)
+	return svc
+}
+
+// ProvideAutoTopUpService creates AutoTopUpService and hooks it into BalanceNotifyService for post-deduction triggers.
+func ProvideAutoTopUpService(entClient *dbent.Client, paymentService *PaymentService, loadBalancer payment.LoadBalancer, userRepo UserRepository, redisClient *redis.Client, balanceNotifyService *BalanceNotifyService) *AutoTopUpService {
+	svc := NewAutoTopUpService(entClient, paymentService, loadBalancer, userRepo, redisClient)
+	if balanceNotifyService != nil {
+		balanceNotifyService.SetAutoTopUpService(svc)
+	}
 	return svc
 }
 

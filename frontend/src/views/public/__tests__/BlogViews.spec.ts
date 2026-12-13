@@ -190,9 +190,14 @@ describe('Public blog views', () => {
     expect(leadLink.attributes('href')).toBe('/blog/launch-post')
     expect(leadLink.attributes('aria-label')).toBe('Launch Post')
 
-    // Valid cover_image renders directly, and falls back to default cover on img error
+    // Valid cover_image renders directly with eager high-priority dimensions, and falls back to default cover on img error
     const leadImg = coverStory.get('img')
     expect(leadImg.attributes('src')).toBe(VALID_COVER_1)
+    expect(leadImg.attributes('loading')).toBe('eager')
+    expect(leadImg.attributes('decoding')).toBe('sync')
+    expect(leadImg.attributes('fetchpriority')).toBe('high')
+    expect(leadImg.attributes('width')).toBe('1200')
+    expect(leadImg.attributes('height')).toBe('750')
     await leadImg.trigger('error')
     expect(leadImg.attributes('src')).toBe(DEFAULT_BLOG_COVER)
 
@@ -296,50 +301,45 @@ describe('Public blog views', () => {
     wrapper.unmount()
   })
 
-  it('opens the preferred translation from the original URL and preserves the query and hash', async () => {
-    testLocale.value = 'ja'
-    mocks.preferredLocale.mockReturnValue('ja')
+  it('never auto-redirects an English blog article URL to -zh on a Chinese browser and exposes explicit translation paths', async () => {
+    testLocale.value = 'zh'
+    mocks.preferredLocale.mockReturnValue('zh')
     routeState.name = 'BlogArticle'
-    routeState.path = '/blog/first-request'
-    routeState.fullPath = '/blog/first-request?ref=feed#api'
-    routeState.query = { ref: 'feed' }
-    routeState.hash = '#api'
-    routeState.params = { slug: 'first-request' }
-    const original = {
+    routeState.path = '/blog/reduce-claude-code-api-cost-guide'
+    routeState.fullPath = '/blog/reduce-claude-code-api-cost-guide'
+    routeState.query = {}
+    routeState.hash = ''
+    routeState.params = { slug: 'reduce-claude-code-api-cost-guide' }
+    mocks.publication.mockResolvedValueOnce({
       id: 25,
-      slug: 'first-request',
-      title: '发出请求',
-      locale: 'zh',
-      original_slug: 'first-request',
-      original_locale: 'zh',
-      translations: [{ locale: 'ja', slug: '最初のリクエスト-ja' }],
-      markdown: '## API\n\n发送请求。',
-    }
-    mocks.publication.mockResolvedValueOnce(original).mockResolvedValueOnce({
-      ...original,
-      slug: '最初のリクエスト-ja',
-      title: '最初のリクエスト',
-      locale: 'ja',
-    })
-    mocks.routerReplace.mockImplementationOnce(({ params, query }) => {
-      routeState.params = params
-      routeState.query = query
-      routeState.fullPath = '/blog/' + encodeURIComponent(params.slug) + '?ref=feed&lang=ja#api'
+      slug: 'reduce-claude-code-api-cost-guide',
+      title: 'How to Reduce Claude Code API Costs',
+      locale: 'en',
+      original_slug: 'reduce-claude-code-api-cost-guide',
+      original_locale: 'en',
+      translations: [{ locale: 'zh', slug: 'reduce-claude-code-api-cost-guide-zh' }],
+      markdown: '## Overview\n\nSave on Claude Code tokens.',
     })
     mocks.publicPosts.mockResolvedValueOnce({ items: [] })
     const wrapper = mount(BlogArticleView, {
       global: { stubs: { PublicSiteHeader: true, PublicSiteFooter: true } },
     })
     await flushPromises()
-    expect(mocks.routerReplace).toHaveBeenCalledTimes(1)
-    expect(mocks.routerReplace).toHaveBeenCalledWith({
-      name: 'BlogArticle',
-      params: { slug: '最初のリクエスト-ja' },
-      query: { ref: 'feed', lang: 'ja' },
-      hash: '#api',
+
+    expect(mocks.routerReplace).not.toHaveBeenCalled()
+    expect(testLocale.value).toBe('en')
+    expect(wrapper.get('[data-testid="blog-article-body"]').text()).toContain('How to Reduce Claude Code API Costs')
+    expect(wrapper.get('[data-testid="blog-article-body"]').attributes('lang')).toBe('en')
+    expect(wrapper.getComponent({ name: 'PublicSiteHeader' }).props('localePaths')).toEqual({
+      en: '/blog/reduce-claude-code-api-cost-guide',
+      zh: '/blog/reduce-claude-code-api-cost-guide-zh?lang=zh',
     })
-    expect(wrapper.get('[data-testid="blog-article-body"]').text()).toContain('最初のリクエスト')
-    expect(wrapper.get('[data-testid="blog-article-body"]').attributes('lang')).toBe('ja')
+    // Alternate-language edition is rendered as a real clickable <a href> link outside <article>
+    expect(wrapper.findAll('article a[hreflang]')).toHaveLength(0)
+    const altLinks = wrapper.findAll('[data-testid="blog-alternate-languages"] a[data-testid="blog-alternate-link"]')
+    expect(altLinks).toHaveLength(1)
+    expect(altLinks[0].attributes('href')).toBe('/blog/reduce-claude-code-api-cost-guide-zh?lang=zh')
+    expect(altLinks[0].attributes('hreflang')).toBe('zh-Hans')
     wrapper.unmount()
   })
 
@@ -434,15 +434,22 @@ describe('Public blog views', () => {
     expect(body.html()).not.toMatch(/<script|onerror|javascript:/i)
     expect(wrapper.find('[data-testid="blog-reading-time"]').exists()).toBe(true)
 
-    // Panoramic cover image + onerror fallback
+    // Panoramic cover image has eager high-priority attributes + explicit dimensions + onerror fallback
     const coverImg = wrapper.get('[data-testid="blog-article-cover"] img')
     expect(coverImg.attributes('src')).toBe(VALID_COVER_1)
+    expect(coverImg.attributes('loading')).toBe('eager')
+    expect(coverImg.attributes('decoding')).toBe('sync')
+    expect(coverImg.attributes('fetchpriority')).toBe('high')
+    expect(coverImg.attributes('width')).toBe('1440')
+    expect(coverImg.attributes('height')).toBe('560')
     await coverImg.trigger('error')
     expect(coverImg.attributes('src')).toBe(DEFAULT_BLOG_COVER)
 
     // Client OG siteLogo uses selected cover
     expect(mocks.writePageHead).toHaveBeenCalledWith({
       title: 'Safe Markdown Guide · Sub2API',
+      headline: 'Safe Markdown Guide',
+      publishedAt: '2026-12-02T08:00:00Z',
       description: 'How we sanitize user content',
       siteName: 'Sub2API',
       siteLogo: VALID_COVER_1,
@@ -494,6 +501,8 @@ describe('Public blog views', () => {
     expect(wrapper.get('[data-testid="blog-article-cover"] img').attributes('src')).toBe(DEFAULT_BLOG_COVER)
     expect(mocks.writePageHead).toHaveBeenLastCalledWith({
       title: 'Default Cover Post · Sub2API',
+      headline: 'Default Cover Post',
+      publishedAt: '2026-12-03T08:00:00Z',
       description: 'Uses default art',
       siteName: 'Sub2API',
       siteLogo: DEFAULT_BLOG_COVER,

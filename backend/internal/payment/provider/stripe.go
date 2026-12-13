@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -16,9 +17,30 @@ import (
 
 // Stripe constants.
 const (
-	stripeEventPaymentSuccess = "payment_intent.succeeded"
-	stripeEventPaymentFailed  = "payment_intent.payment_failed"
+	stripeEventPaymentSuccess    = "payment_intent.succeeded"
+	stripeEventPaymentProcessing = "payment_intent.processing"
+	stripeEventPaymentFailed     = "payment_intent.payment_failed"
+	stripeEventEarlyFraudWarning = "radar.early_fraud_warning.created"
 )
+
+// ErrStripeAuthenticationRequired is returned when an off-session charge requires 3D Secure (SCA) verification.
+var ErrStripeAuthenticationRequired = errors.New("authentication_required: Bank requires 3D Secure verification to authorize this charge")
+
+// IsStripeAuthenticationRequired reports whether err indicates a Stripe 3DS2 / SCA authentication_required failure.
+func IsStripeAuthenticationRequired(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, ErrStripeAuthenticationRequired) {
+		return true
+	}
+	var stripeErr *stripe.Error
+	if errors.As(err, &stripeErr) {
+		return stripeErr.Code == stripe.ErrorCodeAuthenticationRequired ||
+			stripeErr.DeclineCode == stripe.DeclineCodeAuthenticationRequired
+	}
+	return false
+}
 
 // Stripe implements the payment.CancelableProvider interface for Stripe payments.
 type Stripe struct {
@@ -104,29 +126,44 @@ func (s *Stripe) CreatePayment(ctx context.Context, req payment.CreatePaymentReq
 		return nil, fmt.Errorf("stripe create payment: %w", err)
 	}
 
-	// Collect all Stripe payment_method_types from the instance's configured sub-methods
-	methods := resolveStripeMethodTypes(req.InstanceSubMethods)
-
-	pmTypes := make([]*string, len(methods))
-	for i, m := range methods {
-		pmTypes[i] = stripe.String(m)
+	metadata := map[string]string{"orderId": req.OrderID}
+	if req.UserID > 0 {
+		metadata["user_id"] = strconv.FormatInt(req.UserID, 10)
 	}
-
 	params := &stripe.PaymentIntentCreateParams{
-		Amount:             stripe.Int64(amountInMinorUnit),
-		Currency:           stripe.String(strings.ToLower(currency)),
-		PaymentMethodTypes: pmTypes,
-		Description:        stripe.String(req.Subject),
-		Metadata:           map[string]string{"orderId": req.OrderID},
+		Amount:      stripe.Int64(amountInMinorUnit),
+		Currency:    stripe.String(strings.ToLower(currency)),
+		Description: stripe.String(req.Subject),
+		Metadata:    metadata,
 	}
-
-	// WeChat Pay requires payment_method_options with client type
-	if hasStripeMethod(methods, "wechat_pay") {
-		params.PaymentMethodOptions = &stripe.PaymentIntentCreatePaymentMethodOptionsParams{
-			WeChatPay: &stripe.PaymentIntentCreatePaymentMethodOptionsWeChatPayParams{
-				Client: stripe.String("web"),
-			},
+	if customerID := strings.TrimSpace(req.CustomerID); customerID != "" {
+		params.Customer = stripe.String(customerID)
+	}
+	if strings.EqualFold(strings.TrimSpace(s.config["automaticPaymentMethods"]), "true") {
+		params.AutomaticPaymentMethods = &stripe.PaymentIntentCreateAutomaticPaymentMethodsParams{
+			Enabled: stripe.Bool(true),
 		}
+	} else {
+		// Collect all Stripe payment_method_types from the instance's configured sub-methods
+		methods := resolveStripeMethodTypes(req.InstanceSubMethods)
+
+		pmTypes := make([]*string, len(methods))
+		for i, m := range methods {
+			pmTypes[i] = stripe.String(m)
+		}
+		params.PaymentMethodTypes = pmTypes
+
+		// WeChat Pay requires payment_method_options with client type
+		if hasStripeMethod(methods, "wechat_pay") {
+			params.PaymentMethodOptions = &stripe.PaymentIntentCreatePaymentMethodOptionsParams{
+				WeChatPay: &stripe.PaymentIntentCreatePaymentMethodOptionsWeChatPayParams{
+					Client: stripe.String("web"),
+				},
+			}
+		}
+	}
+	if receiptEmail := strings.TrimSpace(req.ReceiptEmail); receiptEmail != "" {
+		params.ReceiptEmail = stripe.String(receiptEmail)
 	}
 
 	params.SetIdempotencyKey(fmt.Sprintf("pi-%s", req.OrderID))
@@ -201,8 +238,12 @@ func (s *Stripe) VerifyNotification(_ context.Context, rawBody string, headers m
 	switch event.Type {
 	case stripeEventPaymentSuccess:
 		return parseStripePaymentIntent(&event, payment.ProviderStatusSuccess, rawBody, snapshot)
+	case stripeEventPaymentProcessing:
+		return parseStripePaymentIntent(&event, payment.ProviderStatusPending, rawBody, snapshot)
 	case stripeEventPaymentFailed:
 		return parseStripePaymentIntent(&event, payment.ProviderStatusFailed, rawBody, snapshot)
+	case stripeEventEarlyFraudWarning:
+		return parseStripeEarlyFraudWarning(&event, rawBody, snapshot)
 	case "charge.dispute.created", "charge.dispute.updated", "charge.dispute.closed", "charge.dispute.funds_withdrawn", "charge.dispute.funds_reinstated":
 		return parseStripeDispute(&event, snapshot)
 	}
@@ -257,6 +298,42 @@ func parseStripeDispute(event *stripe.Event, snapshot *payment.StripeNotificatio
 	}
 	snapshot.Dispute = &payment.StripeDispute{ID: dispute.ID, Status: string(dispute.Status), Reason: string(dispute.Reason), Amount: dispute.Amount, Currency: string(dispute.Currency)}
 	return &payment.PaymentNotification{Stripe: snapshot}, nil
+}
+
+func parseStripeEarlyFraudWarning(event *stripe.Event, rawBody string, snapshot *payment.StripeNotification) (*payment.PaymentNotification, error) {
+	var efw stripe.RadarEarlyFraudWarning
+	if err := json.Unmarshal(event.Data.Raw, &efw); err != nil {
+		return nil, fmt.Errorf("stripe parse early_fraud_warning: %w", err)
+	}
+	if efw.ID == "" || event.ID == "" || event.Created <= 0 {
+		return nil, fmt.Errorf("stripe early_fraud_warning snapshot is missing required fields")
+	}
+	chargeID := ""
+	if efw.Charge != nil {
+		chargeID = efw.Charge.ID
+	}
+	paymentIntentID := ""
+	if efw.PaymentIntent != nil {
+		paymentIntentID = efw.PaymentIntent.ID
+	}
+	if paymentIntentID == "" && efw.Charge != nil && efw.Charge.PaymentIntent != nil {
+		paymentIntentID = efw.Charge.PaymentIntent.ID
+	}
+	snapshot.ChargeID = chargeID
+	snapshot.PaymentIntentID = paymentIntentID
+	snapshot.EarlyFraudWarning = &payment.StripeEarlyFraudWarning{
+		ID:              efw.ID,
+		ChargeID:        chargeID,
+		PaymentIntentID: paymentIntentID,
+		FraudType:       string(efw.FraudType),
+		Actionable:      efw.Actionable,
+	}
+	return &payment.PaymentNotification{
+		TradeNo: paymentIntentID,
+		Status:  payment.ProviderStatusPending,
+		RawData: rawBody,
+		Stripe:  snapshot,
+	}, nil
 }
 
 func (s *Stripe) StripeChargePaymentIntent(ctx context.Context, chargeID string) (string, error) {
@@ -440,6 +517,204 @@ func (s *Stripe) CancelPayment(ctx context.Context, tradeNo string) error {
 		return fmt.Errorf("stripe cancel payment: %w", err)
 	}
 	return nil
+}
+
+// StripeSetupIntentResult holds the SetupIntent client secret and customer ID for saving a card.
+type StripeSetupIntentResult struct {
+	CustomerID     string
+	SetupIntentID  string
+	ClientSecret   string
+	PublishableKey string
+}
+
+// StripePaymentMethodSummary holds non-sensitive saved card metadata and customer ownership.
+type StripePaymentMethodSummary struct {
+	ID         string
+	CustomerID string
+	Type       string
+	Brand      string
+	Last4      string
+	ExpMonth   int
+	ExpYear    int
+}
+
+// StripeOffSessionChargeRequest holds parameters for an automatic off-session PaymentIntent charge.
+type StripeOffSessionChargeRequest struct {
+	OrderID         string
+	CustomerID      string
+	PaymentMethodID string
+	Amount          string
+	Subject         string
+	ReceiptEmail    string
+}
+
+// StripeOffSessionChargeResult holds the result of an off-session PaymentIntent charge.
+type StripeOffSessionChargeResult struct {
+	TradeNo  string
+	Status   string
+	Currency string
+	Amount   float64
+}
+
+// CreateCustomerAndSetupIntent ensures a Stripe Customer exists and creates an off-session card SetupIntent.
+func (s *Stripe) CreateCustomerAndSetupIntent(ctx context.Context, existingCustomerID, email, name string, userID int64) (*StripeSetupIntentResult, error) {
+	s.ensureInit()
+
+	customerID := strings.TrimSpace(existingCustomerID)
+	if customerID == "" {
+		custParams := &stripe.CustomerCreateParams{
+			Metadata: map[string]string{
+				"sub2api_user_id": fmt.Sprintf("%d", userID),
+			},
+		}
+		if e := strings.TrimSpace(email); e != "" {
+			custParams.Email = stripe.String(e)
+		}
+		if n := strings.TrimSpace(name); n != "" {
+			custParams.Name = stripe.String(n)
+		}
+		if userID > 0 {
+			custParams.SetIdempotencyKey(fmt.Sprintf("cus-u%d-%s", userID, s.instanceID))
+		}
+		custParams.Context = ctx
+		cust, err := s.sc.V1Customers.Create(ctx, custParams)
+		if err != nil {
+			return nil, fmt.Errorf("stripe create customer: %w", err)
+		}
+		customerID = cust.ID
+	}
+
+	siParams := &stripe.SetupIntentCreateParams{
+		Customer:           stripe.String(customerID),
+		Usage:              stripe.String(string(stripe.SetupIntentUsageOffSession)),
+		PaymentMethodTypes: []*string{stripe.String("card")},
+		Metadata: map[string]string{
+			"sub2api_user_id": fmt.Sprintf("%d", userID),
+			"purpose":         "auto_topup",
+		},
+	}
+	siParams.Context = ctx
+	si, err := s.sc.V1SetupIntents.Create(ctx, siParams)
+	if err != nil {
+		return nil, fmt.Errorf("stripe create setup intent: %w", err)
+	}
+
+	return &StripeSetupIntentResult{
+		CustomerID:     customerID,
+		SetupIntentID:  si.ID,
+		ClientSecret:   si.ClientSecret,
+		PublishableKey: s.GetPublishableKey(),
+	}, nil
+}
+
+// RetrievePaymentMethod retrieves a saved Stripe PaymentMethod and its customer ownership + card details.
+func (s *Stripe) RetrievePaymentMethod(ctx context.Context, paymentMethodID string) (*StripePaymentMethodSummary, error) {
+	s.ensureInit()
+
+	pmID := strings.TrimSpace(paymentMethodID)
+	if pmID == "" {
+		return nil, fmt.Errorf("stripe retrieve payment method: paymentMethodID is required")
+	}
+	pm, err := s.sc.V1PaymentMethods.Retrieve(ctx, pmID, nil)
+	if err != nil {
+		return nil, fmt.Errorf("stripe retrieve payment method: %w", err)
+	}
+	summary := &StripePaymentMethodSummary{
+		ID:   pm.ID,
+		Type: string(pm.Type),
+	}
+	if pm.Customer != nil {
+		summary.CustomerID = pm.Customer.ID
+	}
+	if pm.Card != nil {
+		summary.Brand = string(pm.Card.Brand)
+		if summary.Brand == "" {
+			summary.Brand = pm.Card.DisplayBrand
+		}
+		summary.Last4 = pm.Card.Last4
+		summary.ExpMonth = int(pm.Card.ExpMonth)
+		summary.ExpYear = int(pm.Card.ExpYear)
+	}
+	return summary, nil
+}
+
+// DetachPaymentMethod detaches a saved PaymentMethod from its Customer on Stripe.
+func (s *Stripe) DetachPaymentMethod(ctx context.Context, paymentMethodID string) error {
+	s.ensureInit()
+
+	pmID := strings.TrimSpace(paymentMethodID)
+	if pmID == "" {
+		return nil
+	}
+	_, err := s.sc.V1PaymentMethods.Detach(ctx, pmID, nil)
+	if err != nil {
+		return fmt.Errorf("stripe detach payment method: %w", err)
+	}
+	return nil
+}
+
+// ChargeOffSession creates and confirms an off-session Stripe PaymentIntent for auto top-up.
+func (s *Stripe) ChargeOffSession(ctx context.Context, req StripeOffSessionChargeRequest) (*StripeOffSessionChargeResult, error) {
+	s.ensureInit()
+
+	orderID := strings.TrimSpace(req.OrderID)
+	customerID := strings.TrimSpace(req.CustomerID)
+	pmID := strings.TrimSpace(req.PaymentMethodID)
+	if orderID == "" || customerID == "" || pmID == "" {
+		return nil, fmt.Errorf("stripe off-session charge: orderID, customerID, and paymentMethodID are required")
+	}
+
+	currency := s.currency()
+	amountInMinorUnit, err := payment.AmountToMinorUnit(req.Amount, currency)
+	if err != nil {
+		return nil, fmt.Errorf("stripe off-session charge: %w", err)
+	}
+
+	params := &stripe.PaymentIntentCreateParams{
+		Amount:             stripe.Int64(amountInMinorUnit),
+		Currency:           stripe.String(strings.ToLower(currency)),
+		Customer:           stripe.String(customerID),
+		PaymentMethod:      stripe.String(pmID),
+		PaymentMethodTypes: []*string{stripe.String("card")},
+		Confirm:            stripe.Bool(true),
+		OffSession:         stripe.Bool(true),
+		Description:        stripe.String(req.Subject),
+		Metadata: map[string]string{
+			"orderId":   orderID,
+			"autoTopUp": "true",
+		},
+	}
+	if receiptEmail := strings.TrimSpace(req.ReceiptEmail); receiptEmail != "" {
+		params.ReceiptEmail = stripe.String(receiptEmail)
+	}
+	params.SetIdempotencyKey(fmt.Sprintf("autotopup-%s", orderID))
+	params.Context = ctx
+
+	pi, err := s.sc.V1PaymentIntents.Create(ctx, params)
+	if err != nil {
+		if IsStripeAuthenticationRequired(err) {
+			return nil, ErrStripeAuthenticationRequired
+		}
+		return nil, fmt.Errorf("stripe off-session charge: %w", err)
+	}
+	if pi.Status == stripe.PaymentIntentStatusRequiresAction {
+		return nil, ErrStripeAuthenticationRequired
+	}
+
+	status := payment.ProviderStatusFailed
+	switch pi.Status {
+	case stripe.PaymentIntentStatusSucceeded:
+		status = payment.ProviderStatusPaid
+	case stripe.PaymentIntentStatusProcessing:
+		status = payment.ProviderStatusPending
+	}
+	intentCurrency := stripeIntentCurrency(pi.Currency, currency)
+	return &StripeOffSessionChargeResult{
+		TradeNo:  pi.ID,
+		Status:   status,
+		Currency: intentCurrency,
+		Amount:   payment.MinorUnitToAmount(pi.Amount, intentCurrency),
+	}, nil
 }
 
 // Ensure interface compliance.

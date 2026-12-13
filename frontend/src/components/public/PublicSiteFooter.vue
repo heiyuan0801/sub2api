@@ -7,11 +7,20 @@
         <RouterLink v-if="isLanding && showMonitor" to="/monitor" class="footer-status">
           <Activity :size="13" aria-hidden="true" />{{ t('nav.channelStatus') }}
         </RouterLink>
+        <template v-if="!isLanding">
+          <a v-if="statusPageUrl" :href="statusPageUrl" target="_blank" rel="noopener noreferrer" class="footer-status">
+            <Activity :size="13" aria-hidden="true" />{{ t('publicPortal.nav.serviceStatus') }}
+          </a>
+          <RouterLink v-else :to="localizedPublicPath('/status', locale)" class="footer-status">
+            <Activity :size="13" aria-hidden="true" />{{ t('publicPortal.nav.serviceStatus') }}
+          </RouterLink>
+        </template>
       </div>
       <div class="public-footer-column">
         <h2>{{ isLanding ? copy.resources : t('publicSite.footer.help') }}</h2>
         <RouterLink :to="localizedPublicPath('/quickstart', locale)">{{ t('publicPortal.nav.quickstart') }}</RouterLink>
-        <RouterLink :to="localizedPublicPath('/status', locale)">{{ t('publicPortal.nav.serviceStatus') }}</RouterLink>
+        <a v-if="!isLanding && statusPageUrl" :href="statusPageUrl" target="_blank" rel="noopener noreferrer">{{ t('publicPortal.nav.serviceStatus') }}</a>
+        <RouterLink v-else :to="localizedPublicPath('/status', locale)">{{ t('publicPortal.nav.serviceStatus') }}</RouterLink>
         <RouterLink :to="localizedPublicPath('/support', locale)">{{ t('publicPortal.nav.support') }}</RouterLink>
         <a v-if="docUrl" :href="docUrl" target="_blank" rel="noopener noreferrer">{{ t('publicSite.nav.helpCenter') }}</a>
         <RouterLink v-if="isLanding" :to="localizedPublicPath('/docs', locale)">{{ t('docs.title') }}</RouterLink>
@@ -24,6 +33,7 @@
         <a v-if="isLanding" href="#features">{{ t('publicHome.services.title') }}</a>
         <RouterLink v-if="showModels" :to="localizedPublicPath('/model-plaza', locale)">{{ t(isLanding ? 'publicSite.market.heading' : 'publicSite.nav.models') }}</RouterLink>
         <RouterLink :to="localizedPublicPath('/download', locale)">{{ t('publicPortal.nav.download') }}</RouterLink>
+        <RouterLink v-if="!isLanding" to="/playground">{{ t('nav.playground') }}</RouterLink>
         <RouterLink v-if="isLanding" to="/keys">{{ t('keys.title') }}</RouterLink>
         <RouterLink v-if="isLanding && showMonitor" to="/monitor">{{ t('nav.channelStatus') }}</RouterLink>
         <RouterLink :to="dashboardTarget">{{ t('publicSite.nav.console') }}</RouterLink>
@@ -32,6 +42,11 @@
       <div class="public-footer-column">
         <h2>{{ t('publicSite.footer.agreements') }}</h2>
         <RouterLink :to="localizedPublicPath('/terms', locale)">{{ t('publicPortal.nav.terms') }}</RouterLink>
+        <template v-if="!isLanding">
+          <RouterLink :to="localizedPublicPath('/privacy', locale)">{{ t('publicPortal.nav.privacy') }}</RouterLink>
+          <RouterLink :to="localizedPublicPath('/refund-policy', locale)">{{ t('publicPortal.nav.refundPolicy') }}</RouterLink>
+          <RouterLink v-if="showTokushoho" :to="localizedPublicPath('/legal/tokushoho', locale)" data-testid="footer-tokushoho-link">{{ t('publicPortal.nav.tokushoho') }}</RouterLink>
+        </template>
         <RouterLink v-for="document in documents" :key="document.id" :to="`/legal/${encodeURIComponent(document.id)}`">{{ document.title }}</RouterLink>
       </div>
       <div v-if="isLanding && showModels" class="public-footer-column">
@@ -44,9 +59,15 @@
         <h2>{{ t('publicSite.market.providers') }}</h2>
         <RouterLink v-for="provider in providers" :key="provider.name" :to="providerLink(provider.name)">{{ platformLabel(provider.name) }}</RouterLink>
       </div>
-      <div v-if="contactInfo" class="public-footer-column public-footer-contact">
+      <div v-if="showContact" class="public-footer-column public-footer-contact">
         <h2>{{ t('publicSite.footer.contact') }}</h2>
-        <p>{{ contactInfo }}</p>
+        <p v-if="isLanding">{{ contactInfo }}</p>
+        <template v-else>
+          <a v-if="supportEmail" :href="`mailto:${supportEmail}`">{{ supportEmail }}</a>
+          <a v-if="supportDiscordUrl" :href="supportDiscordUrl" target="_blank" rel="noopener noreferrer">{{ t('publicPortal.privacy.discordSupport') }}</a>
+          <a v-if="directContact" :href="directContact.href" target="_blank" rel="noopener noreferrer">{{ directContact.label }}</a>
+          <p v-else-if="contactInfo">{{ contactInfo }}</p>
+        </template>
       </div>
     </div>
     <div class="public-footer-bottom">
@@ -65,6 +86,7 @@ import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
 import { sanitizeUrl } from '@/utils/url'
+import { parseSupportContact } from '@/utils/supportContact'
 import { platformLabel } from '@/utils/platformColors'
 import { Activity } from '@lucide/vue'
 import { landingCopy } from './home/landingCopy'
@@ -79,13 +101,28 @@ const siteLogo = computed(() => sanitizeUrl(settings.value?.site_logo || appStor
 const siteSubtitle = computed(() => settings.value?.site_subtitle || t('publicSite.footer.subtitle'))
 const docUrl = computed(() => sanitizeUrl(settings.value?.doc_url || appStore.docUrl || ''))
 const contactInfo = computed(() => settings.value?.contact_info?.trim() || '')
+const directContact = computed(() => {
+  const contact = parseSupportContact(contactInfo.value)
+  return contact.isDirectChannel ? contact.channels[0] : undefined
+})
+const supportEmail = computed(() => {
+  const email = settings.value?.support_email?.trim() || ''
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : ''
+})
+const DEFAULT_STATUS_PAGE_URL = 'https://status.weilai.chat/status/weilai'
+const supportDiscordUrl = computed(() => sanitizeUrl(settings.value?.support_discord_url || ''))
+const statusPageUrl = computed(() => sanitizeUrl(settings.value?.status_page_url ?? DEFAULT_STATUS_PAGE_URL))
+const showTokushoho = computed(() =>
+  locale.value === 'ja' || Boolean(settings.value?.jp_tokushoho_content_md?.trim())
+)
 const documents = computed(() => settings.value?.login_agreement_documents ?? [])
 const isLanding = computed(() => props.variant === 'landing')
 const copy = computed(() => landingCopy(locale.value))
 const showModels = computed(() => isFeatureFlagEnabled(FeatureFlags.modelPlaza) && (authStore.isAuthenticated || settings.value?.model_plaza_require_auth !== true))
 const showMonitor = computed(() => isFeatureFlagEnabled(FeatureFlags.channelMonitor))
+const showContact = computed(() => Boolean(contactInfo.value || (!isLanding.value && (supportEmail.value || supportDiscordUrl.value))))
 const footerColumns = computed(() =>
-  3 + Number(Boolean(contactInfo.value)) +
+  3 + Number(showContact.value) +
   Number(isLanding.value && showModels.value) +
   Number(isLanding.value && showModels.value && Boolean(props.providers?.length)),
 )

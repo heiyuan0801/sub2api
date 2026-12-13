@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/mail"
 	"reflect"
 	"strconv"
 	"strings"
@@ -158,6 +159,14 @@ type UpdateSettingsRequest struct {
 	SiteSubtitle                string                `json:"site_subtitle"`
 	APIBaseURL                  string                `json:"api_base_url"`
 	ContactInfo                 string                `json:"contact_info"`
+	SupportEmail                *string               `json:"support_email"`
+	SupportDiscordURL           *string               `json:"support_discord_url"`
+	StatusPageURL               *string               `json:"status_page_url"`
+	ReceiptMerchantName         *string               `json:"receipt_merchant_name"`
+	ReceiptMerchantAddress      *string               `json:"receipt_merchant_address"`
+	ReceiptMerchantEmail        *string               `json:"receipt_merchant_email"`
+	ReceiptMerchantTaxID        *string               `json:"receipt_merchant_tax_id"`
+	ReceiptFooterNote           *string               `json:"receipt_footer_note"`
 	DocURL                      string                `json:"doc_url"`
 	HomeContent                 string                `json:"home_content"`
 	CompactHomeEnabled          bool                  `json:"compact_home_enabled"`
@@ -391,6 +400,8 @@ type UpdateSettingsRequest struct {
 	AuthSourceDingTalkPlatformQuotas map[string]*service.DefaultPlatformQuotaSetting `json:"auth_source_default_dingtalk_platform_quotas"`
 
 	AllowUserViewErrorRequests *bool `json:"allow_user_view_error_requests"`
+
+	JpTokushohoContentMD *string `json:"jp_tokushoho_content_md"`
 }
 
 // UpdateSettings 更新系统设置
@@ -1265,6 +1276,74 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		}
 	}
 
+	// 海外品牌支持与收据卖方信息配置（省略字段保持现值）
+	supportEmail := previousSettings.SupportEmail
+	if req.SupportEmail != nil {
+		supportEmail = strings.TrimSpace(*req.SupportEmail)
+		if supportEmail != "" {
+			if addr, err := mail.ParseAddress(supportEmail); err != nil || addr == nil || !strings.EqualFold(addr.Address, supportEmail) {
+				response.BadRequest(c, "Support email must be a valid email address")
+				return
+			}
+		}
+	}
+	supportDiscordURL := previousSettings.SupportDiscordURL
+	if req.SupportDiscordURL != nil {
+		supportDiscordURL = strings.TrimSpace(*req.SupportDiscordURL)
+		if supportDiscordURL != "" {
+			if err := config.ValidateAbsoluteHTTPURL(supportDiscordURL); err != nil {
+				response.BadRequest(c, "Support Discord URL must be an absolute http(s) URL")
+				return
+			}
+		}
+	}
+	statusPageURL := previousSettings.StatusPageURL
+	if req.StatusPageURL != nil {
+		statusPageURL = strings.TrimSpace(*req.StatusPageURL)
+		if statusPageURL != "" {
+			if err := config.ValidateAbsoluteHTTPURL(statusPageURL); err != nil {
+				response.BadRequest(c, "Status page URL must be an absolute http(s) URL")
+				return
+			}
+		}
+	}
+	receiptMerchantName := previousSettings.ReceiptMerchantName
+	if req.ReceiptMerchantName != nil {
+		receiptMerchantName = strings.TrimSpace(*req.ReceiptMerchantName)
+	}
+	receiptMerchantAddress := previousSettings.ReceiptMerchantAddress
+	if req.ReceiptMerchantAddress != nil {
+		receiptMerchantAddress = strings.TrimSpace(*req.ReceiptMerchantAddress)
+	}
+	receiptMerchantEmail := previousSettings.ReceiptMerchantEmail
+	if req.ReceiptMerchantEmail != nil {
+		receiptMerchantEmail = strings.TrimSpace(*req.ReceiptMerchantEmail)
+		if receiptMerchantEmail != "" {
+			if addr, err := mail.ParseAddress(receiptMerchantEmail); err != nil || addr == nil || !strings.EqualFold(addr.Address, receiptMerchantEmail) {
+				response.BadRequest(c, "Receipt merchant email must be a valid email address")
+				return
+			}
+		}
+	}
+	receiptMerchantTaxID := previousSettings.ReceiptMerchantTaxID
+	if req.ReceiptMerchantTaxID != nil {
+		receiptMerchantTaxID = strings.TrimSpace(*req.ReceiptMerchantTaxID)
+	}
+	receiptFooterNote := previousSettings.ReceiptFooterNote
+	if req.ReceiptFooterNote != nil {
+		receiptFooterNote = strings.TrimSpace(*req.ReceiptFooterNote)
+	}
+
+	jpTokushohoContentMD := previousSettings.JpTokushohoContentMD
+	if req.JpTokushohoContentMD != nil {
+		trimmed := strings.TrimSpace(*req.JpTokushohoContentMD)
+		if len(trimmed) > 65536 {
+			response.BadRequest(c, "jp_tokushoho_content_md exceeds maximum length of 65536 bytes")
+			return
+		}
+		jpTokushohoContentMD = trimmed
+	}
+
 	// 自定义菜单项验证
 	const (
 		maxCustomMenuItems    = 20
@@ -1645,6 +1724,14 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		SiteSubtitle:                           req.SiteSubtitle,
 		APIBaseURL:                             req.APIBaseURL,
 		ContactInfo:                            req.ContactInfo,
+		SupportEmail:                           supportEmail,
+		SupportDiscordURL:                      supportDiscordURL,
+		StatusPageURL:                          statusPageURL,
+		ReceiptMerchantName:                    receiptMerchantName,
+		ReceiptMerchantAddress:                 receiptMerchantAddress,
+		ReceiptMerchantEmail:                   receiptMerchantEmail,
+		ReceiptMerchantTaxID:                   receiptMerchantTaxID,
+		ReceiptFooterNote:                      receiptFooterNote,
 		DocURL:                                 req.DocURL,
 		HomeContent:                            req.HomeContent,
 		CompactHomeEnabled:                     req.CompactHomeEnabled,
@@ -1681,6 +1768,7 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 			}
 			return previousSettings.AllowUserViewErrorRequests
 		}(),
+		JpTokushohoContentMD: jpTokushohoContentMD,
 		OpsMonitoringEnabled: func() bool {
 			if req.OpsMonitoringEnabled != nil {
 				return *req.OpsMonitoringEnabled
@@ -2309,6 +2397,14 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		SiteSubtitle:                                           updatedSettings.SiteSubtitle,
 		APIBaseURL:                                             updatedSettings.APIBaseURL,
 		ContactInfo:                                            updatedSettings.ContactInfo,
+		SupportEmail:                                           updatedSettings.SupportEmail,
+		SupportDiscordURL:                                      updatedSettings.SupportDiscordURL,
+		StatusPageURL:                                          updatedSettings.StatusPageURL,
+		ReceiptMerchantName:                                    updatedSettings.ReceiptMerchantName,
+		ReceiptMerchantAddress:                                 updatedSettings.ReceiptMerchantAddress,
+		ReceiptMerchantEmail:                                   updatedSettings.ReceiptMerchantEmail,
+		ReceiptMerchantTaxID:                                   updatedSettings.ReceiptMerchantTaxID,
+		ReceiptFooterNote:                                      updatedSettings.ReceiptFooterNote,
 		DocURL:                                                 updatedSettings.DocURL,
 		HomeContent:                                            updatedSettings.HomeContent,
 		CompactHomeEnabled:                                     updatedSettings.CompactHomeEnabled,
@@ -2457,6 +2553,7 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		CyberSessionBlockTTLSeconds: updatedSettings.CyberSessionBlockTTLSeconds,
 		AccountSchedulingThresholds: updatedSettings.AccountSchedulingThresholds,
 		AllowUserViewErrorRequests:  updatedSettings.AllowUserViewErrorRequests,
+		JpTokushohoContentMD:        updatedSettings.JpTokushohoContentMD,
 	}
 	if fastPolicy, err := h.settingService.GetOpenAIFastPolicySettings(c.Request.Context()); err != nil {
 		slog.Error("openai_fast_policy_settings_get_failed", "error", err)

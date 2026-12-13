@@ -251,6 +251,14 @@ func (h *SettingHandler) GetSettings(c *gin.Context) {
 		SiteSubtitle:                                           settings.SiteSubtitle,
 		APIBaseURL:                                             settings.APIBaseURL,
 		ContactInfo:                                            settings.ContactInfo,
+		SupportEmail:                                           settings.SupportEmail,
+		SupportDiscordURL:                                      settings.SupportDiscordURL,
+		StatusPageURL:                                          settings.StatusPageURL,
+		ReceiptMerchantName:                                    settings.ReceiptMerchantName,
+		ReceiptMerchantAddress:                                 settings.ReceiptMerchantAddress,
+		ReceiptMerchantEmail:                                   settings.ReceiptMerchantEmail,
+		ReceiptMerchantTaxID:                                   settings.ReceiptMerchantTaxID,
+		ReceiptFooterNote:                                      settings.ReceiptFooterNote,
 		DocURL:                                                 settings.DocURL,
 		HomeContent:                                            settings.HomeContent,
 		CompactHomeEnabled:                                     settings.CompactHomeEnabled,
@@ -401,6 +409,7 @@ func (h *SettingHandler) GetSettings(c *gin.Context) {
 
 		AccountSchedulingThresholds: settings.AccountSchedulingThresholds,
 		AllowUserViewErrorRequests:  settings.AllowUserViewErrorRequests,
+		JpTokushohoContentMD:        settings.JpTokushohoContentMD,
 	}
 
 	// OpenAI fast policy (stored under a dedicated setting key)

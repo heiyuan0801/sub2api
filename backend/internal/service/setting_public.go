@@ -153,6 +153,29 @@ func (s *SettingService) GetFrontendURL(ctx context.Context) string {
 	return s.cfg.Server.FrontendURL
 }
 
+// GetDocsSiteBaseURL returns the configured base URL for public documentation examples,
+// preferring api_base_url and falling back to frontend_url (DB then server config).
+func (s *SettingService) GetDocsSiteBaseURL(ctx context.Context) string {
+	if s == nil {
+		return ""
+	}
+	var apiBaseURL string
+	if s.settingRepo != nil {
+		if val, err := s.settingRepo.GetValue(ctx, SettingKeyAPIBaseURL); err == nil {
+			apiBaseURL = val
+		}
+	}
+	var frontendURL string
+	if s.settingRepo != nil || (s.cfg != nil && s.cfg.Server.FrontendURL != "") {
+		if s.settingRepo != nil {
+			frontendURL = s.GetFrontendURL(ctx)
+		} else {
+			frontendURL = s.cfg.Server.FrontendURL
+		}
+	}
+	return ResolveDocBaseURL(apiBaseURL, frontendURL)
+}
+
 // GetPublicSettings 获取公开设置（无需登录）
 func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings, error) {
 	keys := []string{
@@ -185,6 +208,9 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 		SettingKeySiteSubtitle,
 		SettingKeyAPIBaseURL,
 		SettingKeyContactInfo,
+		SettingKeySupportEmail,
+		SettingKeySupportDiscordURL,
+		SettingKeyStatusPageURL,
 		SettingKeyDocURL,
 		SettingKeyHomeContent,
 		SettingKeyCompactHomeEnabled,
@@ -242,6 +268,10 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 		SettingKeyAffiliateEnabled,
 		SettingKeyRiskControlEnabled,
 		SettingKeyAllowUserViewErrorRequests,
+		SettingKeyJpTokushohoContentMD,
+		SettingKeyReceiptMerchantName,
+		SettingKeyReceiptMerchantAddress,
+		SettingKeyReceiptMerchantEmail,
 	}
 
 	settings, err := s.settingRepo.GetMultiple(ctx, keys)
@@ -329,6 +359,9 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 		SiteSubtitle:                        s.getStringOrDefault(settings, SettingKeySiteSubtitle, "Subscription to API Conversion Platform"),
 		APIBaseURL:                          settings[SettingKeyAPIBaseURL],
 		ContactInfo:                         settings[SettingKeyContactInfo],
+		SupportEmail:                        strings.TrimSpace(settings[SettingKeySupportEmail]),
+		SupportDiscordURL:                   strings.TrimSpace(settings[SettingKeySupportDiscordURL]),
+		StatusPageURL:                       resolveStatusPageURL(settings),
 		DocURL:                              settings[SettingKeyDocURL],
 		HomeContent:                         settings[SettingKeyHomeContent],
 		CompactHomeEnabled:                  settings[SettingKeyCompactHomeEnabled] == "true",
@@ -378,6 +411,11 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 		RiskControlEnabled: settings[SettingKeyRiskControlEnabled] == "true",
 
 		AllowUserViewErrorRequests: settings[SettingKeyAllowUserViewErrorRequests] == "true",
+
+		JpTokushohoContentMD:   strings.TrimSpace(settings[SettingKeyJpTokushohoContentMD]),
+		ReceiptMerchantName:    strings.TrimSpace(settings[SettingKeyReceiptMerchantName]),
+		ReceiptMerchantAddress: strings.TrimSpace(settings[SettingKeyReceiptMerchantAddress]),
+		ReceiptMerchantEmail:   strings.TrimSpace(settings[SettingKeyReceiptMerchantEmail]),
 	}, nil
 }
 
@@ -589,6 +627,9 @@ type PublicSettingsInjectionPayload struct {
 	SiteSubtitle                        string                   `json:"site_subtitle"`
 	APIBaseURL                          string                   `json:"api_base_url"`
 	ContactInfo                         string                   `json:"contact_info"`
+	SupportEmail                        string                   `json:"support_email"`
+	SupportDiscordURL                   string                   `json:"support_discord_url"`
+	StatusPageURL                       string                   `json:"status_page_url"`
 	DocURL                              string                   `json:"doc_url"`
 	HomeContent                         string                   `json:"home_content"`
 	CompactHomeEnabled                  bool                     `json:"compact_home_enabled"`
@@ -635,16 +676,20 @@ type PublicSettingsInjectionPayload struct {
 	// monitors; fail-closed (absent/false = hidden). Admin UI always shows it.
 	// ChannelMonitorHideUserRanking hides the user ranking tab and /users payload
 	// from non-admin channel-monitor v2 viewers; default false (visible).
-	ChannelMonitorHideUserRanking bool `json:"channel_monitor_hide_user_ranking"`
-	ChannelMonitorShowQuota       bool `json:"channel_monitor_show_quota"`
-	AvailableChannelsEnabled      bool `json:"available_channels_enabled"`
-	SubscriptionEnabled           bool `json:"subscription_enabled"`
-	ModelPlazaEnabled             bool `json:"model_plaza_enabled"`
-	ModelPlazaRequireAuth         bool `json:"model_plaza_require_auth"`
-	PluginManagementEnabled       bool `json:"plugin_management_enabled"`
-	AffiliateEnabled              bool `json:"affiliate_enabled"`
-	RiskControlEnabled            bool `json:"risk_control_enabled"`
-	AllowUserViewErrorRequests    bool `json:"allow_user_view_error_requests"`
+	ChannelMonitorHideUserRanking bool   `json:"channel_monitor_hide_user_ranking"`
+	ChannelMonitorShowQuota       bool   `json:"channel_monitor_show_quota"`
+	AvailableChannelsEnabled      bool   `json:"available_channels_enabled"`
+	SubscriptionEnabled           bool   `json:"subscription_enabled"`
+	ModelPlazaEnabled             bool   `json:"model_plaza_enabled"`
+	ModelPlazaRequireAuth         bool   `json:"model_plaza_require_auth"`
+	PluginManagementEnabled       bool   `json:"plugin_management_enabled"`
+	AffiliateEnabled              bool   `json:"affiliate_enabled"`
+	RiskControlEnabled            bool   `json:"risk_control_enabled"`
+	AllowUserViewErrorRequests    bool   `json:"allow_user_view_error_requests"`
+	JpTokushohoContentMD          string `json:"jp_tokushoho_content_md"`
+	ReceiptMerchantName           string `json:"receipt_merchant_name"`
+	ReceiptMerchantAddress        string `json:"receipt_merchant_address"`
+	ReceiptMerchantEmail          string `json:"receipt_merchant_email"`
 }
 
 // GetPublicSettingsForInjection returns public settings in a format suitable for HTML injection.
@@ -684,6 +729,9 @@ func (s *SettingService) GetPublicSettingsForInjection(ctx context.Context) (any
 		SiteSubtitle:                        settings.SiteSubtitle,
 		APIBaseURL:                          settings.APIBaseURL,
 		ContactInfo:                         settings.ContactInfo,
+		SupportEmail:                        settings.SupportEmail,
+		SupportDiscordURL:                   settings.SupportDiscordURL,
+		StatusPageURL:                       settings.StatusPageURL,
 		DocURL:                              settings.DocURL,
 		HomeContent:                         settings.HomeContent,
 		CompactHomeEnabled:                  settings.CompactHomeEnabled,
@@ -730,6 +778,10 @@ func (s *SettingService) GetPublicSettingsForInjection(ctx context.Context) (any
 		AffiliateEnabled:                     settings.AffiliateEnabled,
 		RiskControlEnabled:                   settings.RiskControlEnabled,
 		AllowUserViewErrorRequests:           settings.AllowUserViewErrorRequests,
+		JpTokushohoContentMD:                 settings.JpTokushohoContentMD,
+		ReceiptMerchantName:                  settings.ReceiptMerchantName,
+		ReceiptMerchantAddress:               settings.ReceiptMerchantAddress,
+		ReceiptMerchantEmail:                 settings.ReceiptMerchantEmail,
 	}, nil
 }
 

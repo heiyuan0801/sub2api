@@ -48,6 +48,7 @@ const (
 	PlatformZhipu       = domain.PlatformZhipu
 	PlatformDeepseek    = domain.PlatformDeepseek
 	PlatformMiniMax     = domain.PlatformMiniMax
+	PlatformQwen        = domain.PlatformQwen
 	PlatformOpenCodeGo  = domain.PlatformOpenCodeGo
 	PlatformTypeSafe    = domain.PlatformTypeSafe
 	PlatformCommandCode = domain.PlatformCommandCode
@@ -89,6 +90,11 @@ const (
 	DefaultDeepseekBaseURL    = "https://api.deepseek.com"
 	// MiniMax 按量付费与 Coding/Token Plan 共用推理域名，靠 API Key 区分套餐。
 	DefaultMiniMaxBaseURL = "https://api.minimaxi.com/v1"
+	// 通义千问 / 阿里云百炼（DashScope OpenAI 兼容接口；HappyWan 视频使用业务空间专属域名）。
+	DefaultQwenBaseURL     = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+	DefaultQwenIntlBaseURL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+	DefaultQwenUSBaseURL   = "https://dashscope-us.aliyuncs.com/compatible-mode/v1"
+	DefaultQwenTestModel   = "qwen-plus"
 	// OpenCode Go：Chat Completions / Responses / models 共用 /v1 基址。
 	DefaultOpenCodeGoBaseURL = "https://opencode.ai/zen/go/v1"
 	// OpenCode Zen：按量付费网关，模型列表为 /zen/v1/models。
@@ -109,6 +115,7 @@ const (
 	DefaultZhipuAnthropicBaseURL      = "https://open.bigmodel.cn/api/anthropic"
 	DefaultDeepseekAnthropicBaseURL   = "https://api.deepseek.com/anthropic"
 	DefaultMiniMaxAnthropicBaseURL    = "https://api.minimaxi.com/anthropic"
+	DefaultQwenAnthropicBaseURL       = "https://dashscope.aliyuncs.com/apps/anthropic"
 	// OpenCode Go Anthropic 基址不含 /v1：nativeAnthropicTargetURL 会再拼 /v1/messages。
 	DefaultOpenCodeGoAnthropicBaseURL  = "https://opencode.ai/zen/go"
 	DefaultOpenCodeZenAnthropicBaseURL = "https://opencode.ai/zen"
@@ -391,11 +398,20 @@ const (
 	SettingKeyGoogleOAuthFrontendRedirectURL = "google_oauth_frontend_redirect_url"
 
 	// OEM设置
-	SettingKeySiteName                    = "site_name"                     // 网站名称
-	SettingKeySiteLogo                    = "site_logo"                     // 网站Logo (base64)
-	SettingKeySiteSubtitle                = "site_subtitle"                 // 网站副标题
-	SettingKeyAPIBaseURL                  = "api_base_url"                  // API端点地址（用于客户端配置和导入）
-	SettingKeyContactInfo                 = "contact_info"                  // 客服联系方式
+	SettingKeySiteName                    = "site_name"           // 网站名称
+	SettingKeySiteLogo                    = "site_logo"           // 网站Logo (base64)
+	SettingKeySiteSubtitle                = "site_subtitle"       // 网站副标题
+	SettingKeyAPIBaseURL                  = "api_base_url"        // API端点地址（用于客户端配置和导入）
+	SettingKeyContactInfo                 = "contact_info"        // 客服联系方式
+	SettingKeySupportEmail                = "support_email"       // 海外客服邮箱
+	SettingKeySupportDiscordURL           = "support_discord_url" // Discord 社区/支持链接
+	SettingKeyStatusPageURL               = "status_page_url"     // 外部服务状态监控页 URL（留空回退内置 /status）
+	DefaultStatusPageURL                  = "https://status.weilai.chat/status/weilai"
+	SettingKeyReceiptMerchantName         = "receipt_merchant_name"         // 收据卖方名称（为空则回退 site_name）
+	SettingKeyReceiptMerchantAddress      = "receipt_merchant_address"      // 收据卖方地址
+	SettingKeyReceiptMerchantEmail        = "receipt_merchant_email"        // 收据卖方联系邮箱
+	SettingKeyReceiptMerchantTaxID        = "receipt_merchant_tax_id"       // 收据卖方税号/注册号
+	SettingKeyReceiptFooterNote           = "receipt_footer_note"           // 收据底部说明文案
 	SettingKeyDocURL                      = "doc_url"                       // 文档链接
 	SettingKeyHomeContent                 = "home_content"                  // 首页内容（支持 Markdown/HTML，或 URL 作为 iframe src）
 	SettingKeyCompactHomeEnabled          = "compact_home_enabled"          // 是否启用内置简洁首页
@@ -780,3 +796,5 @@ const AdminAPIKeyPrefix = "admin-"
 // SettingKeyAllowUserViewErrorRequests controls whether end users can view
 // their own failed requests on the usage page. Default false (opt-in).
 const SettingKeyAllowUserViewErrorRequests = "allow_user_view_error_requests"
+
+const SettingKeyJpTokushohoContentMD = "jp_tokushoho_content_md"

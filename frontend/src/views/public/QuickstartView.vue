@@ -133,6 +133,179 @@
         </div>
       </section>
 
+      <!-- Mainstream AI Coding Tool 1-Click Setup Guides -->
+      <section
+        id="coding-tools"
+        data-testid="quickstart-tool-guides"
+        class="quickstart-tools mt-6 lg:mt-8"
+      >
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div class="min-w-0 space-y-1.5">
+            <ATag size="small" color="green">{{ growthCopy.codingTools.sectionEyebrow }}</ATag>
+            <h2 class="text-lg font-semibold tracking-tight text-[var(--app-text-primary)] sm:text-xl">
+              {{ growthCopy.codingTools.sectionTitle }}
+            </h2>
+            <p class="text-sm leading-6 text-[var(--app-text-secondary)]">
+              {{ growthCopy.codingTools.sectionSubtitle }}
+            </p>
+          </div>
+          <div class="w-full sm:w-72 shrink-0">
+            <label
+              for="quickstart-preview-key"
+              class="block text-xs font-medium text-[var(--app-text-muted)]"
+            >
+              {{ growthCopy.codingTools.apiKeyPreviewLabel }}
+            </label>
+            <input
+              id="quickstart-preview-key"
+              v-model="previewApiKey"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              data-testid="quickstart-preview-key-input"
+              :placeholder="growthCopy.codingTools.apiKeyPreviewPlaceholder"
+              class="qs-preview-input mt-1"
+            />
+            <p class="mt-1 text-[11px] text-[var(--app-text-muted)]">
+              {{ growthCopy.codingTools.apiKeyPreviewNote }}
+            </p>
+          </div>
+        </div>
+
+        <div
+          class="qs-tool-tabs mt-5"
+          role="tablist"
+          :aria-label="growthCopy.codingTools.sectionTitle"
+        >
+          <button
+            v-for="tab in codingToolTabs"
+            :key="tab.id"
+            type="button"
+            role="tab"
+            :data-testid="`quickstart-tool-tab-${tab.id}`"
+            :aria-selected="activeCodingTool === tab.id"
+            class="qs-tool-tab"
+            :class="{ 'is-active': activeCodingTool === tab.id }"
+            @click="activeCodingTool = tab.id"
+          >
+            {{ tab.label }}
+          </button>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xs leading-5 text-[var(--app-text-secondary)] sm:text-sm">
+            {{ activeCodingToolDescription }}
+          </p>
+          <div
+            v-if="activeCodingTool === 'sdk'"
+            class="inline-flex rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] p-0.5"
+            role="tablist"
+            aria-label="SDK language"
+          >
+            <button
+              type="button"
+              role="tab"
+              data-testid="quickstart-sdk-lang-python"
+              :aria-selected="sdkLang === 'python'"
+              class="qs-sdk-pill"
+              :class="{ 'is-active': sdkLang === 'python' }"
+              @click="sdkLang = 'python'"
+            >
+              {{ growthCopy.codingTools.sdkPythonTab }}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              data-testid="quickstart-sdk-lang-node"
+              :aria-selected="sdkLang === 'node'"
+              class="qs-sdk-pill"
+              :class="{ 'is-active': sdkLang === 'node' }"
+              @click="sdkLang = 'node'"
+            >
+              {{ growthCopy.codingTools.sdkNodeTab }}
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-4 grid gap-4" :class="activeCodingToolBlocks.length > 1 ? 'lg:grid-cols-2' : 'grid-cols-1'">
+          <div
+            v-for="block in activeCodingToolBlocks"
+            :key="block.id"
+            :data-testid="`quickstart-tool-block-${block.id}`"
+            class="quickstart-console min-w-0"
+          >
+            <div class="quickstart-console-bar">
+              <span class="min-w-0 truncate font-mono text-xs text-slate-300">{{ block.label }}</span>
+              <button
+                type="button"
+                class="console-copy-btn"
+                :data-testid="`quickstart-tool-copy-${block.id}`"
+                @click="copyToolBlock(block.id, block.content)"
+              >
+                <Check v-if="copiedToolBlockId === block.id" class="size-3.5" aria-hidden="true" />
+                <Copy v-else class="size-3.5" aria-hidden="true" />
+                <span>
+                  {{
+                    copiedToolBlockId === block.id
+                      ? growthCopy.codingTools.copiedButton
+                      : growthCopy.codingTools.copyButton
+                  }}
+                </span>
+              </button>
+            </div>
+            <div class="quickstart-code-scroll">
+              <pre class="quickstart-code"><code>{{ block.content }}</code></pre>
+            </div>
+            <div v-if="block.hint" class="quickstart-console-footer">
+              <Terminal class="mt-0.5 size-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+              <p class="min-w-0 text-xs leading-5 text-slate-300">{{ block.hint }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Crawlable Summary Cards for All 6 Supported AI Coding Tools & SDKs -->
+        <div
+          data-testid="quickstart-tool-overview"
+          class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+        >
+          <article
+            v-for="guide in codingToolGuides"
+            :key="guide.id"
+            :id="`guide-${guide.id}`"
+            :data-testid="`quickstart-tool-card-${guide.id}`"
+            class="qs-tool-card"
+            :class="{ 'is-active': activeCodingTool === guide.id }"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="text-sm font-semibold text-[var(--app-text-primary)]">
+                <a
+                  :href="`#guide-${guide.id}`"
+                  class="hover:text-[rgb(var(--primary-6))]"
+                  @click.prevent="selectCodingTool(guide.id)"
+                >
+                  {{ guide.label }}
+                </a>
+              </h3>
+              <button
+                type="button"
+                class="qs-tool-card-trigger"
+                :aria-label="guide.label"
+                :aria-pressed="activeCodingTool === guide.id"
+                @click="selectCodingTool(guide.id)"
+              >
+                <ArrowUpRight class="size-3.5" aria-hidden="true" />
+              </button>
+            </div>
+            <p class="mt-1.5 text-xs leading-5 text-[var(--app-text-secondary)]">
+              {{ guide.description }}
+            </p>
+            <p class="mt-2 text-[11px] leading-4 text-[var(--app-text-muted)]">
+              {{ guide.hint }}
+            </p>
+          </article>
+        </div>
+      </section>
+
       <!-- Mobile/Tablet Step Anchor Strip -->
       <nav
         class="mt-6 flex gap-2 overflow-x-auto pb-1 lg:hidden"
@@ -390,7 +563,7 @@
         </ol>
       </div>
 
-      <!-- Compact Related Resources Footer Bar -->
+      <!-- Setup Guides & Related Resources Footer Bar -->
       <section class="mt-10 border-t border-[var(--app-border-subtle)] pt-8">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
           <h2 class="text-base font-semibold text-[var(--app-text-primary)]">
@@ -400,7 +573,46 @@
             {{ t('publicPortal.quickstart.resourcesSubtitle') }}
           </p>
         </div>
-        <div class="mt-4 grid gap-3 sm:grid-cols-3">
+
+        <div data-testid="quickstart-guides-crosslinks" class="mt-4 grid gap-3 sm:grid-cols-3">
+          <RouterLink
+            to="/blog/reduce-claude-code-api-cost-guide"
+            data-testid="quickstart-link-claude-code-guide"
+            class="qs-resource-link"
+          >
+            <span class="flex min-w-0 items-center gap-2.5 text-sm font-medium">
+              <FileText class="size-4 shrink-0 text-[rgb(var(--primary-6))]" aria-hidden="true" />
+              <span class="break-words">{{ t('publicPortal.quickstart.guides.claudeCodeCost') }}</span>
+            </span>
+            <ArrowUpRight class="size-4 shrink-0 text-[var(--app-text-muted)]" aria-hidden="true" />
+          </RouterLink>
+
+          <RouterLink
+            to="/blog/cursor-cline-codex-cli-unified-api-setup"
+            data-testid="quickstart-link-coding-tools-guide"
+            class="qs-resource-link"
+          >
+            <span class="flex min-w-0 items-center gap-2.5 text-sm font-medium">
+              <Terminal class="size-4 shrink-0 text-[rgb(var(--primary-6))]" aria-hidden="true" />
+              <span class="break-words">{{ t('publicPortal.quickstart.guides.unifiedCodingSetup') }}</span>
+            </span>
+            <ArrowUpRight class="size-4 shrink-0 text-[var(--app-text-muted)]" aria-hidden="true" />
+          </RouterLink>
+
+          <RouterLink
+            :to="localizedPublicPath('/docs', locale)"
+            data-testid="quickstart-link-docs-index"
+            class="qs-resource-link"
+          >
+            <span class="flex min-w-0 items-center gap-2.5 text-sm font-medium">
+              <BookOpen class="size-4 shrink-0 text-[rgb(var(--primary-6))]" aria-hidden="true" />
+              <span class="break-words">{{ t('publicPortal.quickstart.guides.docsDirectory') }}</span>
+            </span>
+            <ArrowUpRight class="size-4 shrink-0 text-[var(--app-text-muted)]" aria-hidden="true" />
+          </RouterLink>
+        </div>
+
+        <div class="mt-3 grid gap-3 sm:grid-cols-3">
           <RouterLink :to="localizedPublicPath('/status', locale)" class="qs-resource-link">
             <span class="flex items-center gap-2.5 text-sm font-medium">
               <Activity class="size-4 text-[rgb(var(--primary-6))]" aria-hidden="true" />
@@ -459,11 +671,16 @@ import {
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import { useClipboard } from '@/composables/useClipboard'
-import { localizedPublicPath } from '@/i18n/localeConfig'
+import { isLocaleCode, localizedPublicPath } from '@/i18n/localeConfig'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
 import { indexablePublicQuery, writePageHead } from '@/utils/publicSeo'
+import {
+  buildQuickstartToolBlocks,
+  getGrowthCopy,
+  type CodingToolTabId,
+} from '@/features/overseas/growthCopy'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -474,6 +691,66 @@ const { copied: baseUrlCopied, copyToClipboard: copyBaseUrlText } = useClipboard
 
 const streamProtocol = ref<'openai' | 'anthropic'>('openai')
 const activeStepId = ref('step-pricing')
+const activeCodingTool = ref<CodingToolTabId>('claude-code')
+const sdkLang = ref<'python' | 'node'>('python')
+const previewApiKey = ref('')
+const copiedToolBlockId = ref<string | null>(null)
+let copiedToolReset: ReturnType<typeof setTimeout> | undefined
+
+const growthCopy = computed(() => getGrowthCopy(locale))
+
+const codingToolGuides = computed<Array<{ id: CodingToolTabId; label: string; description: string; hint: string }>>(() => {
+  const { tabs, descriptions, hints } = growthCopy.value.codingTools
+  return [
+    { id: 'claude-code', label: tabs.claudeCode, description: descriptions.claudeCode, hint: hints.claudeCode },
+    { id: 'codex-cli', label: tabs.codexCli, description: descriptions.codexCli, hint: hints.codexCli },
+    { id: 'cursor', label: tabs.cursor, description: descriptions.cursor, hint: hints.cursor },
+    { id: 'cline-roo', label: tabs.clineRoo, description: descriptions.clineRoo, hint: hints.clineRoo },
+    { id: 'opencode', label: tabs.opencode, description: descriptions.opencode, hint: hints.opencode },
+    { id: 'sdk', label: tabs.sdk, description: descriptions.sdk, hint: hints.sdk },
+  ]
+})
+
+const codingToolTabs = computed<Array<{ id: CodingToolTabId; label: string }>>(() =>
+  codingToolGuides.value.map(({ id, label }) => ({ id, label }))
+)
+
+function selectCodingTool(id: CodingToolTabId) {
+  activeCodingTool.value = id
+  document.getElementById('coding-tools')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+const activeCodingToolDescription = computed(() => {
+  const descriptions = growthCopy.value.codingTools.descriptions
+  switch (activeCodingTool.value) {
+    case 'claude-code': return descriptions.claudeCode
+    case 'codex-cli': return descriptions.codexCli
+    case 'cursor': return descriptions.cursor
+    case 'cline-roo': return descriptions.clineRoo
+    case 'opencode': return descriptions.opencode
+    case 'sdk':
+    default:
+      return descriptions.sdk
+  }
+})
+
+const activeCodingToolBlocks = computed(() =>
+  buildQuickstartToolBlocks(
+    activeCodingTool.value,
+    gatewayRoot.value,
+    previewApiKey.value || 'YOUR_API_KEY',
+    { sdkLang: sdkLang.value, locale: locale.value, siteName: siteName.value },
+  )
+)
+
+async function copyToolBlock(id: string, content: string) {
+  if (!await copyToClipboard(content)) return
+  if (copiedToolReset) clearTimeout(copiedToolReset)
+  copiedToolBlockId.value = id
+  copiedToolReset = setTimeout(() => {
+    copiedToolBlockId.value = null
+  }, 2000)
+}
 
 const settings = computed(() => appStore.cachedPublicSettings)
 const siteName = computed(() => settings.value?.site_name || appStore.siteName || 'Sub2API')
@@ -571,14 +848,22 @@ function jumpToStep(id: string) {
 }
 
 watch(
-  [locale, siteName, () => appStore.backendModeEnabled, () => route.fullPath],
+  [locale, siteName, () => appStore.siteLogo, () => appStore.backendModeEnabled, () => route.fullPath],
   () => {
+    const activeLocale = isLocaleCode(locale.value) ? locale.value : undefined
+    const urlLocale = isLocaleCode(route.query.lang) ? route.query.lang : undefined
     writePageHead({
-      title: `${t('publicPortal.quickstart.documentTitle')} · ${siteName.value}`,
-      description: t('publicPortal.quickstart.subtitle'),
+      title: `${t('seo.quickstart.title')} · ${siteName.value}`,
+      description: t('seo.quickstart.description'),
       siteName: siteName.value,
       siteLogo: appStore.siteLogo,
+      supportEmail: settings.value?.support_email,
+      supportDiscordUrl: settings.value?.support_discord_url,
       path: '/quickstart',
+      type: 'WebPage',
+      locale: activeLocale,
+      urlLocale,
+      translated: true,
       noIndex: appStore.backendModeEnabled || !indexablePublicQuery(route.query),
     })
   },
@@ -832,5 +1117,101 @@ onMounted(() => {
 .qs-resource-link:hover {
   border-color: rgb(var(--primary-6));
   box-shadow: 0 4px 12px rgb(15 23 42 / 5%);
+}
+.quickstart-tools {
+  border: 1px solid var(--app-border-subtle);
+  border-radius: 16px;
+  background: var(--app-surface-card);
+  padding: 1.35rem;
+  box-shadow: 0 2px 10px rgb(15 23 42 / 4%);
+}
+@media (min-width: 640px) {
+  .quickstart-tools { padding: 1.6rem 2rem; }
+}
+.qs-preview-input {
+  width: 100%;
+  border: 1px solid var(--app-border-subtle);
+  border-radius: 8px;
+  background: var(--app-surface-subtle);
+  padding: .42rem .7rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: .78rem;
+  color: var(--app-text-primary);
+  outline: none;
+  transition: border-color .15s;
+}
+.qs-preview-input:focus {
+  border-color: rgb(var(--primary-6));
+}
+.qs-tool-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  border-bottom: 1px solid var(--app-border-subtle);
+  padding-bottom: .75rem;
+}
+.qs-tool-tab {
+  border: 1px solid var(--app-border-subtle);
+  border-radius: 999px;
+  background: var(--app-surface-subtle);
+  padding: .38rem .85rem;
+  font-size: .78rem;
+  font-weight: 500;
+  color: var(--app-text-secondary);
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+.qs-tool-tab:hover {
+  border-color: rgb(var(--primary-6) / 55%);
+  color: var(--app-text-primary);
+}
+.qs-tool-tab.is-active {
+  border-color: rgb(var(--primary-6));
+  background: rgb(var(--primary-6) / 12%);
+  color: rgb(var(--primary-6));
+  font-weight: 600;
+}
+.qs-sdk-pill {
+  border-radius: 6px;
+  padding: .24rem .65rem;
+  font-size: .72rem;
+  font-weight: 500;
+  color: var(--app-text-secondary);
+  transition: background-color .15s, color .15s;
+}
+.qs-sdk-pill.is-active {
+  background: var(--app-surface-card);
+  color: var(--app-text-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 8%);
+}
+.qs-tool-card {
+  border: 1px solid var(--app-border-subtle);
+  border-radius: 12px;
+  background: var(--app-surface-subtle);
+  padding: .9rem 1rem;
+  transition: border-color .15s, background-color .15s, box-shadow .15s;
+}
+.qs-tool-card:hover {
+  border-color: rgb(var(--primary-6) / 45%);
+}
+.qs-tool-card.is-active {
+  border-color: rgb(var(--primary-6));
+  background: var(--app-surface-card);
+  box-shadow: 0 4px 12px rgb(15 23 42 / 5%);
+}
+.qs-tool-card-trigger {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  flex: none;
+  border-radius: 6px;
+  color: var(--app-text-muted);
+  transition: background-color .15s, color .15s;
+}
+.qs-tool-card-trigger:hover,
+.qs-tool-card.is-active .qs-tool-card-trigger {
+  background: rgb(var(--primary-6) / 10%);
+  color: rgb(var(--primary-6));
 }
 </style>

@@ -80,6 +80,9 @@ export default {
       defaultSort: 'Gruppenrate',
       latest: 'Zuletzt hinzugefügt',
       byName: 'Modellname',
+      byInputPrice: 'Günstigster Input-Preis',
+      byOutputPrice: 'Günstigster Output-Preis',
+      bySavings: 'Höchste Ersparnis',
       input: 'Eingabepreis',
       output: 'Ausgabepreis',
       cache: 'Cache-Lesepreis',
@@ -114,6 +117,39 @@ export default {
       modelId: 'Modell-ID',
       dynamicBilling: 'Dynamische Preise',
       copy: '{item} kopieren'
+    },
+    modelPage: {
+      breadcrumbLabel: 'Brotkrumen-Navigation',
+      breadcrumbPricing: 'KI-Modellpreise',
+      heading: '{model} API-Preise & Gateway',
+      saveVsOfficial: '{percent}% günstiger als offiziell',
+      seoTitle: '{model} API-Preise',
+      seoTitleWithSavings: '{model} API-Preise — {percent}% günstiger als offiziell',
+      seoDescription: 'Nutzen Sie {model} ({provider}) über ein einheitliches API-Gateway mit transparenten Token-Preisen, Live-Latenzmetriken und sofortigen API-Schlüsseln.',
+      seoDescriptionWithPrice: 'Nutzen Sie {model} ({provider}) ab {input}/1M Input- & {output}/1M Output-Tokens über ein einheitliches API-Gateway mit Live-TTFT/TPS und Zero Data Retention.',
+      seoDescriptionWithSavings: 'Nutzen Sie {model} ({provider}) und sparen Sie {percent}% gegenüber offiziellen Preisen — ab {input}/1M Input- & {output}/1M Output-Tokens.',
+      subtitle: 'Vergleichen Sie offizielle und rabattierte {provider}-Preise, Routing-Gruppen, Live-Latenzdaten und sofort nutzbare API-Konfigurationen für {model}.',
+      ctaPlayground: 'Im Playground testen',
+      ctaGetKey: 'API-Schlüssel erstellen',
+      ctaQuickstart: 'Schnellstart-Anleitung',
+      pricingSectionTitle: 'Preise & Gruppenangebote',
+      offersTableTitle: 'Alle verfügbaren Gruppenangebote',
+      offersTableHint: 'Vergleichen Sie effektive Preise aller Routing-Gruppen mit {model}.',
+      performanceSectionTitle: 'Live-Leistung & Verfügbarkeit',
+      apiSectionTitle: 'Schnelle API-Einrichtung',
+      apiSectionSubtitle: 'Tragen Sie diese Gateway-Basis-URL und Modell-ID direkt in OpenAI SDK, Anthropic SDK, Claude Code, Codex CLI oder Cursor ein.',
+      curlExampleLabel: 'cURL-Beispiel',
+      copyCurl: 'cURL kopieren',
+      relatedTitle: 'Ähnliche KI-Modelle',
+      relatedSubtitle: 'Vergleichen Sie Preise und Live-Leistung weiterer Modelle auf {siteName}.',
+      notFoundTitle: 'Modell nicht gefunden',
+      notFoundDescription: '„{model}“ wurde im öffentlichen Modellkatalog nicht gefunden. Es wurde möglicherweise umbenannt, eingestellt oder erfordert eine Anmeldung.',
+      backToCatalog: 'Alle KI-Modelle durchsuchen',
+      backToHome: 'Zur Startseite',
+      loadErrorTitle: 'Modellpreise konnten nicht geladen werden',
+      loadErrorDescription: 'Der Modellkatalog ist derzeit nicht erreichbar. Bitte versuchen Sie es erneut.',
+      pageLink: 'Preisseite',
+      openDedicatedPage: 'Eigene Preisseite für {model} öffnen'
     },
     performance: {
       range: 'Zeitraum',
@@ -364,7 +400,7 @@ export default {
     empty: 'Keine Gruppen vorhanden',
     loadFailed: 'Modell-Plaza konnte nicht geladen werden',
     noSearchResult: 'Keine passenden Modelle',
-    anonymousHint: 'Melden Sie sich an, um exklusive Gruppen und persönliche Preise zu sehen',
+    anonymousHint: 'Es werden öffentlich sichtbare Modelle angezeigt. Weitere Flaggschiff-Modelle, exklusive Gruppen und persönliche Preise sind nach der Anmeldung verfügbar.',
     filters: {
       platformLabel: 'Plattform',
       groupLabel: 'Gruppe',
@@ -409,7 +445,8 @@ export default {
       perUnitRequest: '/ Anfrage',
       perUnitImage: '/ Bild',
       perRequest: 'Pro Anfrage',
-      perImage: 'Pro Bild'
+      perImage: 'Pro Bild',
+      copyModelId: 'Modell-ID {model} kopieren'
     },
     nav: {
       login: 'Anmelden',
@@ -565,7 +602,39 @@ export default {
     important: 'Wichtig',
     warning: 'Warnung',
     caution: 'Achtung',
-    articles: 'Artikel'
+    articles: 'Artikel',
+    categoryTranslateAll: 'Alle Kategorien automatisch übersetzen',
+    categoryI18nTitle: 'Lokalisierte Kategorienamen',
+    categoryI18nHint: 'Leer lassen, um den Standardnamen zu verwenden.',
+    categoryAutoTranslate: 'Automatisch übersetzen',
+    categoryTranslating: 'Übersetze...',
+    categoryTranslateProgress: 'Kategorien werden übersetzt ({current}/{total})...',
+    categoryTranslateSuccess: 'Kategorieübersetzungen ausgefüllt. Zum Übernehmen speichern.',
+    categoryTranslateFailed: 'Kategorien konnten nicht übersetzt werden. Prüfen Sie die Übersetzungseinstellungen.',
+    categoryTranslateAllSuccess: 'Kategorien übersetzt: {translated} aktualisiert, {skipped} übersprungen.',
+    categoryTranslateAllWithErrors: 'Kategorien mit Fehlern übersetzt: {translated} aktualisiert, {skipped} übersprungen, {failed} fehlgeschlagen.',
+    translation: {
+      title: 'Artikelübersetzungen',
+      hint: 'Übersetzt Titel, Zusammenfassung, SEO-Felder und Markdown im Hintergrund mit dem konfigurierten Anbieter (Bilibili oder OpenAI). Übersetzungen gehen mit dem Artikel live.',
+      settings: 'Übersetzungseinstellungen',
+      source: 'Ausgangssprache',
+      queue: 'Übersetzungen einreihen',
+      queueing: 'Wird eingereiht...',
+      selectAll: 'Alle auswählen',
+      selectNone: 'Auswahl aufheben',
+      missing: 'Nicht übersetzt',
+      queued: 'In Warteschlange',
+      running: 'Wird übersetzt',
+      ready: 'Bereit',
+      live: 'Veröffentlicht',
+      stale: 'Quelle aktualisiert',
+      failed: 'Fehlgeschlagen',
+      retrying: 'Wiederholung ausstehend',
+      open: 'Übersetzung öffnen',
+      statusFailed: 'Übersetzungsstatus konnte nicht geladen werden.',
+      queuedToast: 'Übersetzungsaufträge eingereiht. Sie laufen im Hintergrund.',
+      availableLanguages: 'Auch verfügbar in'
+    }
   },
   home: {
     viewOnGithub: 'Auf GitHub ansehen',
@@ -646,6 +715,8 @@ export default {
   nav: {
     dashboard: 'Dashboard',
     apiKeys: 'API-Schlüssel',
+    playground: 'Playground',
+    playgroundDescription: 'KI-Modelle live mit Streaming-Telemetrie und Kostenersparnis testen',
     usage: 'Nutzung',
     profile: 'Profil',
     modelPlaza: 'Modell-Plaza',
@@ -669,22 +740,59 @@ export default {
       account: 'Konto'
     }
   },
+  errors: {
+    pageNotFound: 'Seite nicht gefunden',
+    pageNotFoundDescription: 'Die gesuchte Seite existiert nicht oder wurde verschoben.',
+    goBack: 'Zurück',
+    goToDashboard: 'Zum Dashboard',
+    goToHome: 'Zur Startseite',
+    needHelp: 'Brauchen Sie Hilfe?',
+    contactSupport: 'Support kontaktieren'
+  },
   seo: {
     download: {
       title: 'WeiLai Desktop herunterladen',
       description: 'WeiLai für macOS und Windows herunterladen. Hier finden Sie die neuesten Installationsdateien und Versionshinweise.'
     },
     home: {
-      title: 'KI-Modell-API-Gateway',
-      description: 'Greifen Sie über eine einheitliche API auf KI-Modelle zu und vergleichen Sie Preise und Integrationsleitfäden.'
+      title: 'Einheitliches KI-API-Gateway für Claude, GPT & Gemini',
+      description: 'Verbinden Sie sich über ein einheitliches Gateway mit KI-Modellen. Verwalten Sie API-Schlüssel, prüfen Sie Nutzung und Kosten und wechseln Sie Modelle ohne Umbau.'
     },
     market: {
-      title: 'Modellmarkt',
-      description: 'Vergleichen Sie KI-Modelle sowie Eingabe-, Ausgabe- und Cache-Preise je Gruppe.'
+      title: 'KI-Modellpreise & API-Preisvergleich',
+      description: 'Vergleichen Sie Eingabe-, Ausgabe- und Cache-Token-Preise öffentlicher KI-Modelle. Melden Sie sich an, um die für Ihr Konto verfügbaren Modelle und Tarife zu sehen.'
     },
     docs: {
       title: 'API-Dokumentation',
-      description: 'Erfahren Sie, wie Sie die KI-API anbinden, Clients einrichten und API-Schlüssel verwalten.'
+      description: 'Verbinden Sie sich mit dem einheitlichen KI-API-Gateway, konfigurieren Sie OpenAI-, Anthropic- und Gemini-SDKs sowie Coding-Agenten und API-Schlüssel.'
+    },
+    quickstart: {
+      title: 'Schnellstart-Anleitung — Claude Code, Cursor & Codex CLI',
+      description: 'Vom API-Schlüssel bis zur ersten Streaming-Anfrage in wenigen Minuten. Direkte Einrichtung für Claude Code, Cursor, Codex CLI und SDKs.'
+    },
+    status: {
+      title: 'Dienststatus',
+      description: 'Prüfen Sie die Live-Verfügbarkeit des KI-API-Gateways, den Ingress-Bereitschaftsstatus und die Latenz der Inferenz-Endpunkte.'
+    },
+    support: {
+      title: 'Support & Hilfe-Center',
+      description: 'Erhalten Sie technische Hilfe und Abrechnungs-Support mit Request-ID-Diagnose, Dokumentation und direkten Support-Kanälen.'
+    },
+    terms: {
+      title: 'Kundenbedingungen & Vereinbarungen',
+      description: 'Lesen Sie die Nutzungsbedingungen, Richtlinien zur zulässigen Nutzung und rechtlichen Vereinbarungen für das KI-API-Gateway.'
+    },
+    privacy: {
+      title: 'Datenschutz- & Zero-Data-Retention-Richtlinie',
+      description: 'Erfahren Sie, wie wir Entwicklerdaten mit strikter Zero Data Retention für API-Prompts und Antworten, minimalen Abrechnungslogs und DSGVO-Kontrollen schützen.'
+    },
+    refundPolicy: {
+      title: 'Rückerstattungsrichtlinie',
+      description: 'Transparente Regeln für die Rückerstattung ungenutzter Prepaid-API-Guthaben, Self-Service-Anträge, Bedingungen und Bearbeitungszeiten.'
+    },
+    tokushoho: {
+      title: 'Angaben nach japanischem Handelsrecht (Tokushoho)',
+      description: 'Gesetzliche Pflichtangaben für Kunden in Japan (Tokushoho) zu Betreiber, Preisen, Zahlungsmethoden, Bereitstellung und Rückerstattungen.'
     }
   },
   themeConfig: {
@@ -776,7 +884,10 @@ export default {
       quickstart: 'Schnellstart',
       serviceStatus: 'Dienststatus',
       support: 'Support',
-      terms: 'Kundenbedingungen'
+      terms: 'Kundenbedingungen',
+      privacy: 'Datenschutzrichtlinie',
+      refundPolicy: 'Rückerstattungsrichtlinie',
+      tokushoho: 'Gesetzliche Angaben (Japan)'
     },
     quickstart: {
       documentTitle: 'Schnellstart-Anleitung',
@@ -866,6 +977,7 @@ export default {
       title: 'Dienststatus',
       subtitle: 'Live-Verfügbarkeit über /ingress-ready (HA-Ingress) oder /api/v1/status (Einstiegsknoten). Nicht beobachtete Bereiche sind unten ausgewiesen.',
       refresh: 'Jetzt erneut prüfen',
+      openExternalMonitor: 'Live-Statusmonitor öffnen',
       checking: 'Wird geprüft...',
       probeTarget: 'Geprüfter Endpunkt',
       httpStatus: 'HTTP-Status',
@@ -1001,24 +1113,191 @@ export default {
     terms: {
       documentTitle: 'Kundenbedingungen & Vereinbarungen',
       eyebrow: 'Richtlinien & Vereinbarungen',
-      title: 'Kundenbedingungen & Vereinbarungen',
-      subtitle: 'Offizielle Vereinbarungen, die vom Betreiber über die Login-Vereinbarungen dieser Website veröffentlicht wurden.',
+      title: 'Nutzungsbedingungen',
+      subtitle: 'Verbindliche Rechtsbedingungen für den Zugang zu und die Nutzung von {siteName}, einschließlich Nutzungsregeln, Abrechnung, Zero Data Retention, Haftungsausschlüssen und Durchsetzung.',
       updatedAt: 'Zuletzt aktualisiert: {date}',
       openDocument: 'Dokument lesen',
-      availableDocumentsTitle: 'Konfigurierte Dokumente',
-      pendingReviewTitle: 'Kundenbedingungen warten auf Veröffentlichung',
-      pendingReviewDescription: 'Derzeit sind keine öffentlichen Login-Vereinbarungen hinterlegt. Es werden bewusst keine Platzhalter-Rechtstexte erzeugt; bitte schauen Sie später wieder vorbei oder kontaktieren Sie den Betreiber.',
-      emptyDocumentBadge: 'Inhalt ausstehend',
+      availableDocumentsTitle: 'Vollständige Vertragsdokumente',
+      summaryTitle: 'Verbindliche Vereinbarung bei Registrierung und API-Nutzung',
+      summaryBody: 'Mit der Registrierung eines Kontos, der Anmeldung, dem Erwerb von Prepaid-Guthaben oder Abonnements sowie dem Aufruf eines API-Endpunkts von {siteName} erklären Sie sich rechtlich verbindlich mit diesen Nutzungsbedingungen sowie unserer Datenschutz- und Zero-Data-Retention-Richtlinie und unserer Rückerstattungsrichtlinie einverstanden.',
+      sections: {
+        serviceAccount: {
+          title: '1. Leistungsumfang & Kontosicherheit',
+          body: '{siteName} betreibt ein kommerzielles KI-API-Gateway mit einheitlicher Protokollkompatibilität, Echtzeit-Verbrauchsmessung und Zugriffskontrollen:',
+          itemEligibility: 'Sie müssen mindestens 18 Jahre alt (oder in Ihrer Rechtsordnung volljährig) sein und befugt sein, Ihr Unternehmen rechtlich zu verpflichten, wenn Sie im Namen einer juristischen Person handeln.',
+          itemSecurity: 'Sie sind allein verantwortlich für den Schutz Ihrer Zugangsdaten, der Zwei-Faktor-Authentifizierung (TOTP/Passkeys) sowie aller unter Ihrem Konto ausgestellten API-Schlüssel und müssen kompromittierte Schlüssel unverzüglich widerrufen.'
+        },
+        usageRules: {
+          title: '2. Produktnutzungsregeln & unzulässiges Verhalten',
+          body: 'Der gesamte über {siteName} geleitete API-Verkehr muss strikt rechtmäßig, sicher und regelkonform sein:',
+          itemLawful: 'Nutzen Sie den Dienst ausschließlich für rechtmäßige geschäftliche, wissenschaftliche oder Softwareentwicklungszwecke unter Einhaltung aller geltenden lokalen und internationalen Gesetze sowie Exportkontrollvorschriften.',
+          itemNoAbuse: 'Es ist strengstens untersagt, rechtswidrige Inhalte, CSAM, extreme Gewalt, Terrorismus, Malware, Phishing, Betrug, Datenschutzverstöße oder Urheberrechts- und Schutzrechtsverletzungen zu erzeugen, zu verbreiten oder zu fördern.',
+          itemNoBypass: 'Umgehen Sie niemals Rate-Limits, Nebenläufigkeits- oder Ausgabenlimits, Kontingente oder die Abrechnungsmessung; erstellen Sie keine Mehrfachkonten zum Missbrauch von Testguthaben, führen Sie keine DDoS-Angriffe oder unbefugte Penetrationstests durch, betreiben Sie kein Reverse Engineering und verkaufen Sie Zugangsdaten nicht missbräuchlich weiter.',
+          itemUpstream: 'Alle API-Anfragen müssen zudem die Nutzungsrichtlinien und Sicherheitsvorgaben der jeweils zugrunde liegenden Upstream-KI-Modellanbieter einhalten.'
+        },
+        billingRefunds: {
+          title: '3. Abrechnung, Prepaid-Guthaben & Rückerstattungen',
+          body: '{siteName} bietet eine transparente Echtzeit-Verbrauchsmessung und nachvollziehbare Abrechnung für alle verfügbaren Modelle:',
+          itemPricing: 'Token-Tarife (Input, Output und Cache) sowie Pro-Anfrage-Preise werden offen ausgewiesen und bei Abschluss jeder Anfrage automatisch abgerechnet.',
+          itemPayment: 'Online-Zahlungen werden sicher über PCI-konforme Zahlungsdienstleister oder einen autorisierten Merchant of Record abgewickelt; anfallende Steuern werden beim Checkout ausgewiesen und elektronische Zahlungsbelege (Payment Receipts) stehen im Konto zum Download bereit.',
+          itemRefunds: 'Rückerstattungen für ungenutztes Prepaid-Guthaben und Doppelbelastungen richten sich ausschließlich nach unserer Rückerstattungsrichtlinie. Verbrauchtes Guthaben, Aktionsguthaben und mit Verstößen verbundene Beträge sind nicht erstattungsfähig.',
+          refundPolicyCta: 'Vollständige Rückerstattungsrichtlinie lesen'
+        },
+        privacyZdr: {
+          title: '4. Datenschutz & Zero Data Retention (ZDR)',
+          body: '{siteName} ist als datenschutzorientiertes Pass-Through-API-Gateway konzipiert:',
+          itemZeroRetention: 'API-Prompts, Systemanweisungen, Tool-Aufrufe und generierte Antworten werden nur im Arbeitsspeicher gestreamt, niemals dauerhaft protokolliert und niemals zum Training von KI-Modellen verwendet.',
+          itemMetadata: 'Es werden ausschließlich minimale inhaltsfreie Betriebs- und Abrechnungsmetadaten (Zeitstempel, Modell-ID, Token-Anzahl, USD-Betrag, HTTP-Status, Request-ID und flüchtige Sicherheitstelemetrie) erfasst; DSGVO-Datenexport und Kontolöschung stehen im Profil per Self-Service bereit.',
+          privacyPolicyCta: 'Vollständige Datenschutz- & ZDR-Richtlinie lesen'
+        },
+        disclaimers: {
+          title: '5. Verfügbarkeit, Gewährleistungsausschluss & Haftungsbeschränkung',
+          body: 'Bitte beachten Sie die für {siteName} geltenden Betriebs- und Haftungsgrenzen:',
+          itemAsIs: 'Die Plattform und alle API-Endpunkte werden strikt „WIE BESEHEN“ (AS IS) und „NACH VERFÜGBARKEIT“ (AS AVAILABLE) ohne ausdrückliche, stillschweigende oder gesetzliche Gewährleistung für Marktgängigkeit, Eignung für einen bestimmten Zweck, Rechtsmängelfreiheit oder unterbrechungsfreien Betrieb bereitgestellt.',
+          itemAiOutput: 'KI-Modelle arbeiten probabilistisch und können fehlerhafte oder unbeabsichtigte Ergebnisse liefern. Wir übernehmen keine Gewähr für Richtigkeit, Rechtmäßigkeit oder Eignung KI-generierter Inhalte; Sie müssen Ergebnisse vor dem produktiven, medizinischen, rechtlichen oder finanziellen Einsatz eigenständig prüfen.',
+          itemUpstreamOutage: 'Wir haften nicht für Verzögerungen, Drosselungen, Modellabkündigungen, Ausfälle von Upstream-Anbietern, geplante Wartungen, Netzwerkstörungen oder höhere Gewalt außerhalb unseres zumutbaren Einflussbereichs.',
+          itemLiabilityCap: 'Soweit gesetzlich zulässig, schließen wir indirekte, zufällige oder Folgeschäden sowie entgangenen Gewinn aus; unsere gesamte kumulierte Haftung ist auf die von Ihnen in den 12 Monaten vor dem Schadensereignis tatsächlich gezahlten Entgelte (oder 100 USD, falls keine Zahlungen erfolgten) bzw. das gesetzlich zulässige Mindestmaß begrenzt.'
+        },
+        userBreach: {
+          title: '6. Vertragsverletzung, Durchsetzung & Freistellung',
+          body: 'Zum Schutz der Plattformintegrität und Zahlungs-Compliance setzt {siteName} Verstöße konsequent durch:',
+          itemEnforcement: 'Bei festgestellten oder begründet vermuteten Verstößen gegen diese Bedingungen, Missbrauch, rechtswidrigen Handlungen oder Zahlungsbetrug können wir ohne Vorankündigung sofort den Datenverkehr drosseln, API-Schlüssel widerrufen, Guthaben zur Prüfung einfrieren oder Ihr Konto sperren bzw. dauerhaft kündigen — ohne Rückerstattung verstoßbezogener Beträge.',
+          itemChargeback: 'Die Einleitung unberechtigter oder treuwidriger Rückbuchungen (Chargebacks) nach dem Verbrauch von API-Guthaben stellt eine wesentliche Vertragsverletzung dar und führt zur sofortigen Kontosperrung, Schlüsselwiderruf, Guthabenrückforderung sowie zur Übermittlung vollständiger Nutzungsprotokolle und Belege an die Zahlungsnetzwerke.',
+          itemAccountability: 'Sie tragen die volle rechtliche und finanzielle Verantwortung für sämtliche API-Anfragen, Inhalte, nachgelagerte Anwendungen und Kosten, die über Ihr Konto und Ihre API-Schlüssel entstehen.',
+          itemIndemnification: 'Sie verpflichten sich, die Plattform, ihre Betreiber und verbundenen Unternehmen von sämtlichen Ansprüchen Dritter, behördlichen Bußgeldern, Vertragsstrafen von Upstream-Anbietern, Schäden und angemessenen Rechtsverteidigungskosten freizustellen, die aus Ihrem Verstoß, Ihrer rechtswidrigen Nutzung oder einer Rechtsverletzung entstehen.'
+        },
+        ipChanges: {
+          title: '7. Geistiges Eigentum, Änderungen & Streitbeilegung',
+          body: 'Für Eigentumsrechte, Bedingungsänderungen und Streitigkeiten bei {siteName} gilt Folgendes:',
+          itemOwnership: 'Sie behalten sämtliche Rechte an Ihren Eingabe-Prompts und den für Sie generierten Ausgaben im Rahmen des geltenden Rechts und der Bedingungen der Upstream-Anbieter; sämtliche Rechte an Plattform-Software, Benutzeroberfläche, Marken und Dokumentation verbleiben ausschließlich bei der Plattform und ihren Lizenzgebern.',
+          itemModifications: 'Über wesentliche Änderungen informieren wir vorab per Website-Hinweis, E-Mail oder aktualisiertem Gültigkeitsdatum; die fortgesetzte Nutzung nach Inkrafttreten gilt als Zustimmung.',
+          itemDisputes: 'Die Parteien bemühen sich bei Streitigkeiten zunächst nach Treu und Glauben um eine gütliche Einigung über die offiziellen Support-Kanäle, bevor förmliche Verfahren nach dem anwendbaren Recht am Sitz des Betreibers eingeleitet werden.'
+        }
+      },
       contactNoteTitle: 'Fragen zu Bedingungen oder Abrechnung?',
       contactNoteEmpty: 'Öffentliche Betreiber-Kontaktdaten sind noch nicht konfiguriert.',
+      corePoliciesTitle: 'Datenschutz- und Rückerstattungsrichtlinien',
+      privacyCardHint: 'Zero Data Retention für Prompts und Antworten',
+      refundCardHint: 'Erstattungsbedingungen & Self-Service für ungenutztes Guthaben',
       backToQuickstart: 'Schnellstart-Anleitung',
       goToSupport: 'Support',
       goToLogin: 'Anmelden'
+    },
+    privacy: {
+      documentTitle: 'Datenschutz- und Zero-Data-Retention-Richtlinie',
+      eyebrow: 'Datenschutz & Datenverarbeitung',
+      title: 'Datenschutz- und Zero-Data-Retention-Richtlinie',
+      subtitle: 'Wie {siteName} API-Datenverkehr, Abrechnungs-Metadaten und Kontodaten mit strikter Zero Data Retention für Inferenzdaten verarbeitet.',
+      zdrHighlightTitle: 'Zero Data Retention für API-Prompts und Antworten',
+      zdrHighlightBody: '{siteName} speichert Ihre API-Prompts, Systemanweisungen oder Modellantworten nicht dauerhaft in Protokollen und verwendet Kundendaten niemals zum Trainieren von KI-Modellen.',
+      sections: {
+        noStorage: {
+          title: '1. Was wir nicht speichern oder für Training verwenden',
+          body: '{siteName} arbeitet als datenschutzfreundliches Pass-Through-API-Gateway für Entwickler:',
+          itemPrompts: 'Prompts, Chat-Nachrichten, Tool-Aufrufe und generierte Antworten werden nur im Arbeitsspeicher gestreamt und direkt nach der Zustellung verworfen.',
+          itemTraining: 'Kunden-Inferenzdaten werden niemals für Modelltraining, Fine-Tuning oder Datensatzerstellung aufbewahrt.',
+          itemTransit: 'Der gesamte API-Verkehr zwischen Ihrer Anwendung, unserem Gateway und Upstream-Modellanbietern ist per TLS verschlüsselt.'
+        },
+        metadataLogged: {
+          title: '2. Protokollierte Abrechnungs- und Betriebsmetadaten',
+          body: 'Für genaue Abrechnung, Rate-Limits und Fehleranalyse erfassen wir ausschließlich minimale inhaltsfreie Metadaten:',
+          itemUsage: 'Zeitstempel, Modell-ID, API-Key-Referenz, Eingabe-/Ausgabe-/Cache-Tokenzahlen und abgerechnete USD-Kosten.',
+          itemDiagnostics: 'HTTP-Statuscode, Latenz und nachverfolgbare Request-ID (X-Client-Request-ID / X-Request-ID) für Support-Anfragen.',
+          itemSecurity: 'Kurzfristige IP- und Missbrauchsschutz-Telemetrie zum Schutz der Verfügbarkeit und Durchsetzung konfigurierter ACLs.'
+        },
+        accountBilling: {
+          title: '3. Konto-, Abrechnungs- und Zahlungsinformationen',
+          body: 'Beim Erstellen eines Kontos oder Aufladen von Guthaben bei {siteName} speichern wir nur die für den Betrieb erforderlichen Angaben:',
+          itemProfile: 'Konto-E-Mail, Anmeldeverknüpfungen, optionales Rechnungsprofil (Name/Firma, Adresse, Land, USt-IdNr.) ausschließlich für Zahlungsbelege sowie Bestellhistorie.',
+          itemProcessors: 'Kartendaten und sensible Zahlungsinformationen werden direkt von PCI-konformen Zahlungsanbietern (z. B. Stripe, Airwallex) verarbeitet und niemals auf unseren Servern gespeichert.'
+        },
+        upstreamSecurity: {
+          title: '4. Upstream-KI-Anbieter und Sicherheitskontrollen',
+          body: 'Über {siteName} geroutete Anfragen werden an kommerzielle KI-API-Endpunkte weitergeleitet. Schützen Sie Ihren Workspace zusätzlich mit eingeschränkten API-Keys, Ausgabenlimits, 2FA (TOTP) und Passkeys.'
+        },
+        cookies: {
+          title: '5. Nur technisch notwendige Cookies',
+          body: '{siteName} verwendet ausschließlich technisch notwendige Cookies und lokalen Speicher für Sitzungen, Sicherheit, Design und Sprache. Wir setzen keine Werbe-Tracker von Drittanbietern ein.'
+        },
+        dataRights: {
+          title: '6. Verwaltung Ihrer Kontodaten',
+          body: 'Sie können Ihr Abrechnungsprofil im Profil aktualisieren, API-Keys sofort widerrufen oder den {siteName}-Support bei Datenschutzfragen kontaktieren.',
+          managePrivacyCta: 'Datenschutz- & Datenkontrollen im Profil öffnen'
+        }
+      },
+      contactTitle: 'Anfragen zu Datenschutz & Datensicherheit',
+      discordSupport: 'Discord-Support'
+    },
+    refundPolicy: {
+      documentTitle: 'Rückerstattungsrichtlinie',
+      eyebrow: 'Abrechnung & Rückerstattungen',
+      title: 'Rückerstattungsrichtlinie',
+      subtitle: 'Klare, transparente Regeln für Rückerstattungen ungenutzten Guthabens, Self-Service-Anträge und Bearbeitungszeiten bei {siteName}.',
+      summaryTitle: 'Faire Rückerstattungen für ungenutztes Prepaid-Guthaben',
+      summaryBody: 'Ungenutztes Prepaid-Guthaben bei {siteName} kann bei unterstützten Zahlungsmethoden über Ihre Bestellseite mit sofortiger Betragsberechnung auf die ursprüngliche Zahlungsmethode erstattet werden.',
+      sections: {
+        eligibility: {
+          title: '1. Erstattungsfähige Fälle',
+          body: 'Sie können in folgenden Fällen eine Rückerstattung beantragen:',
+          itemUnused: 'Ungenutztes Prepaid-Guthaben aus abgeschlossenen Aufladungen über erstattungsfähige Zahlungsmethoden (z. B. Stripe).',
+          itemDuplicate: 'Versehentliche Doppelabbuchungen oder nachgewiesene Abrechnungsfehler.',
+          itemPartial: 'Teilerstattungen werden unterstützt, wenn nur ein Teil einer Aufladung verbraucht wurde – die Berechnung berücksichtigt automatisch Ihr verbleibendes Guthaben.'
+        },
+        exclusions: {
+          title: '2. Nicht erstattungsfähige Posten',
+          itemConsumed: 'Bereits durch API-Anfragen und Token-Nutzung verbrauchtes Guthaben.',
+          itemBonus: 'Aktionsguthaben, Aufladeboni, Empfehlungsprämien und eingelöste Gutscheincodes.',
+          itemAbuse: 'Guthaben von Konten, die wegen Betrugs, Chargeback-Missbrauchs oder Verstoßes gegen die Bedingungen gesperrt wurden.'
+        },
+        selfService: {
+          title: '3. Self-Service-Rückerstattungsablauf',
+          body: 'Erstattungsfähige Guthabenbestellungen können direkt in der Konsole erstattet werden:',
+          step1: 'Melden Sie sich an und öffnen Sie Meine Bestellungen im Dashboard.',
+          step2: 'Klicken Sie bei einer geeigneten abgeschlossenen Bestellung auf Rückerstattung anfordern, um die sofortige Erstattungsberechnung zu prüfen.',
+          step3: 'Geben Sie einen kurzen Grund an und bestätigen Sie. Das ungenutzte Guthaben wird abgezogen und der Betrag auf die ursprüngliche Zahlungsmethode erstattet.'
+        },
+        processing: {
+          title: '4. Bearbeitungszeiten & Zahlungsmethoden',
+          body: 'Genehmigte Karten-/Stripe-Erstattungen werden sofort eingeleitet und erscheinen je nach Bank meist innerhalb von 5–10 Werktagen. Krypto- (USDT) oder manuelle Zahlungen erfordern ggf. eine Support-Prüfung.'
+        },
+        disputes: {
+          title: '5. Abrechnungsfragen & Streitfälle',
+          body: 'Bei unerwarteten Abbuchungen oder Fragen zu einer Bestellung bei {siteName} wenden Sie sich bitte zuerst an unseren Support oder öffnen Sie ein Ticket, bevor Sie eine Rückbuchung bei Ihrer Bank veranlassen.'
+        }
+      },
+      openOrdersCta: 'Zu Meine Bestellungen',
+      contactTitle: 'Abrechnungs- und Erstattungs-Support'
+    },
+    tokushoho: {
+      documentTitle: 'Angaben nach japanischem Handelsrecht (Tokushoho)',
+      eyebrow: 'Gesetzliche Angaben (Japan)',
+      title: '特定商取引法に基づく表記',
+      subtitle: 'Gesetzliche Handelsangaben für Kunden in Japan, die {siteName} nutzen.',
+      fields: {
+        seller: 'Betreiber',
+        serviceName: 'Dienstname',
+        address: 'Geschäftsadresse',
+        contact: 'Kontakt / Support',
+        price: 'Preise',
+        priceValue: 'Pro Modell und Plan in USD in der Modell-Plaza und auf der Aufladeseite angezeigt',
+        additionalFees: 'Zusätzliche Gebühren',
+        additionalFeesValue: 'Internet- und Kommunikationskosten trägt der Kunde; etwaige Zahlungsgebühren werden vor dem Checkout angezeigt.',
+        paymentMethods: 'Zahlungsmethoden',
+        paymentMethodsValue: 'Kredit-/Debitkarten (Stripe inkl. Apple Pay / Google Pay / JCB sofern aktiviert) sowie weitere beim Checkout angezeigte Methoden.',
+        paymentTiming: 'Zahlungszeitpunkt',
+        paymentTimingValue: 'Vorauszahlung bei Guthabenaufladung oder Abonnement; Auto Top-Up belastet automatisch unter dem festgelegten Schwellenwert.',
+        deliveryTiming: 'Bereitstellung',
+        deliveryTimingValue: 'API-Guthaben und Abonnements werden sofort nach Zahlungsbestätigung bereitgestellt.',
+        returns: 'Stornierung & Rückerstattung',
+        returnsValue: 'Ungenutztes Prepaid-Guthaben kann gemäß unserer Rückerstattungsrichtlinie erstattet werden.',
+        disclosedUponRequest: 'Wird auf Anfrage über unsere Support-E-Mail unverzüglich mitgeteilt.',
+        contactViaSupport: 'Bitte kontaktieren Sie uns über die Support-Seite.'
+      }
     }
   },
   blog: {
     title: 'Blog',
-    description: 'Produkt-Updates, Engineering-Notizen und Leitfäden von unserem Team.',
+    description: 'Produkt-Updates, KI-Engineering-Notizen, Benchmarks und Integrationsleitfäden von unserem Team.',
     readMore: 'Artikel lesen',
     publishedAt: 'Veröffentlicht am {date}',
     backToList: 'Zurück zum Blog',
@@ -1083,6 +1362,102 @@ export default {
       backPagesSubscribeBody: 'Neue Beiträge direkt im Feedreader bei Veröffentlichung. Kein Konto, keine Mailingliste.',
       backPagesQuickstartPrompt: 'Neu bei {siteName}?',
       backPagesQuickstartAction: 'Schnellstart lesen'
+    }
+  },
+  profile: {
+    balanceNotify: {
+      webhookUrl: 'Webhook-Benachrichtigungs-URL (Discord / Slack / Custom JSON)',
+      webhookUrlHint: 'Optionaler öffentlicher HTTPS-Webhook, der Discord-/Slack-kompatible JSON-Warnungen sendet, wenn Ihr Guthaben unter den Schwellenwert fällt. Leer lassen zum Deaktivieren.',
+      webhookUrlPlaceholder: 'https://discord.com/api/webhooks/... oder https://hooks.slack.com/services/...',
+      webhookUrlInvalid: 'Bitte geben Sie eine gültige http://- oder https://-Webhook-URL ein.',
+      webhookUrlTooLong: 'Die Webhook-URL darf maximal 500 Zeichen lang sein.',
+      webhookSaved: 'Webhook-Benachrichtigungs-URL gespeichert',
+      webhookCleared: 'Webhook-Benachrichtigungs-URL entfernt',
+      webhookTestButton: 'Testwarnung senden',
+      webhookTesting: 'Wird gesendet...',
+      webhookTestSuccess: 'Test-Webhook-Warnung erfolgreich zugestellt',
+      webhookTestFailed: 'Test-Webhook-Warnung konnte nicht zugestellt werden'
+    },
+  },
+  admin: {
+    groups: {
+      translationSettings: {
+        title: 'Übersetzungs-Engine-Einstellungen',
+        description: 'Wählen Sie den Übersetzungsanbieter (Bilibili Index-Translate oder OpenAI-kompatible API), der gemeinsam für Gruppen, Blog und Dokumentation genutzt wird.'
+      },
+      batchTranslate: {
+        button: 'Stapelübersetzung',
+        title: 'Gruppen im Stapel automatisch übersetzen',
+        description: 'Ergänzt automatisch fehlende Übersetzungen für Gruppennamen und -beschreibungen mit dem konfigurierten Anbieter.',
+        targetLocales: 'Zielsprachen',
+        selectAll: 'Alle auswählen',
+        clearSelection: 'Leeren',
+        overwriteLabel: 'Bestehende Übersetzungen überschreiben',
+        overwriteHint: 'Standardmäßig deaktiviert, damit vorhandene Übersetzungen erhalten bleiben und nur fehlende Einträge ergänzt werden.',
+        start: 'Stapelübersetzung starten',
+        running: 'Übersetze...',
+        progressCurrent: 'Übersetze „{name}“ ({current}/{total})...',
+        summaryTitle: 'Ergebnis der Stapelübersetzung',
+        summaryTotal: '{total} Gruppe(n) verarbeitet',
+        statTranslated: 'Übersetzt',
+        statSkipped: 'Übersprungen',
+        statFailed: 'Fehlgeschlagen',
+        errorsTitle: 'Fehlgeschlagene Gruppen',
+        completedSuccess: 'Stapelübersetzung abgeschlossen: {translated} übersetzt, {skipped} übersprungen.',
+        completedWithErrors: 'Stapelübersetzung mit Fehlern abgeschlossen: {translated} übersetzt, {skipped} übersprungen, {failed} fehlgeschlagen.',
+        failed: 'Stapelübersetzung fehlgeschlagen. Prüfen Sie die Anbietereinstellungen und versuchen Sie es erneut.'
+      }
+    },
+    channels: {
+      form: {
+        defaultPrices: 'Standardpreise (Fallback, wenn kein Intervall zutrifft)'
+      }
+    },
+    settings: {
+      payment: {
+        providerWaffo: 'Waffo Pancake (MoR)',
+        field_taxCategory: 'Steuerkategorie',
+        field_environment: 'Umgebung',
+        field_allowPromotionCodes: 'Gutscheincodes erlauben',
+        field_webhookPublicKey: 'Webhook-Public-Key',
+        field_waffoMerchantIdHint: 'Merchant ID aus dem Waffo-Dashboard (z. B. MER_xxx).',
+        field_waffoStoreIdHint: 'Store ID aus dem Waffo-Dashboard (z. B. STO_xxx).',
+        field_waffoPrivateKeyHint: 'Privater RSA-Händlerschlüssel (PEM oder Base64 PKCS#8/PKCS#1) zum Signieren von Waffo-API-Anfragen. Beim Bearbeiten leer lassen, um den gespeicherten Schlüssel beizubehalten.',
+        field_waffoProductIdHint: 'Optionale Waffo Product ID (z. B. PROD_xxx). Leer lassen, damit das Backend automatisch ein Standardprodukt mit dynamischem Preis erstellt oder wiederverwendet.',
+        field_waffoTaxCategoryHint: 'Steuerkategorie für die globale MoR-Steuerberechnung von Waffo (Standard: saas).',
+        field_waffoEnvironmentHint: 'Wählen Sie auto, um der Waffo-API-Basis-URL zu folgen, oder erzwingen Sie den Modus prod / test.',
+        field_waffoAllowPromotionCodesHint: 'Legt fest, ob Nutzer auf der gehosteten Checkout-Seite Waffo-Gutscheincodes eingeben können (Standard: false).',
+        field_waffoWebhookPublicKeyHint: 'Optionaler öffentlicher RSA-Schlüssel von Waffo (PEM oder Base64) zur Prüfung von Webhook-Signaturen. Leer lassen, um den integrierten Schlüssel der aktiven Umgebung zu verwenden.',
+        field_waffoApiBaseHint: 'Waffo-Pancake-API-Basis-URL. Standard: https://api.waffo.ai.',
+        waffoWebhookHint: 'Konfigurieren Sie die folgende URL als Webhook-Endpunkt im Waffo-Dashboard, damit abgeschlossene Zahlungen automatisch gutgeschrieben werden:',
+        waffoGuideSummary: 'Akzeptieren Sie globale Zahlungen über den gehosteten Waffo-Pancake-Checkout mit Merchant-of-Record-(MoR)-Steuerabwicklung.',
+        waffoGuideStep1: 'Geben Sie Ihre Merchant ID, Store ID und den privaten RSA-Schlüssel aus dem Waffo-Dashboard ein.',
+        waffoGuideStep2: 'Hinterlegen Sie die untenstehende Webhook-URL im Waffo-Dashboard (und fügen Sie optional einen eigenen Webhook-Public-Key ein).',
+        waffoGuideStep3: 'Wählen Sie Popup- oder Weiterleitungsmodus für den gehosteten Checkout; Bestellungen werden nach Eingang des verifizierten Webhooks gutgeschrieben.',
+        waffoGuideNote: 'Waffo Pancake fungiert als Merchant of Record (MoR). Automatische API-Rückerstattungen sind hier deaktiviert; bitte führen Sie Rückerstattungen direkt im Waffo-Dashboard durch.',
+        waffoRefundDisabledNote: 'Waffo-Pancake-MoR-Rückerstattungen müssen im Waffo-Dashboard durchgeführt werden; automatische Rückerstattungsschalter sind deaktiviert.',
+      }
+    },
+  },
+  keys: {
+    title: 'API-Schlüssel'
+  },
+  planOps: {
+    tags: {
+      recommended: 'Empfohlen',
+      popular: 'Beliebt',
+      new: 'Neu'
+    }
+  },
+  availableChannels: {
+    pricing: {
+      videoPrice: 'Videopreis',
+      unitPerSecond: '/ Sekunde'
+    }
+  },
+  payment: {
+    methods: {
+      waffo: 'Waffo Pancake'
     }
   }
 }

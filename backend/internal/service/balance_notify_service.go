@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"html"
 	"log/slog"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -46,6 +47,8 @@ type BalanceNotifyService struct {
 	accountRepo              AccountQuotaReader
 	notificationEmailService *NotificationEmailService
 	usageNotifications       *usageNotificationWorker
+	webhookClient            *http.Client
+	autoTopUpService         *AutoTopUpService
 }
 
 // NewBalanceNotifyService creates a new BalanceNotifyService.
@@ -60,6 +63,10 @@ func NewBalanceNotifyService(emailService *EmailService, settingRepo SettingRepo
 
 func (s *BalanceNotifyService) SetNotificationEmailService(notificationEmailService *NotificationEmailService) {
 	s.notificationEmailService = notificationEmailService
+}
+
+func (s *BalanceNotifyService) SetAutoTopUpService(autoTopUpService *AutoTopUpService) {
+	s.autoTopUpService = autoTopUpService
 }
 
 // resolveBalanceThreshold returns the effective balance threshold.
@@ -82,6 +89,10 @@ func (s *BalanceNotifyService) CheckBalanceAfterDeduction(ctx context.Context, u
 // a later deduction that crosses the threshold again alerts even on the same
 // UTC day, while a replay of the same deduction stays deduplicated.
 func (s *BalanceNotifyService) CheckBalanceAfterDeductionWithKey(ctx context.Context, user *User, oldBalance, cost float64, deductionKey string) {
+	newBalance := oldBalance - cost
+	if s.autoTopUpService != nil && user != nil {
+		s.autoTopUpService.MaybeTriggerAfterDeduction(ctx, user, newBalance)
+	}
 	if !s.canNotifyBalance(user) {
 		return
 	}
@@ -89,11 +100,15 @@ func (s *BalanceNotifyService) CheckBalanceAfterDeductionWithKey(ctx context.Con
 	if !ok {
 		return
 	}
-	newBalance := oldBalance - cost
 	if !crossedDownward(oldBalance, newBalance, effectiveThreshold) {
 		return
 	}
-	s.dispatchBalanceLowEmail(ctx, user, newBalance, effectiveThreshold, rechargeURL, deductionKey)
+	if s.emailService != nil {
+		s.dispatchBalanceLowEmail(ctx, user, newBalance, effectiveThreshold, rechargeURL, deductionKey)
+	}
+	if webhookURL := strings.TrimSpace(user.BalanceNotifyWebhookURL); webhookURL != "" {
+		s.dispatchBalanceLowWebhook(ctx, user, webhookURL, newBalance, effectiveThreshold)
+	}
 }
 
 // balanceNotifyDeductionKey identifies one committed deduction. The billing
@@ -120,10 +135,10 @@ func balanceLowReminderKey(deductionKey string) string {
 
 // canNotifyBalance checks nil guards and user-level toggle.
 func (s *BalanceNotifyService) canNotifyBalance(user *User) bool {
-	if user == nil || s.emailService == nil || s.settingRepo == nil {
+	if user == nil || s.settingRepo == nil || !user.BalanceNotifyEnabled {
 		return false
 	}
-	return user.BalanceNotifyEnabled
+	return s.emailService != nil || strings.TrimSpace(user.BalanceNotifyWebhookURL) != ""
 }
 
 // resolveUserEffectiveThreshold reads global + user config, returns the effective threshold.

@@ -17,8 +17,8 @@ export function isLocaleCode(value: unknown): value is LocaleCode {
   return availableLocales.some(locale => locale.code === value)
 }
 
-export function matchBrowserLocale(language: string): LocaleCode | undefined {
-  const tag = language.trim().replace(/_/g, '-').toLowerCase()
+export function matchBrowserLocale(language: string | null | undefined): LocaleCode | undefined {
+  const tag = (language ?? '').trim().replace(/_/g, '-').toLowerCase()
   if (!tag) return undefined
   if (/^zh-(?:hant|tw|hk|mo)(?:-|$)/.test(tag)) return 'zh-TW'
   if (/^pt(?:-|$)/.test(tag)) return 'pt-BR'
@@ -27,14 +27,61 @@ export function matchBrowserLocale(language: string): LocaleCode | undefined {
 }
 
 export function localeHasPublicUrl(path: string): boolean {
-  return /^\/(?:home|model-plaza|model-market|models|quickstart|download|status|support|terms|docs(?:\/[a-z0-9-]+)?)\/?$/.test(path)
+  return /^\/(?:home|model-plaza|model-market|models|pricing|quickstart|download|status|support|terms|privacy|refund-policy|legal\/tokushoho|docs(?:\/[a-z0-9-]+)?)\/?$/.test(path)
+    || /^\/models\/.+/.test(path)
+    || /^\/pricing\/[a-z0-9_-]+\/?$/i.test(path)
     || /^\/blog(?:\/(?:[\p{L}\p{N}-]|%[\da-f]{2})+)?\/?$/iu.test(path)
+}
+
+function extractQueryString(searchOrFullPath: string): string {
+  if (!searchOrFullPath) return ''
+  const hashIndex = searchOrFullPath.indexOf('#')
+  const withoutHash = hashIndex >= 0 ? searchOrFullPath.slice(0, hashIndex) : searchOrFullPath
+  const qIndex = withoutHash.indexOf('?')
+  if (qIndex >= 0) return withoutHash.slice(qIndex + 1)
+  return withoutHash.startsWith('?') ? withoutHash.slice(1) : withoutHash
+}
+
+export function hasEmbeddedParam(searchOrFullPath: string): boolean {
+  const query = extractQueryString(searchOrFullPath)
+  if (!query || !query.includes('=')) return false
+  return new URLSearchParams(query).get('embedded') === '1'
+}
+
+/**
+ * Returns true for public SEO routes supporting language-specific URLs.
+ * Excludes authenticated/embedded paths such as /docs/batch-image and ?embedded=1.
+ */
+export function isPublicSeoPath(pathname: string, searchOrFullPath = ''): boolean {
+  if (hasEmbeddedParam(searchOrFullPath)) return false
+  const normalized = pathname || '/'
+  if (normalized === '/') return true
+  if (/^\/docs\/batch-image\/?$/.test(normalized)) return false
+  return localeHasPublicUrl(normalized)
+}
+
+/**
+ * Explicit language links take precedence. Preserve the visitor’s preference on
+ * the original home page and non-public routes. Other public pages default to English.
+ */
+export function resolvePublicSeoLocale(
+  pathname: string,
+  searchOrFullPath = '',
+  explicitLang?: unknown
+): LocaleCode | undefined {
+  if (!isPublicSeoPath(pathname, searchOrFullPath)) return undefined
+  const requested = explicitLang !== undefined
+    ? explicitLang
+    : new URLSearchParams(extractQueryString(searchOrFullPath)).get('lang')
+  if (isLocaleCode(requested)) return requested
+  if (!pathname || pathname === '/' || /^\/home\/?$/.test(pathname)) return undefined
+  return DEFAULT_LOCALE
 }
 
 /** Keeps existing query arguments and anchors when linking to a localized public page. */
 export function localizedPublicPath(path: string, locale: string): string {
   const url = new URL(path, 'https://public.invalid')
-  if (localeHasPublicUrl(url.pathname) && isLocaleCode(locale)) {
+  if (localeHasPublicUrl(url.pathname) && !/^\/docs\/batch-image\/?$/.test(url.pathname) && !hasEmbeddedParam(url.search) && isLocaleCode(locale)) {
     if (locale === DEFAULT_LOCALE) url.searchParams.delete('lang')
     else url.searchParams.set('lang', locale)
   }

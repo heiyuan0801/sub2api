@@ -32,7 +32,13 @@
       <!-- Toggles + Payment mode + Supported types (single row) -->
       <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
         <ToggleSwitch :label="t('common.enabled')" :checked="form.enabled" @toggle="form.enabled = !form.enabled" />
-        <ToggleSwitch :label="t('admin.settings.payment.refundEnabled')" :checked="form.refund_enabled" :disabled="!supportsRefund" @toggle="form.refund_enabled = !form.refund_enabled; if (!form.refund_enabled) form.allow_user_refund = false" />
+        <ToggleSwitch
+          :label="t('admin.settings.payment.refundEnabled')"
+          :checked="supportsRefund && form.refund_enabled"
+          :disabled="!supportsRefund"
+          :title="form.provider_key === 'waffo' ? t('admin.settings.payment.waffoRefundDisabledNote') : undefined"
+          @toggle="if (supportsRefund) { form.refund_enabled = !form.refund_enabled; if (!form.refund_enabled) form.allow_user_refund = false }"
+        />
         <ToggleSwitch v-if="supportsRefund && form.refund_enabled" :label="t('admin.settings.payment.allowUserRefund')" :checked="form.allow_user_refund" @toggle="form.allow_user_refund = !form.allow_user_refund" />
         <div v-if="supportsPaymentMode" class="flex items-center gap-2">
           <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ t('admin.settings.payment.paymentMode') }}</span>
@@ -69,6 +75,14 @@
           </div>
         </div>
       </div>
+
+      <p
+        v-if="form.provider_key === 'waffo'"
+        data-testid="waffo-refund-disabled-note"
+        class="text-xs text-amber-700 dark:text-amber-300"
+      >
+        {{ t('admin.settings.payment.waffoRefundDisabledNote') }}
+      </p>
 
       <div v-if="form.provider_key === 'easypay'" class="space-y-3 rounded-lg border border-gray-100 p-3 dark:border-dark-700">
         <div class="flex items-center justify-between gap-3">
@@ -143,6 +157,12 @@
                 <p><span class="text-gray-300">{{ t('admin.settings.payment.guideCallLabel') }}</span>{{ item.call }}</p>
                 <p><span class="text-gray-300">{{ t('admin.settings.payment.guideFallbackLabel') }}</span>{{ item.fallback }}</p>
               </div>
+              <ol
+                v-if="paymentGuide.steps?.length"
+                class="list-decimal space-y-1.5 border-t border-white/10 pl-4 pt-2 text-xs text-gray-200"
+              >
+                <li v-for="(step, idx) in paymentGuide.steps" :key="idx">{{ step }}</li>
+              </ol>
               <p v-if="paymentGuide.note" class="border-t border-white/10 pt-2 text-[11px] text-gray-300">
                 {{ paymentGuide.note }}
               </p>
@@ -198,6 +218,15 @@
               :options="field.options"
               :searchable="field.options.length > 5"
             />
+            <textarea
+              v-else-if="field.multiline"
+              v-model="config[field.key]"
+              rows="3"
+              class="input font-mono text-xs"
+              spellcheck="false"
+              :readonly="field.readonly"
+              :placeholder="field.placeholder || field.defaultValue || ''"
+            />
             <input
               v-else
               type="text"
@@ -209,6 +238,42 @@
             <p v-if="field.hintKey" class="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
               {{ t(field.hintKey) }}
             </p>
+          </div>
+
+          <!-- Stripe Automatic Payment Methods toggle -->
+          <div
+            v-if="form.provider_key === 'stripe'"
+            data-testid="stripe-automatic-payment-methods-row"
+            class="rounded-lg border border-gray-200 bg-gray-50/70 p-3 dark:border-dark-600 dark:bg-dark-800/50"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 space-y-0.5">
+                <p class="text-xs font-semibold text-gray-900 dark:text-white">
+                  {{ autoTopUpCopy.stripeAutoMethodsLabel }}
+                </p>
+                <p class="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                  {{ autoTopUpCopy.stripeAutoMethodsHint }}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                data-testid="stripe-automatic-payment-methods-toggle"
+                :aria-checked="config.automaticPaymentMethods === 'true'"
+                :class="[
+                  'relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none',
+                  config.automaticPaymentMethods === 'true' ? 'bg-primary-600' : 'bg-gray-200 dark:bg-dark-600',
+                ]"
+                @click="toggleStripeAutomaticPaymentMethods"
+              >
+                <span
+                  :class="[
+                    'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition duration-200',
+                    config.automaticPaymentMethods === 'true' ? 'translate-x-4' : 'translate-x-0',
+                  ]"
+                />
+              </button>
+            </div>
           </div>
         </div>
 
@@ -315,6 +380,7 @@ import type { SelectOption } from '@/components/common/Select.vue'
 import ToggleSwitch from './ToggleSwitch.vue'
 import type { ProviderInstance } from '@/types/payment'
 import type { EasyPayCustomMethod, TypeOption } from './providerConfig'
+import { getAutoTopUpCopy } from '@/features/overseas/autoTopUpCopy'
 import {
   PROVIDER_CONFIG_FIELDS,
   PROVIDER_SUPPORTED_TYPES,
@@ -334,20 +400,23 @@ import {
  * provider's built-in default behavior". */
 function defaultPaymentMode(providerKey: string): string {
   if (providerKey === 'easypay') return PAYMENT_MODE_QRCODE
-  if (providerKey === 'bepusdt') return PAYMENT_MODE_POPUP
+  if (providerKey === 'bepusdt' || providerKey === 'waffo') return PAYMENT_MODE_POPUP
   return ''
 }
 
 /** Provider keys whose admin UI exposes a payment_mode selector.
  * Other providers always send payment_mode = ''. */
 function providerSupportsPaymentMode(providerKey: string): boolean {
-  return providerKey === 'easypay' || providerKey === 'alipay' || providerKey === 'bepusdt'
+  return providerKey === 'easypay' || providerKey === 'alipay' || providerKey === 'bepusdt' || providerKey === 'waffo'
 }
 
 /** Allowed payment_mode values per provider. Used to coerce DB values
  * from a different provider (or stale data) back to the default. */
 function isValidPaymentMode(providerKey: string, mode: string): boolean {
   if (providerKey === 'bepusdt') return mode === PAYMENT_MODE_POPUP
+  if (providerKey === 'waffo') {
+    return mode === PAYMENT_MODE_POPUP || mode === PAYMENT_MODE_REDIRECT
+  }
   if (providerKey === 'easypay') {
     return mode === PAYMENT_MODE_QRCODE || mode === PAYMENT_MODE_POPUP
   }
@@ -382,7 +451,9 @@ const emit = defineEmits<{
   }]
 }>()
 
-const { t } = useI18n()
+const i18n = useI18n()
+const { t } = i18n
+const autoTopUpCopy = computed(() => getAutoTopUpCopy(i18n.locale))
 
 interface PaymentGuideItem {
   title: string
@@ -394,6 +465,7 @@ interface PaymentGuideItem {
 interface PaymentGuide {
   summary: string
   items: PaymentGuideItem[]
+  steps?: string[]
   note?: string
 }
 
@@ -421,11 +493,14 @@ const defaultBaseUrl = typeof window !== 'undefined' ? window.location.origin : 
 const providerWebhookHintMap: Record<string, string> = {
   stripe: 'admin.settings.payment.stripeWebhookHint',
   airwallex: 'admin.settings.payment.airwallexWebhookHint',
+  waffo: 'admin.settings.payment.waffoWebhookHint',
 }
 
 const providerWebhookUrl = computed(() => {
   const path = WEBHOOK_PATHS[form.provider_key]
-  return providerWebhookHintMap[form.provider_key] && path ? defaultBaseUrl + path : ''
+  if (!providerWebhookHintMap[form.provider_key] || !path) return ''
+  const base = (callbackPaths.value?.notifyUrl ? notifyBaseUrl.value.trim() : '') || defaultBaseUrl
+  return base.replace(/\/+$/, '') + path
 })
 
 const providerWebhookHint = computed(() =>
@@ -435,11 +510,17 @@ const providerWebhookHint = computed(() =>
 const callbackPaths = computed(() => PROVIDER_CALLBACK_PATHS[form.provider_key] || null)
 
 const supportsPaymentMode = computed(() => providerSupportsPaymentMode(form.provider_key))
-const supportsRefund = computed(() => form.provider_key !== 'bepusdt')
+const supportsRefund = computed(() => form.provider_key !== 'bepusdt' && form.provider_key !== 'waffo')
 
 const paymentModeOptions = computed(() => {
   if (form.provider_key === 'bepusdt') {
     return [{ value: PAYMENT_MODE_POPUP, label: t('admin.settings.payment.modeHostedCashier') }]
+  }
+  if (form.provider_key === 'waffo') {
+    return [
+      { value: PAYMENT_MODE_POPUP, label: t('admin.settings.payment.modePopup') },
+      { value: PAYMENT_MODE_REDIRECT, label: t('admin.settings.payment.modeRedirect') },
+    ]
   }
   if (form.provider_key === 'alipay') {
     // For Alipay official: "" = default (precreate → page.pay fallback);
@@ -552,6 +633,19 @@ const paymentGuide = computed<PaymentGuide | null>(() => {
     }
   }
 
+  if (form.provider_key === 'waffo') {
+    return {
+      summary: t('admin.settings.payment.waffoGuideSummary'),
+      steps: [
+        t('admin.settings.payment.waffoGuideStep1'),
+        t('admin.settings.payment.waffoGuideStep2'),
+        t('admin.settings.payment.waffoGuideStep3'),
+      ],
+      note: t('admin.settings.payment.waffoGuideNote'),
+      items: [],
+    }
+  }
+
   return null
 })
 
@@ -570,6 +664,10 @@ const limitableTypes = computed(() => {
 // --- Methods ---
 function isTypeSelected(type: string): boolean {
   return form.supported_types.includes(type)
+}
+
+function toggleStripeAutomaticPaymentMethods() {
+  config.automaticPaymentMethods = config.automaticPaymentMethods === 'true' ? 'false' : 'true'
 }
 
 function toggleType(type: string) {
@@ -720,6 +818,9 @@ function handleSave() {
     filteredConfig.customMethods = serializeEasyPayCustomMethods(normalizedEasyPayCustomMethods())
   }
   if (form.provider_key === 'bepusdt') filteredConfig.pid = '1000'
+  if (form.provider_key === 'stripe') {
+    filteredConfig.automaticPaymentMethods = config.automaticPaymentMethods === 'true' ? 'true' : 'false'
+  }
 
   // Inject computed callback URLs (each URL = independent base + fixed path)
   // If base URL is empty, auto-fill with current domain

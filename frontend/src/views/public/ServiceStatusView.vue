@@ -52,7 +52,18 @@
             </p>
           </div>
 
-          <div class="shrink-0">
+          <div class="flex shrink-0 flex-wrap items-center gap-2.5">
+            <a
+              v-if="statusPageUrl"
+              :href="statusPageUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="status-external-monitor-link"
+              class="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--app-border-subtle)] bg-[var(--app-surface-elevated)] px-3.5 text-sm font-medium text-[var(--app-text-primary)] transition-colors hover:border-[rgb(var(--primary-6))] hover:text-[rgb(var(--primary-6))]"
+            >
+              <span>{{ t('publicPortal.status.openExternalMonitor') }}</span>
+              <ArrowUpRight class="size-4" aria-hidden="true" />
+            </a>
             <AButton
               type="primary"
               size="medium"
@@ -254,11 +265,12 @@ import '@arco-design/web-vue/es/tag/style/css.js'
 import { Activity, ArrowUpRight, BookOpen, EyeOff, Info, LifeBuoy, RefreshCw } from '@lucide/vue'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
-import { localizedPublicPath } from '@/i18n/localeConfig'
+import { isLocaleCode, localizedPublicPath } from '@/i18n/localeConfig'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
 import { indexablePublicQuery, writePageHead } from '@/utils/publicSeo'
+import { sanitizeUrl } from '@/utils/url'
 import {
   runReadinessProbe,
   type ProbeAttempt,
@@ -280,7 +292,9 @@ const lastCheckedAt = ref<Date | null>(null)
 const ingressAttempt = ref<ProbeAttempt | null>(null)
 const nodeAttempt = ref<ProbeAttempt | null>(null)
 
+const DEFAULT_STATUS_PAGE_URL = 'https://status.weilai.chat/status/weilai'
 const siteName = computed(() => appStore.cachedPublicSettings?.site_name || appStore.siteName || 'Sub2API')
+const statusPageUrl = computed(() => sanitizeUrl(appStore.cachedPublicSettings?.status_page_url ?? DEFAULT_STATUS_PAGE_URL))
 const showMonitor = computed(() => isFeatureFlagEnabled(FeatureFlags.channelMonitor))
 
 const lastCheckedDisplay = computed(() => {
@@ -446,14 +460,22 @@ async function checkReadiness() {
 }
 
 watch(
-  [locale, siteName, () => appStore.backendModeEnabled, () => route.fullPath],
+  [locale, siteName, () => appStore.siteLogo, () => appStore.backendModeEnabled, () => route.fullPath],
   () => {
+    const activeLocale = isLocaleCode(locale.value) ? locale.value : undefined
+    const urlLocale = isLocaleCode(route.query.lang) ? route.query.lang : undefined
     writePageHead({
-      title: `${t('publicPortal.status.documentTitle')} · ${siteName.value}`,
-      description: t('publicPortal.status.subtitle'),
+      title: `${t('seo.status.title')} · ${siteName.value}`,
+      description: t('seo.status.description'),
       siteName: siteName.value,
       siteLogo: appStore.siteLogo,
+      supportEmail: appStore.cachedPublicSettings?.support_email,
+      supportDiscordUrl: appStore.cachedPublicSettings?.support_discord_url,
       path: '/status',
+      type: 'WebPage',
+      locale: activeLocale,
+      urlLocale,
+      translated: true,
       noIndex: appStore.backendModeEnabled || !indexablePublicQuery(route.query),
     })
   },

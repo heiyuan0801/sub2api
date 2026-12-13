@@ -71,6 +71,7 @@ func SetupRouter(
 		return nil
 	}))
 	r.Use(middleware2.ServerTiming(cfg.Server.EnableServerTiming))
+	r.Use(middleware2.Compress())
 
 	// Serve embedded frontend with settings injection if available
 	if web.HasEmbeddedFrontend() {
@@ -80,13 +81,17 @@ func SetupRouter(
 			r.Use(web.ServeEmbeddedFrontend())
 			settingService.SetOnUpdateCallback(refreshFrameOrigins)
 		} else {
-			var docsMetadata func(context.Context, string) (string, string, bool)
+			var docs web.DocsIndex
 			if handlers.Docs != nil {
-				docsMetadata = handlers.Docs.PublicMetadata
+				docs = handlers.Docs
 			}
 			var blog web.BlogIndex
 			if handlers.Blog != nil {
 				blog = handlers.Blog
+			}
+			var models web.ModelCatalogIndex
+			if handlers.ModelPlaza != nil {
+				models = web.NewPlazaGroupsCatalogIndex(handlers.ModelPlaza.PublicGroups)
 			}
 			seo := web.NewPublicSEO(func(ctx context.Context) (web.PublicSEOSettings, error) {
 				settings, err := settingService.GetPublicSettings(ctx)
@@ -94,14 +99,19 @@ func SetupRouter(
 					return web.PublicSEOSettings{}, err
 				}
 				return web.PublicSEOSettings{
-					SiteName: settings.SiteName, SiteLogo: settings.SiteLogo,
-					FrontendURL:  settingService.GetFrontendURL(ctx),
-					BackendMode:  settings.BackendModeEnabled,
-					MarketPublic: settings.ModelPlazaEnabled && !settings.ModelPlazaRequireAuth,
-					CustomHome:   strings.TrimSpace(settings.HomeContent) != "",
-					SiteSubtitle: settings.SiteSubtitle,
+					SiteName:          settings.SiteName,
+					SiteLogo:          settings.SiteLogo,
+					FrontendURL:       settingService.GetFrontendURL(ctx),
+					APIBaseURL:        settings.APIBaseURL,
+					BackendMode:       settings.BackendModeEnabled,
+					MarketPublic:      settings.ModelPlazaEnabled && !settings.ModelPlazaRequireAuth,
+					CustomHome:        settings.CompactHomeEnabled || strings.TrimSpace(settings.HomeContent) != "",
+					SiteSubtitle:      settings.SiteSubtitle,
+					SupportEmail:      settings.SupportEmail,
+					SupportDiscordURL: settings.SupportDiscordURL,
+					StatusPageURL:     settings.StatusPageURL,
 				}, nil
-			}, cfg.Server.FrontendURL, docsMetadata, blog)
+			}, cfg.Server.FrontendURL, docs, blog).WithModels(models)
 
 			// Revalidate cached settings and branding after admin changes.
 			settingService.SetOnUpdateCallback(func() {
@@ -113,6 +123,8 @@ func SetupRouter(
 			methods := []string{http.MethodGet, http.MethodHead}
 			r.Match(methods, "/robots.txt", gin.WrapF(seo.Robots))
 			r.Match(methods, "/sitemap.xml", gin.WrapF(seo.Sitemap))
+			r.Match(methods, "/llms.txt", gin.WrapF(seo.LLMsTxt))
+			r.Match(methods, "/llms-full.txt", gin.WrapF(seo.LLMsFullTxt))
 		}
 	} else {
 		settingService.SetOnUpdateCallback(refreshFrameOrigins)

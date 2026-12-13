@@ -11,8 +11,8 @@ import { useNavigationLoadingState } from '@/composables/useNavigationLoading'
 import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import { getSetupStatus } from '@/api/setup'
 import { resolveCompletedSetupRedirectPath } from './setupRedirect'
-import { getLocale, getPreferredLocale, setLocale } from '@/i18n'
-import { isLocaleCode, localeHasPublicUrl } from '@/i18n/localeConfig'
+import { ensureFullLocaleLoaded, getLocale, getPreferredLocale, isPublicLocalePath, setLocale } from '@/i18n'
+import { resolvePublicSeoLocale } from '@/i18n/localeConfig'
 
 /**
  * Route definitions with lazy loading
@@ -42,6 +42,30 @@ const routes: RouteRecordRaw[] = [
     path: '/models',
     alias: '/model-market',
     redirect: (to) => ({ path: '/model-plaza', query: to.query, hash: to.hash })
+  },
+  {
+    path: '/pricing',
+    redirect: (to) => ({ path: '/model-plaza', query: to.query, hash: to.hash })
+  },
+  {
+    path: '/pricing/:provider',
+    name: 'ProviderPricing',
+    component: () => import('@/views/public/ProviderPricingView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Provider API Pricing',
+      titleKey: 'modelPlaza.title'
+    }
+  },
+  {
+    path: '/models/:modelId(.+)',
+    name: 'ModelDetail',
+    component: () => import('@/views/public/ModelDetailView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Model Pricing',
+      titleKey: 'modelPlaza.title'
+    }
   },
   {
     path: '/home',
@@ -121,6 +145,26 @@ const routes: RouteRecordRaw[] = [
       requiresAuth: false,
       title: 'Customer Terms',
       titleKey: 'publicPortal.terms.documentTitle'
+    }
+  },
+  {
+    path: '/privacy',
+    name: 'PrivacyPolicy',
+    component: () => import('@/views/public/PrivacyView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Privacy & Zero Data Retention Policy',
+      titleKey: 'publicPortal.privacy.documentTitle'
+    }
+  },
+  {
+    path: '/refund-policy',
+    name: 'RefundPolicy',
+    component: () => import('@/views/public/RefundPolicyView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Refund Policy',
+      titleKey: 'publicPortal.refundPolicy.documentTitle'
     }
   },
   {
@@ -251,6 +295,16 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/legal/tokushoho',
+    name: 'JapanTokushoho',
+    component: () => import('@/views/public/TokushohoView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Specified Commercial Transactions Act Disclosure',
+      titleKey: 'publicPortal.tokushoho.documentTitle'
+    }
+  },
+  {
     path: '/legal/:documentId',
     name: 'LegalDocument',
     component: () => import('@/views/public/LegalDocumentView.vue'),
@@ -273,7 +327,7 @@ const routes: RouteRecordRaw[] = [
   // ==================== User Routes ====================
   {
     path: '/',
-    redirect: '/home'
+    redirect: (to) => ({ path: '/home', query: to.query, hash: to.hash })
   },
   {
     path: '/dashboard',
@@ -315,6 +369,18 @@ const routes: RouteRecordRaw[] = [
       title: 'API Keys',
       titleKey: 'keys.title',
       descriptionKey: 'keys.description'
+    }
+  },
+  {
+    path: '/playground',
+    name: 'Playground',
+    component: () => import('@/views/user/PlaygroundView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: false,
+      title: 'Playground',
+      titleKey: 'nav.playground',
+      descriptionKey: 'nav.playgroundDescription'
     }
   },
   {
@@ -1022,19 +1088,23 @@ router.beforeEach(async (to, _from, next) => {
     authInitialized = true
   }
 
-  const requestedLocale = to.query.lang
-  const pageLocale = localeHasPublicUrl(to.path) && isLocaleCode(requestedLocale)
-    ? requestedLocale
-    : to.name === 'BlogIndex' ? getPreferredLocale() : undefined
-  if (pageLocale && pageLocale !== getLocale()) {
-    await setLocale(pageLocale, { persist: false })
-  }
-
-  const appStore = useAppStore()
-
   // Check if route requires authentication
   const requiresAuth = to.meta.requiresAuth !== false // Default to true
   const requiresAdmin = to.meta.requiresAdmin === true
+  const needsFullLocale = requiresAuth || !isPublicLocalePath(to.path, to.fullPath)
+
+  // Public SEO pages use their URL locale. Home without ?lang, console, auth and
+  // embedded views continue to honor the saved or browser language.
+  const pageLocale = resolvePublicSeoLocale(to.path, to.fullPath, to.query.lang) ?? getPreferredLocale()
+
+  if (pageLocale !== getLocale()) {
+    await setLocale(pageLocale, { persist: false, full: needsFullLocale })
+  }
+  if (needsFullLocale) {
+    await ensureFullLocaleLoaded()
+  }
+
+  const appStore = useAppStore()
 
   if (to.path === '/setup') {
     try {
@@ -1062,8 +1132,8 @@ router.beforeEach(async (to, _from, next) => {
       next(authStore.isAdmin ? '/admin/dashboard' : '/dashboard')
       return
     }
-    // Model Plaza:公开路由但受「启用开关 + 可选强制登录」双重控制(后端同口径 fail-closed)
-    if (to.path === '/model-plaza') {
+    // Model Plaza & per-model landing pages: 公开路由但受「启用开关 + 可选强制登录」双重控制(后端同口径 fail-closed)
+    if (to.path === '/model-plaza' || to.name === 'ModelDetail') {
       if (!appStore.publicSettingsLoaded) {
         try {
           await appStore.fetchPublicSettings()

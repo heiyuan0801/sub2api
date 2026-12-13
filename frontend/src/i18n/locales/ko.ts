@@ -80,6 +80,9 @@ export default {
       "defaultSort": "그룹 요금 배율",
       "latest": "최신 등록순",
       "byName": "모델 이름",
+      "byInputPrice": "입력 단가 낮은 순",
+      "byOutputPrice": "출력 단가 낮은 순",
+      "bySavings": "절감률 높은 순",
       "input": "입력 요금",
       "output": "출력 요금",
       "cache": "캐시 읽기 요금",
@@ -114,6 +117,39 @@ export default {
       "modelId": "모델 ID",
       "dynamicBilling": "변동 요금",
       "copy": "{item} 복사"
+    },
+    "modelPage": {
+      "breadcrumbLabel": "이동 경로",
+      "breadcrumbPricing": "AI 모델 요금제",
+      "heading": "{model} API 요금 및 게이트웨이",
+      "saveVsOfficial": "공식 대비 {percent}% 절약",
+      "seoTitle": "{model} API 요금",
+      "seoTitleWithSavings": "{model} API 요금 — 공식 대비 {percent}% 절약",
+      "seoDescription": "통합 API 게이트웨이로 {model}({provider})에 연결하세요. 투명한 토큰당 요금, 실시간 지연 시간 지표, 즉시 API 키 발급을 지원합니다.",
+      "seoDescriptionWithPrice": "통합 API 게이트웨이에서 {model}({provider})을 입력 {input}/1M, 출력 {output}/1M 토큰부터 이용하세요. 실시간 TTFT/TPS 모니터링 및 제로 데이터 보존을 제공합니다.",
+      "seoDescriptionWithSavings": "{model}({provider})을 공식 요금 대비 {percent}% 절약 — 통합 API 게이트웨이에서 입력 {input}/1M, 출력 {output}/1M 토큰부터 시작하세요.",
+      "subtitle": "{model}({provider})의 공식 요금과 할인 요금, 라우팅 그룹별 단가, 실시간 지연 지표 및 즉시 사용 가능한 API 설정을 비교하세요.",
+      "ctaPlayground": "Playground에서 테스트",
+      "ctaGetKey": "API 키 발급",
+      "ctaQuickstart": "빠른 시작 가이드",
+      "pricingSectionTitle": "요금 및 그룹별 오퍼",
+      "offersTableTitle": "사용 가능한 전체 그룹 요금",
+      "offersTableHint": "{model}을(를) 지원하는 모든 라우팅 그룹의 실효 요율을 비교하세요.",
+      "performanceSectionTitle": "실시간 성능 및 가용성",
+      "apiSectionTitle": "빠른 API 설정",
+      "apiSectionSubtitle": "게이트웨이 기본 URL과 모델 ID를 OpenAI SDK, Anthropic SDK, Claude Code, Codex CLI 또는 Cursor에 바로 적용하세요.",
+      "curlExampleLabel": "cURL 예제",
+      "copyCurl": "cURL 복사",
+      "relatedTitle": "관련 AI 모델",
+      "relatedSubtitle": "{siteName}의 다른 모델 요금과 실시간 성능을 비교해 보세요.",
+      "notFoundTitle": "모델을 찾을 수 없습니다",
+      "notFoundDescription": "공개 모델 카탈로그에서 \"{model}\"을(를) 찾을 수 없습니다. 이름이 변경되었거나 종료되었거나 로그인이 필요할 수 있습니다.",
+      "backToCatalog": "모든 AI 모델 보기",
+      "backToHome": "홈으로 돌아가기",
+      "loadErrorTitle": "모델 요금을 불러올 수 없습니다",
+      "loadErrorDescription": "현재 모델 카탈로그에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+      "pageLink": "요금 페이지",
+      "openDedicatedPage": "{model} 전용 요금 페이지 열기"
     },
     "performance": {
       "range": "기간",
@@ -364,7 +400,7 @@ export default {
     "empty": "표시할 그룹이 없습니다",
     "loadFailed": "모델 광장을 불러오지 못했습니다",
     "noSearchResult": "일치하는 모델이 없습니다",
-    "anonymousHint": "로그인하면 전용 그룹과 개인별 요금을 확인할 수 있습니다",
+    "anonymousHint": "공개 모델만 표시 중입니다. 로그인하면 추가 플래그십 모델, 전용 그룹 및 개인별 요금을 이용할 수 있습니다.",
     "filters": {
       "platformLabel": "플랫폼",
       "groupLabel": "그룹",
@@ -409,7 +445,8 @@ export default {
       "perUnitRequest": "/ 요청",
       "perUnitImage": "/ 장",
       "perRequest": "요청당",
-      "perImage": "이미지당"
+      "perImage": "이미지당",
+      "copyModelId": "모델 ID {model} 복사"
     },
     "nav": {
       "login": "로그인",
@@ -562,7 +599,39 @@ export default {
     "important": "중요",
     "warning": "경고",
     "caution": "주의",
-    "articles": "문서 목록"
+    "articles": "문서 목록",
+    "categoryTranslateAll": "모든 카테고리 자동 번역",
+    "categoryI18nTitle": "다국어 카테고리 이름",
+    "categoryI18nHint": "비워 두면 기본 카테고리 이름이 표시됩니다.",
+    "categoryAutoTranslate": "자동 번역",
+    "categoryTranslating": "번역 중...",
+    "categoryTranslateProgress": "카테고리 번역 중 ({current}/{total})...",
+    "categoryTranslateSuccess": "카테고리 번역이 채워졌습니다. 저장하여 적용하세요.",
+    "categoryTranslateFailed": "카테고리 번역에 실패했습니다. 번역 설정을 확인하고 다시 시도하세요.",
+    "categoryTranslateAllSuccess": "카테고리 번역 완료: {translated}개 업데이트, {skipped}개 건너뜀.",
+    "categoryTranslateAllWithErrors": "카테고리 번역 완료(오류 포함): {translated}개 업데이트, {skipped}개 건너뜀, {failed}개 실패.",
+    "translation": {
+      "title": "문서 다국어 번역",
+      "hint": "설정된 번역 엔진(Bilibili 또는 OpenAI 호환 API)을 사용하여 제목, 요약, SEO 항목 및 Markdown 본문을 백그라운드에서 번역합니다. 원본이 게시되면 번역본도 함께 공개됩니다.",
+      "settings": "번역 엔진 설정",
+      "source": "원본 언어",
+      "queue": "번역 대기열에 추가",
+      "queueing": "요청 중...",
+      "selectAll": "전체 선택",
+      "selectNone": "선택 해제",
+      "missing": "미번역",
+      "queued": "대기 중",
+      "running": "번역 중",
+      "ready": "준비됨",
+      "live": "게시됨",
+      "stale": "원본 변경됨",
+      "failed": "실패",
+      "retrying": "재시도 대기",
+      "open": "번역 보기",
+      "statusFailed": "번역 상태를 불러오지 못했습니다.",
+      "queuedToast": "번역 작업이 대기열에 추가되었습니다. 백그라운드에서 실행됩니다.",
+      "availableLanguages": "다른 언어로 읽기"
+    }
   },
   "home": {
     "viewOnGithub": "GitHub에서 보기",
@@ -634,6 +703,8 @@ export default {
   "nav": {
     "dashboard": "대시보드",
     "apiKeys": "API 키",
+    "playground": "플레이그라운드",
+    "playgroundDescription": "실시간 스트리밍 텔레메트리와 비용 절감 효과를 바로 테스트하세요",
     "usage": "사용 기록",
     "profile": "프로필",
     "modelPlaza": "모델 광장",
@@ -657,22 +728,59 @@ export default {
       "account": "계정 설정"
     }
   },
+  "errors": {
+    "pageNotFound": "페이지를 찾을 수 없습니다",
+    "pageNotFoundDescription": "찾으시는 페이지가 존재하지 않거나 이동되었습니다.",
+    "goBack": "뒤로 가기",
+    "goToDashboard": "대시보드로 이동",
+    "goToHome": "홈으로 이동",
+    "needHelp": "도움이 필요하신가요?",
+    "contactSupport": "지원팀에 문의"
+  },
   "seo": {
     "download": {
       "title": "WeiLai 데스크톱 다운로드",
       "description": "macOS와 Windows용 WeiLai AI 코딩 도우미의 최신 설치 파일과 릴리스 노트를 확인하세요."
     },
     "home": {
-      "title": "AI 모델 API 게이트웨이",
-      "description": "통합 API로 AI 모델에 연결하고 모델 요금과 연동 가이드를 확인하세요."
+      "title": "Claude·GPT·Gemini 통합 AI API 게이트웨이",
+      "description": "단일 게이트웨이에서 여러 제공자의 AI 모델을 연결하고 API 키를 관리하세요. 요청별 사용량과 비용을 확인하고 필요에 따라 모델을 전환할 수 있습니다."
     },
     "market": {
-      "title": "모델 마켓",
-      "description": "AI 모델의 입력, 출력, 캐시 요금을 그룹별로 비교하세요."
+      "title": "AI 모델 요금 비교 및 API 가격",
+      "description": "공개 AI 모델의 입력·출력·캐시 토큰 요금을 비교하세요. 로그인하면 계정에 배정된 그룹의 사용 가능한 모델과 요율을 확인할 수 있습니다."
     },
     "docs": {
       "title": "API 문서",
-      "description": "AI API 연동, 클라이언트 설정, API 키 관리 가이드를 확인하세요."
+      "description": "통합 AI API 연동 방법, OpenAI·Anthropic·Gemini SDK 설정, 코딩 에이전트 구성 및 API 키 관리 가이드를 확인하세요."
+    },
+    "quickstart": {
+      "title": "빠른 시작 가이드 — Claude Code·Cursor·Codex CLI",
+      "description": "API 키 생성부터 첫 스트리밍 요청까지 몇 분 만에 시작하세요. Claude Code, Cursor, Codex CLI 및 주요 SDK 설정 예제를 제공합니다."
+    },
+    "status": {
+      "title": "서비스 상태",
+      "description": "AI API 게이트웨이의 실시간 가용성, 인그레스 준비 상태 및 추론 엔드포인트 응답 지연을 확인하세요."
+    },
+    "support": {
+      "title": "지원 및 도움말 센터",
+      "description": "Request ID 기반 문제 해결, 문서 안내 및 기술·결제 문의 지원 채널을 확인하세요."
+    },
+    "terms": {
+      "title": "고객 이용약관 및 동의서",
+      "description": "AI API 게이트웨이 이용에 적용되는 서비스 약관, 허용 사용 정책 및 법적 동의 문서를 확인하세요."
+    },
+    "privacy": {
+      "title": "개인정보 처리방침 및 제로 데이터 보존 정책",
+      "description": "API 프롬프트와 응답을 저장하거나 학습에 사용하지 않는 엄격한 제로 데이터 보존(ZDR) 원칙과 최소 과금 로그, GDPR 권리를 안내합니다."
+    },
+    "refundPolicy": {
+      "title": "환불 정책",
+      "description": "미사용 선불 API 크레딧 환불 기준, 셀프 서비스 환불 절차 및 결제 수단별 처리 기간을 투명하게 안내합니다."
+    },
+    "tokushoho": {
+      "title": "특정상거래법에 따른 표기 (일본)",
+      "description": "일본 고객을 위한 특정상거래법 법정 고지사항으로 사업자 정보, 요금, 결제 수단, 제공 시점 및 환불 정책을 안내합니다."
     }
   },
   "themeConfig": {
@@ -764,7 +872,10 @@ export default {
       "quickstart": "빠른 시작",
       "serviceStatus": "서비스 상태",
       "support": "지원",
-      "terms": "고객 약관"
+      "terms": "고객 약관",
+      "privacy": "개인정보 처리방침",
+      "refundPolicy": "환불 정책",
+      "tokushoho": "특정상거래법 표기 (일본)"
     },
     "quickstart": {
       "documentTitle": "빠른 시작 가이드",
@@ -854,6 +965,7 @@ export default {
       "title": "서비스 상태",
       "subtitle": "HA 환경에서는 /ingress-ready를 우선 확인하고, 단독 배포에서는 /api/v1/status로 폴백하며 관측 범위를 명확히 구분합니다.",
       "refresh": "다시 확인",
+      "openExternalMonitor": "실시간 상태 모니터 열기",
       "checking": "확인 중...",
       "probeTarget": "확인 엔드포인트",
       "httpStatus": "HTTP 상태",
@@ -989,24 +1101,191 @@ export default {
     "terms": {
       "documentTitle": "고객 약관 및 동의서",
       "eyebrow": "정책 및 약관",
-      "title": "고객 약관 및 동의서",
-      "subtitle": "사이트 운영자가 로그인 약관 설정을 통해 게시한 공식 문서입니다.",
+      "title": "서비스 이용약관",
+      "subtitle": "{siteName} 이용에 적용되는 공식 법적 약관으로, 제품 사용 규칙, 결제 및 환불, 데이터 무보관, 면책 조항 및 위반 시 조치를 규정합니다.",
       "updatedAt": "최종 업데이트: {date}",
       "openDocument": "문서 읽기",
-      "availableDocumentsTitle": "설정된 약관 문서",
-      "pendingReviewTitle": "고객 약관이 운영 검토 및 게시 대기 중입니다",
-      "pendingReviewDescription": "현재 공개된 로그인 약관 문서가 설정되어 있지 않습니다. 임의의 약관 문구는 생성하지 않으며, 운영자 게시 후 확인하거나 운영자에게 문의하세요.",
-      "emptyDocumentBadge": "내용 준비 중",
+      "availableDocumentsTitle": "전체 약관 문서",
+      "summaryTitle": "계정 등록·로그인 및 API 이용 시 법적 효력 발생",
+      "summaryBody": "{siteName}에서 계정을 등록하거나 로그인하고, 선불 크레딧이나 구독을 구매하거나 API 엔드포인트를 호출함으로써 귀하는 본 서비스 이용약관과 개인정보 및 데이터 무보관 정책, 환불 정책에 법적으로 구속됨에 동의합니다.",
+      "sections": {
+        "serviceAccount": {
+          "title": "1. 서비스 범위 및 계정 보안",
+          "body": "{siteName}는 통합 프로토콜 호환성, 실시간 사용량 계량 및 워크스페이스 접근 제어를 제공하는 상용 AI API 게이트웨이입니다:",
+          "itemEligibility": "귀하는 만 18세 이상(또는 거주 관할권의 법정 성년)이어야 하며, 법인 또는 단체를 대표하여 이용하는 경우 해당 조직을 본 약관에 구속할 적법한 권한을 보유해야 합니다.",
+          "itemSecurity": "로그인 자격 증명, 2단계 인증(TOTP/Passkey) 및 계정에서 발급된 모든 API 키의 보안 유지 책임은 전적으로 귀하에게 있으며, 유출 의심 시 즉시 키를 폐기하고 지원팀에 알려야 합니다."
+        },
+        "usageRules": {
+          "title": "2. 제품 사용 규칙 및 금지 행위",
+          "body": "{siteName}를 통해 라우팅되는 모든 API 트래픽은 적법하고 안전하며 공정하게 사용되어야 합니다:",
+          "itemLawful": "적용되는 국내외 법률 및 수출 통제 규정을 준수하여 합법적인 상업, 연구 또는 소프트웨어 개발 목적으로만 서비스를 이용해야 합니다.",
+          "itemNoAbuse": "불법 콘텐츠, 아동 성착취물(CSAM), 극단적 폭력, 테러리즘, 악성코드, 피싱, 사기, 개인정보 침해 또는 지식재산권 침해 콘텐츠의 생성·유포·지원을 엄격히 금지합니다.",
+          "itemNoBypass": "속도 제한·동시성·지출 한도·과금 계량 우회, 다중 계정을 통한 무료 체험 악용, DDoS 또는 무단 침투 테스트, 게이트웨이 역공학, 무단 자격 증명 재판매를 금지합니다.",
+          "itemUpstream": "모든 API 요청은 기반 업스트림 AI 모델 제공업체의 허용 사용 정책 및 안전 가이드라인도 함께 준수해야 합니다."
+        },
+        "billingRefunds": {
+          "title": "3. 결제, 선불 크레딧 및 환불",
+          "body": "{siteName}는 모든 공개 모델에 대해 투명한 실시간 계량과 명확한 과금을 제공합니다:",
+          "itemPricing": "토큰 기준(입력/출력/캐시) 및 요청당 요금은 공개적으로 게시되며, API 호출 완료 시 실제 사용량에 따라 자동 차감됩니다.",
+          "itemPayment": "온라인 결제는 PCI 준수 결제 대행사 또는 Merchant of Record를 통해 안전하게 처리되며, 적용 세금은 결제 시 안내되고 콘솔에서 전자 결제 영수증(Payment Receipt)을 다운로드할 수 있습니다.",
+          "itemRefunds": "미사용 선불 잔액 및 중복 결제의 환불 자격과 셀프 서비스 절차는 환불 정책을 따릅니다. 이미 소비된 사용량, 프로모션 크레딧 및 약관 위반 관련 금액은 환불되지 않습니다.",
+          "refundPolicyCta": "전체 환불 정책 보기"
+        },
+        "privacyZdr": {
+          "title": "4. 데이터 개인정보 보호 및 데이터 무보관(ZDR)",
+          "body": "{siteName}는 개인정보 보호를 최우선으로 하는 패스스루 API 게이트웨이로 설계되었습니다:",
+          "itemZeroRetention": "API 프롬프트, 시스템 지침, 도구 호출 페이로드 및 생성된 응답은 메모리에서만 스트리밍 처리되며 영구 로그에 저장되거나 AI 모델 학습에 절대 사용되지 않습니다.",
+          "itemMetadata": "정확한 과금, 보안 및 장애 진단을 위해 콘텐츠가 제외된 최소 메타데이터(시각, 모델 ID, 토큰 수, USD 청구액, HTTP 상태, 요청 ID, 일시적 보안 텔레메트리)만 기록하며, 프로필에서 GDPR 데이터 내보내기 및 영구 삭제를 직접 수행할 수 있습니다.",
+          "privacyPolicyCta": "전체 개인정보 및 ZDR 정책 보기"
+        },
+        "disclaimers": {
+          "title": "5. 서비스 가용성, 면책 조항 및 책임 제한",
+          "body": "{siteName} 이용에 적용되는 운영 범위 및 책임 제한은 다음과 같습니다:",
+          "itemAsIs": "플랫폼과 모든 API는 상품성, 특정 목적 적합성, 비침해성 또는 무중단·무오류 운영에 대한 명시적·묵시적 보증 없이 ‘있는 그대로(AS IS)’ 및 ‘이용 가능한 상태로(AS AVAILABLE)’ 제공됩니다.",
+          "itemAiOutput": "AI 모델은 확률적으로 동작하며 부정확하거나 의도치 않은 출력을 생성할 수 있습니다. 당사는 AI 생성 결과의 정확성, 적법성 또는 적합성을 보증하지 않으며, 프로덕션·의료·법률·금융 의사결정에 활용하기 전에 반드시 독립적으로 검증해야 합니다.",
+          "itemUpstreamOutage": "업스트림 모델 제공업체 장애, 속도 제한, 모델 지원 종료, 정기 점검, 네트워크 장애 또는 불가항력 사유로 인한 지연이나 중단에 대해 당사는 책임을 지지 않습니다.",
+          "itemLiabilityCap": "관련 법령이 허용하는 최대 범위 내에서 간접·부수적·결과적 손해 및 영업이익 손실에 대한 책임을 배제하며, 당사의 총 누적 배상 책임은 청구 사유 발생 직전 12개월간 귀하가 실제 지불한 수수료 총액(지불 금액이 없는 경우 미화 100달러) 또는 법령상 허용되는 최소 한도를 초과하지 않습니다."
+        },
+        "userBreach": {
+          "title": "6. 이용자 위반, 제재 조치 및 배상 책임",
+          "body": "플랫폼 안정성과 결제 규정 준수를 보호하기 위해 {siteName}는 위반 행위에 엄격히 대응합니다:",
+          "itemEnforcement": "약관 위반, 남용, 불법 행위 또는 결제 사기가 확인되거나 합리적으로 의심되는 경우, 사전 통지 없이 즉시 트래픽 제한, API 키 폐기, 잔액 검토 보류, 계정 정지 또는 영구 해지를 시행할 수 있으며 위반 관련 비용은 환불되지 않습니다.",
+          "itemChargeback": "API 크레딧을 소비한 후 정당한 사유 없이 무단 또는 악의적 지불거절(Chargeback)을 신청하는 행위는 중대한 약관 위반으로, 즉시 계정 정지·키 폐기·크레딧 회수 및 결제 네트워크에 사용 로그와 영수증 제출 조치가 이루어집니다.",
+          "itemAccountability": "귀하의 계정 및 발급된 API 키를 통해 발생한 모든 API 요청, 전송 콘텐츠, 하위 애플리케이션 및 비용에 대한 법적·재정적 책임은 전적으로 귀하에게 있습니다.",
+          "itemIndemnification": "귀하의 약관 위반, 법령 위반 또는 제3자 권리 침해로 인해 플랫폼, 운영자 및 계열사에 발생한 제3자 청구, 규제 벌금, 업스트림 제재, 손해 및 합리적 법률 비용에 대해 귀하는 당사를 방어하고 전액 배상할 책임이 있습니다."
+        },
+        "ipChanges": {
+          "title": "7. 지식재산권, 약관 변경 및 분쟁 해결",
+          "body": "{siteName}의 권리 귀속, 약관 개정 및 분쟁 해결 절차는 다음과 같습니다:",
+          "itemOwnership": "관련 법령 및 업스트림 모델 약관이 허용하는 범위 내에서 입력 프롬프트와 생성된 출력에 대한 권리는 귀하에게 귀속되며, 플랫폼 소프트웨어, UI, 상표 및 문서에 대한 모든 지식재산권은 당사와 라이선스 제공자에게 독점 귀속됩니다.",
+          "itemModifications": "중요한 약관 변경 시 웹사이트 공지, 이메일 또는 효력 발생일 업데이트를 통해 사전에 안내하며, 발효일 이후 서비스를 계속 이용하면 개정 약관에 동의한 것으로 간주됩니다.",
+          "itemDisputes": "분쟁 발생 시 양 당사자는 먼저 공식 지원 채널을 통해 성실히 협의하며, 합의되지 않는 경우 운영 주체 소재 관할권의 준거법에 따라 해결합니다."
+        }
+      },
       "contactNoteTitle": "약관이나 결제에 대해 궁금하신가요?",
       "contactNoteEmpty": "공개 운영자 연락처가 아직 설정되지 않았습니다.",
+      "corePoliciesTitle": "개인정보 및 환불 정책",
+      "privacyCardHint": "프롬프트 및 응답 데이터 무보관(Zero Data Retention) 정책",
+      "refundCardHint": "미사용 크레딧 환불 자격 및 셀프 서비스 절차",
       "backToQuickstart": "빠른 시작 가이드",
       "goToSupport": "지원",
       "goToLogin": "로그인"
+    },
+    "privacy": {
+      "documentTitle": "개인정보 및 데이터 무보관 정책",
+      "eyebrow": "개인정보 및 데이터 처리",
+      "title": "개인정보 및 데이터 무보관 정책",
+      "subtitle": "{siteName}가 API 트래픽, 과금 메타데이터 및 계정 정보를 엄격한 데이터 무보관(Zero Data Retention) 원칙에 따라 처리하는 방법을 안내합니다.",
+      "zdrHighlightTitle": "API 프롬프트 및 응답 내용 무보관(Zero Data Retention)",
+      "zdrHighlightBody": "{siteName}는 API 프롬프트, 시스템 지침 또는 모델 응답을 영구 로그에 저장하지 않으며 고객 추론 데이터를 AI 모델 학습에 절대 사용하지 않습니다.",
+      "sections": {
+        "noStorage": {
+          "title": "1. 저장하거나 학습에 사용하지 않는 데이터",
+          "body": "{siteName}는 개발자 개인정보 보호에 중점을 둔 패스스루 API 게이트웨이로 동작합니다:",
+          "itemPrompts": "프롬프트, 대화 메시지, 도구 호출 및 생성된 응답은 메모리에서 스트리밍 전달된 후 즉시 폐기됩니다.",
+          "itemTraining": "고객 추론 페이로드는 모델 학습, 파인튜닝 또는 데이터셋 구축을 위해 보관되지 않습니다.",
+          "itemTransit": "애플리케이션, 당사 게이트웨이 및 업스트림 모델 제공자 간의 모든 통신은 TLS로 암호화됩니다."
+        },
+        "metadataLogged": {
+          "title": "2. 기록되는 과금 및 운영 메타데이터",
+          "body": "정확한 사용량 정산, 속도 제한 및 문제 해결을 위해 콘텐츠가 포함되지 않은 최소한의 메타데이터만 기록합니다:",
+          "itemUsage": "요청 시각, 모델 ID, API 키 참조, 입력/출력/캐시 토큰 수 및 USD 청구 금액.",
+          "itemDiagnostics": "지원 조사를 위한 HTTP 상태 코드, 지연 시간 및 추적 가능한 요청 ID(X-Client-Request-ID / X-Request-ID).",
+          "itemSecurity": "게이트웨이 가용성 보호 및 ACL 적용에 필요한 일시적 IP 및 남용 방지 원격 측정."
+        },
+        "accountBilling": {
+          "title": "3. 계정, 청구 및 결제 정보",
+          "body": "{siteName} 계정을 생성하거나 잔액을 충전할 때 서비스 운영에 필요한 최소 정보만 보관합니다:",
+          "itemProfile": "계정 이메일, 인증 연동 정보, 결제 영수증(Payment Receipt) 발급용 선택적 청구 프로필(회사/개인명, 주소, 국가, VAT/세금 ID) 및 주문 기록.",
+          "itemProcessors": "카드 번호 등 민감한 결제 정보는 PCI 준수 결제 대행사(Stripe, Airwallex 등)에서 직접 처리하며 당사 서버에 저장되지 않습니다."
+        },
+        "upstreamSecurity": {
+          "title": "4. 업스트림 AI 제공자 및 보안 제어",
+          "body": "{siteName}를 통해 라우팅된 요청은 업스트림 상용 AI API 엔드포인트로 전달됩니다. 범위 지정 API 키, 사용량 한도, 2단계 인증(TOTP) 및 패스키로 워크스페이스를 보호할 수 있습니다."
+        },
+        "cookies": {
+          "title": "5. 필수 쿠키만 사용",
+          "body": "{siteName}는 인증 세션, 보안 토큰, 테마 및 언어 설정에 필요한 필수 쿠키와 로컬 스토리지만 사용하며 제3자 광고 추적기는 사용하지 않습니다."
+        },
+        "dataRights": {
+          "title": "6. 계정 데이터 관리",
+          "body": "프로필 설정에서 언제든지 청구 정보를 수정·삭제하거나 API 키를 즉시 폐기할 수 있으며 개인정보 문의는 {siteName} 지원팀에 연락해 주세요.",
+          "managePrivacyCta": "프로필에서 개인정보 및 데이터 관리 열기"
+        }
+      },
+      "contactTitle": "개인정보 및 데이터 보호 문의",
+      "discordSupport": "Discord 지원"
+    },
+    "refundPolicy": {
+      "documentTitle": "환불 정책",
+      "eyebrow": "결제 및 환불",
+      "title": "환불 정책",
+      "subtitle": "{siteName}의 미사용 크레딧 환불 자격, 셀프 서비스 요청 절차 및 처리 기간을 투명하게 안내합니다.",
+      "summaryTitle": "미사용 선불 크레딧에 대한 공정한 환불",
+      "summaryBody": "{siteName}의 환불 지원 결제 수단으로 충전한 미사용 선불 잔액은 원래 결제 수단으로 환불 신청할 수 있으며, 주문 페이지에서 즉시 환불 견적을 확인할 수 있습니다.",
+      "sections": {
+        "eligibility": {
+          "title": "1. 환불 가능 사유",
+          "body": "다음의 경우 환불을 요청할 수 있습니다:",
+          "itemUnused": "환불 가능한 결제 수단(예: Stripe)으로 완료된 충전 주문의 미사용 선불 크레딧.",
+          "itemDuplicate": "실수로 발생한 중복 결제 또는 확인된 플랫폼 과금 오류.",
+          "itemPartial": "충전 금액의 일부만 사용한 경우 남은 미사용 잔액에 대한 부분 환불 견적이 자동 계산됩니다."
+        },
+        "exclusions": {
+          "title": "2. 환불 불가 항목",
+          "itemConsumed": "모델 API 호출 및 토큰 사용으로 이미 소진된 크레딧.",
+          "itemBonus": "프로모션 크레딧, 충전 보너스, 추천 리베이트 및 바우처/리딤 코드 크레딧.",
+          "itemAbuse": "사기, 차지백 악용 또는 고객 약관 위반으로 정지된 계정의 잔액."
+        },
+        "selfService": {
+          "title": "3. 셀프 서비스 환불 절차",
+          "body": "환불 대상 잔액 주문은 콘솔에서 직접 환불을 요청할 수 있습니다:",
+          "step1": "로그인 후 대시보드의 '내 주문' 페이지로 이동합니다.",
+          "step2": "환불 가능한 완료 잔액 주문에서 '환불 요청'을 클릭하여 실시간 환불 가능 금액 견적을 확인합니다.",
+          "step3": "간단한 사유를 입력하고 확인하면 미사용 잔액이 차감되고 원래 결제 수단으로 환불이 진행됩니다."
+        },
+        "processing": {
+          "title": "4. 처리 기간 및 결제 수단 안내",
+          "body": "승인된 카드/Stripe 환불은 즉시 개시되며 카드사에 따라 일반적으로 영업일 기준 5~10일 이내에 반영됩니다. 암호화폐(USDT) 등 수동 결제 수단은 지원팀 확인이 필요할 수 있습니다."
+        },
+        "disputes": {
+          "title": "5. 결제 문의 및 분쟁 해결",
+          "body": "{siteName} 결제 내역에 의문이 있는 경우 카드사에 차지백을 제기하기 전에 먼저 지원팀에 연락하거나 온라인 티켓을 등록해 주시면 신속히 도와드리겠습니다."
+        }
+      },
+      "openOrdersCta": "내 주문으로 이동",
+      "contactTitle": "결제 및 환불 지원"
+    },
+    "tokushoho": {
+      "documentTitle": "특정상거래법 표기",
+      "eyebrow": "법적 고지 (일본)",
+      "title": "特定商取引法に基づく表記",
+      "subtitle": "일본에서 {siteName}를 이용하는 고객을 위한 법정 상거래 표기입니다.",
+      "fields": {
+        "seller": "사업자",
+        "serviceName": "서비스명",
+        "address": "사업장 주소",
+        "contact": "문의처",
+        "price": "서비스 요금",
+        "priceValue": "모델 광장 및 충전 페이지에 모델·플랜별 USD 가격 표시",
+        "additionalFees": "추가 비용",
+        "additionalFeesValue": "인터넷 연결 및 통신 비용은 고객 부담이며 결제 수수료가 있는 경우 결제 전 표시됩니다.",
+        "paymentMethods": "결제 수단",
+        "paymentMethodsValue": "신용/체크카드(Stripe, 활성 시 Apple Pay / Google Pay / JCB 포함) 및 결제 화면에 표시된 수단.",
+        "paymentTiming": "결제 시점",
+        "paymentTimingValue": "잔액 충전 또는 구독 구매 시 선결제. 자동 충전 설정 시 임계값 미만일 때 자동 결제됩니다.",
+        "deliveryTiming": "서비스 제공 시점",
+        "deliveryTimingValue": "결제 확인 즉시 API 크레딧 또는 구독이 제공됩니다.",
+        "returns": "취소 및 환불",
+        "returnsValue": "미사용 선불 잔액은 환불 정책에 따라 환불 요청할 수 있습니다.",
+        "disclosedUponRequest": "지원 이메일로 요청 시 지체 없이 공개합니다.",
+        "contactViaSupport": "지원 페이지를 통해 문의해 주세요."
+      }
     }
   },
   "blog": {
     "title": "블로그",
-    "description": "제품 업데이트, 엔지니어링 노트 및 사용 가이드를 확인하세요.",
+    "description": "제품 업데이트, AI 엔지니어링 노트, 성능 분석 및 실전 연동 가이드를 확인하세요.",
     "readMore": "글 읽기",
     "publishedAt": "게시일: {date}",
     "backToList": "블로그 목록으로",
@@ -1071,6 +1350,102 @@ export default {
       "backPagesSubscribeBody": "새 글이 게시되면 RSS 리더로 바로 받아보세요. 별도 계정이 필요하지 않습니다.",
       "backPagesQuickstartPrompt": "{siteName}가 처음이신가요?",
       "backPagesQuickstartAction": "빠른 시작 보기"
+    }
+  },
+  "profile": {
+    "balanceNotify": {
+      "webhookUrl": "Webhook 알림 URL (Discord / Slack / 사용자 정의 JSON)",
+      "webhookUrlHint": "잔액이 임계값 미만으로 떨어지면 Discord/Slack 호환 JSON 알림을 수신할 선택적 공개 HTTPS Webhook URL입니다. 비워 두면 비활성화됩니다.",
+      "webhookUrlPlaceholder": "https://discord.com/api/webhooks/... 또는 https://hooks.slack.com/services/...",
+      "webhookUrlInvalid": "유효한 http:// 또는 https:// Webhook URL을 입력하세요.",
+      "webhookUrlTooLong": "Webhook URL은 500자 이하여야 합니다.",
+      "webhookSaved": "Webhook 알림 URL이 저장되었습니다",
+      "webhookCleared": "Webhook 알림 URL이 삭제되었습니다",
+      "webhookTestButton": "테스트 알림 보내기",
+      "webhookTesting": "전송 중...",
+      "webhookTestSuccess": "테스트 Webhook 알림이 전송되었습니다",
+      "webhookTestFailed": "테스트 Webhook 알림 전송에 실패했습니다"
+    },
+  },
+  "admin": {
+    "groups": {
+      "translationSettings": {
+        "title": "번역 엔진 설정",
+        "description": "그룹, 블로그 및 문서에서 공유하는 번역 제공자(Bilibili Index-Translate 또는 OpenAI 호환 API)를 선택합니다."
+      },
+      "batchTranslate": {
+        "button": "일괄 번역",
+        "title": "그룹 일괄 자동 번역",
+        "description": "설정된 번역 제공자를 사용하여 모든 그룹의 누락된 이름과 설명 번역을 자동으로 채웁니다.",
+        "targetLocales": "대상 언어",
+        "selectAll": "전체 선택",
+        "clearSelection": "초기화",
+        "overwriteLabel": "기존 번역 덮어쓰기",
+        "overwriteHint": "기본적으로 꺼져 있어 기존 번역을 유지하고 누락된 항목만 채웁니다.",
+        "start": "일괄 번역 시작",
+        "running": "번역 중...",
+        "progressCurrent": "\"{name}\" 번역 중 ({current}/{total})...",
+        "summaryTitle": "일괄 번역 결과",
+        "summaryTotal": "총 {total}개 그룹 처리",
+        "statTranslated": "번역됨",
+        "statSkipped": "건너뜀",
+        "statFailed": "실패",
+        "errorsTitle": "실패한 그룹",
+        "completedSuccess": "일괄 번역 완료: {translated}개 번역, {skipped}개 건너뜀.",
+        "completedWithErrors": "일괄 번역 완료(오류 포함): {translated}개 번역, {skipped}개 건너뜀, {failed}개 실패.",
+        "failed": "일괄 번역에 실패했습니다. 번역 설정을 확인하고 다시 시도하세요."
+      }
+    },
+    "channels": {
+      "form": {
+        "defaultPrices": "기본 요금(일치하는 구간이 없을 때 적용)"
+      }
+    },
+    "settings": {
+      "payment": {
+        "providerWaffo": "Waffo Pancake (MoR)",
+        "field_taxCategory": "세금 카테고리",
+        "field_environment": "환경",
+        "field_allowPromotionCodes": "프로모션 코드 허용",
+        "field_webhookPublicKey": "Webhook 공개 키",
+        "field_waffoMerchantIdHint": "Waffo 대시보드에서 확인한 Merchant ID(예: MER_xxx).",
+        "field_waffoStoreIdHint": "Waffo 대시보드에서 확인한 Store ID(예: STO_xxx).",
+        "field_waffoPrivateKeyHint": "Waffo API 요청 서명에 사용되는 가맹점 RSA 개인 키(PEM 또는 Base64 형식 PKCS#8 / PKCS#1). 수정 시 비워 두면 저장된 키가 유지됩니다.",
+        "field_waffoProductIdHint": "선택 사항인 Waffo 상품 ID(예: PROD_xxx). 비워 두면 기본 동적 가격 상품을 자동으로 생성하거나 재사용합니다.",
+        "field_waffoTaxCategoryHint": "Waffo MoR 글로벌 세금 계산에 사용되는 세금 카테고리(기본값: saas).",
+        "field_waffoEnvironmentHint": "auto를 선택하면 API 기본 URL을 따르며, prod 또는 test 모드를 직접 지정할 수도 있습니다.",
+        "field_waffoAllowPromotionCodesHint": "호스팅 결제 페이지에서 사용자가 프로모션 코드를 입력할 수 있는지 여부(기본값: false).",
+        "field_waffoWebhookPublicKeyHint": "Webhook 서명 검증에 사용하는 선택적 Waffo RSA 공개 키(PEM 또는 Base64). 비워 두면 해당 환경의 기본 공개 키를 사용합니다.",
+        "field_waffoApiBaseHint": "Waffo Pancake API 기본 URL. 기본값: https://api.waffo.ai.",
+        "waffoWebhookHint": "호스팅 결제가 완료되면 주문이 자동으로 반영되도록 아래 URL을 Waffo 대시보드의 Webhook 엔드포인트로 설정하세요:",
+        "waffoGuideSummary": "Merchant of Record(MoR) 세금 처리가 포함된 Waffo Pancake 호스팅 체크아웃으로 글로벌 결제를 수락합니다.",
+        "waffoGuideStep1": "Waffo 대시보드에서 Merchant ID, Store ID 및 RSA 개인 키를 입력합니다.",
+        "waffoGuideStep2": "아래 Webhook URL을 Waffo 대시보드에 등록합니다(필요 시 사용자 지정 Webhook 공개 키도 입력).",
+        "waffoGuideStep3": "호스팅 결제 페이지에 대해 팝업 또는 리디렉션 모드를 선택합니다. 주문은 검증된 Webhook 수신 시 입금 처리됩니다.",
+        "waffoGuideNote": "Waffo Pancake은 Merchant of Record(MoR)로 동작하므로 자동 API 환불이 비활성화됩니다. 환불은 Waffo 대시보드에서 직접 처리하세요.",
+        "waffoRefundDisabledNote": "Waffo Pancake(MoR) 환불은 Waffo 대시보드에서 처리해야 하므로 자동 환불 스위치가 비활성화되어 있습니다."
+      }
+    },
+  },
+  "keys": {
+    "title": "API 키"
+  },
+  "planOps": {
+    "tags": {
+      "recommended": "추천",
+      "popular": "인기",
+      "new": "신규"
+    }
+  },
+  "availableChannels": {
+    "pricing": {
+      "videoPrice": "동영상 요금",
+      "unitPerSecond": "/ 초"
+    }
+  },
+  "payment": {
+    "methods": {
+      "waffo": "Waffo Pancake"
     }
   }
 }

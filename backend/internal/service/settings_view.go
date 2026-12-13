@@ -154,6 +154,14 @@ type SystemSettings struct {
 	SiteSubtitle                string
 	APIBaseURL                  string
 	ContactInfo                 string
+	SupportEmail                string
+	SupportDiscordURL           string
+	StatusPageURL               string
+	ReceiptMerchantName         string
+	ReceiptMerchantAddress      string
+	ReceiptMerchantEmail        string
+	ReceiptMerchantTaxID        string
+	ReceiptFooterNote           string
 	DocURL                      string
 	HomeContent                 string
 	CompactHomeEnabled          bool
@@ -319,6 +327,8 @@ type SystemSettings struct {
 
 	// 允许终端用户在用量页查看自己的失败请求
 	AllowUserViewErrorRequests bool
+
+	JpTokushohoContentMD string
 }
 
 type DefaultSubscriptionSetting struct {
@@ -356,6 +366,9 @@ type PublicSettings struct {
 	SiteSubtitle                        string
 	APIBaseURL                          string
 	ContactInfo                         string
+	SupportEmail                        string
+	SupportDiscordURL                   string
+	StatusPageURL                       string
 	DocURL                              string
 	HomeContent                         string
 	CompactHomeEnabled                  bool
@@ -421,6 +434,11 @@ type PublicSettings struct {
 
 	// 允许终端用户在用量页查看自己的失败请求
 	AllowUserViewErrorRequests bool `json:"allow_user_view_error_requests"`
+
+	JpTokushohoContentMD   string `json:"jp_tokushoho_content_md"`
+	ReceiptMerchantName    string `json:"receipt_merchant_name"`
+	ReceiptMerchantAddress string `json:"receipt_merchant_address"`
+	ReceiptMerchantEmail   string `json:"receipt_merchant_email"`
 }
 
 type LoginAgreementDocument struct {

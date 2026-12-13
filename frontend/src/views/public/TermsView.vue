@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-background text-foreground flex flex-col">
+  <div class="min-h-screen bg-background text-foreground flex flex-col" data-testid="terms-page">
     <PublicSiteHeader />
 
     <main class="flex-1 mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 lg:py-14">
@@ -9,19 +9,171 @@
           {{ t('publicPortal.terms.title') }}
         </h1>
         <p class="max-w-2xl text-sm leading-6 text-muted-foreground">
-          {{ t('publicPortal.terms.subtitle') }}
+          {{ t('publicPortal.terms.subtitle', { siteName }) }}
         </p>
-        <p v-if="documents.length && updatedAt" class="text-xs text-muted-foreground">
+        <p v-if="updatedAt" class="text-xs text-muted-foreground">
           {{ t('publicPortal.terms.updatedAt', { date: updatedAt }) }}
         </p>
       </section>
 
-      <div v-if="loading" class="mt-8 space-y-3" aria-busy="true">
-        <div class="h-16 animate-pulse rounded-lg bg-muted" />
-        <div class="h-16 animate-pulse rounded-lg bg-muted" />
-      </div>
+      <!-- Executive Summary Highlight -->
+      <Card class="mt-8 border-primary/25 bg-primary/5" data-testid="terms-summary-highlight">
+        <CardHeader class="pb-2">
+          <CardTitle class="flex items-center gap-2 text-base text-primary">
+            <FileText class="size-5 shrink-0" aria-hidden="true" />
+            {{ t('publicPortal.terms.summaryTitle') }}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p class="text-sm leading-6 text-foreground/90">
+            {{ t('publicPortal.terms.summaryBody', { siteName }) }}
+          </p>
+        </CardContent>
+      </Card>
 
-      <section v-else-if="documents.length > 0" class="mt-8 space-y-4" data-testid="terms-document-list">
+      <!-- Formal Structured Terms of Service Sections -->
+      <section class="mt-6 grid gap-4" data-testid="terms-standard-sections">
+        <Card>
+          <CardHeader class="pb-2">
+            <CardTitle class="flex items-center gap-2 text-base">
+              <UserCheck class="size-4 text-primary" aria-hidden="true" />
+              {{ t('publicPortal.terms.sections.serviceAccount.title') }}
+            </CardTitle>
+          </CardHeader>
+          <CardContent class="space-y-2 text-sm leading-6 text-muted-foreground">
+            <p>{{ t('publicPortal.terms.sections.serviceAccount.body', { siteName }) }}</p>
+            <ul class="list-disc space-y-1 pl-5">
+              <li>{{ t('publicPortal.terms.sections.serviceAccount.itemEligibility') }}</li>
+              <li>{{ t('publicPortal.terms.sections.serviceAccount.itemSecurity') }}</li>
+            </ul>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader class="pb-2">
+            <CardTitle class="flex items-center gap-2 text-base">
+              <Ban class="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+              {{ t('publicPortal.terms.sections.usageRules.title') }}
+            </CardTitle>
+          </CardHeader>
+          <CardContent class="space-y-2 text-sm leading-6 text-muted-foreground">
+            <p>{{ t('publicPortal.terms.sections.usageRules.body', { siteName }) }}</p>
+            <ul class="list-disc space-y-1 pl-5">
+              <li>{{ t('publicPortal.terms.sections.usageRules.itemLawful') }}</li>
+              <li>{{ t('publicPortal.terms.sections.usageRules.itemNoAbuse') }}</li>
+              <li>{{ t('publicPortal.terms.sections.usageRules.itemNoBypass') }}</li>
+              <li>{{ t('publicPortal.terms.sections.usageRules.itemUpstream') }}</li>
+            </ul>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader class="pb-2">
+            <CardTitle class="flex items-center gap-2 text-base">
+              <CreditCard class="size-4 text-primary" aria-hidden="true" />
+              {{ t('publicPortal.terms.sections.billingRefunds.title') }}
+            </CardTitle>
+          </CardHeader>
+          <CardContent class="space-y-2 text-sm leading-6 text-muted-foreground">
+            <p>{{ t('publicPortal.terms.sections.billingRefunds.body', { siteName }) }}</p>
+            <ul class="list-disc space-y-1 pl-5">
+              <li>{{ t('publicPortal.terms.sections.billingRefunds.itemPricing') }}</li>
+              <li>{{ t('publicPortal.terms.sections.billingRefunds.itemPayment') }}</li>
+              <li>{{ t('publicPortal.terms.sections.billingRefunds.itemRefunds') }}</li>
+            </ul>
+            <div class="pt-1">
+              <RouterLink
+                :to="localizedPublicPath('/refund-policy', locale)"
+                class="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+              >
+                {{ t('publicPortal.terms.sections.billingRefunds.refundPolicyCta') }}
+                <ArrowUpRight class="size-3.5" aria-hidden="true" />
+              </RouterLink>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader class="pb-2">
+            <CardTitle class="flex items-center gap-2 text-base">
+              <ShieldCheck class="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              {{ t('publicPortal.terms.sections.privacyZdr.title') }}
+            </CardTitle>
+          </CardHeader>
+          <CardContent class="space-y-2 text-sm leading-6 text-muted-foreground">
+            <p>{{ t('publicPortal.terms.sections.privacyZdr.body', { siteName }) }}</p>
+            <ul class="list-disc space-y-1 pl-5">
+              <li>{{ t('publicPortal.terms.sections.privacyZdr.itemZeroRetention') }}</li>
+              <li>{{ t('publicPortal.terms.sections.privacyZdr.itemMetadata') }}</li>
+            </ul>
+            <div class="pt-1">
+              <RouterLink
+                :to="localizedPublicPath('/privacy', locale)"
+                class="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+              >
+                {{ t('publicPortal.terms.sections.privacyZdr.privacyPolicyCta') }}
+                <ArrowUpRight class="size-3.5" aria-hidden="true" />
+              </RouterLink>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader class="pb-2">
+            <CardTitle class="flex items-center gap-2 text-base">
+              <AlertCircle class="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+              {{ t('publicPortal.terms.sections.disclaimers.title') }}
+            </CardTitle>
+          </CardHeader>
+          <CardContent class="space-y-2 text-sm leading-6 text-muted-foreground">
+            <p>{{ t('publicPortal.terms.sections.disclaimers.body', { siteName }) }}</p>
+            <ul class="list-disc space-y-1 pl-5">
+              <li>{{ t('publicPortal.terms.sections.disclaimers.itemAsIs') }}</li>
+              <li>{{ t('publicPortal.terms.sections.disclaimers.itemAiOutput') }}</li>
+              <li>{{ t('publicPortal.terms.sections.disclaimers.itemUpstreamOutage') }}</li>
+              <li>{{ t('publicPortal.terms.sections.disclaimers.itemLiabilityCap') }}</li>
+            </ul>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader class="pb-2">
+            <CardTitle class="flex items-center gap-2 text-base">
+              <ShieldAlert class="size-4 text-destructive" aria-hidden="true" />
+              {{ t('publicPortal.terms.sections.userBreach.title') }}
+            </CardTitle>
+          </CardHeader>
+          <CardContent class="space-y-2 text-sm leading-6 text-muted-foreground">
+            <p>{{ t('publicPortal.terms.sections.userBreach.body', { siteName }) }}</p>
+            <ul class="list-disc space-y-1 pl-5">
+              <li>{{ t('publicPortal.terms.sections.userBreach.itemEnforcement') }}</li>
+              <li>{{ t('publicPortal.terms.sections.userBreach.itemChargeback') }}</li>
+              <li>{{ t('publicPortal.terms.sections.userBreach.itemAccountability') }}</li>
+              <li>{{ t('publicPortal.terms.sections.userBreach.itemIndemnification') }}</li>
+            </ul>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader class="pb-2">
+            <CardTitle class="flex items-center gap-2 text-base">
+              <BookOpen class="size-4 text-primary" aria-hidden="true" />
+              {{ t('publicPortal.terms.sections.ipChanges.title') }}
+            </CardTitle>
+          </CardHeader>
+          <CardContent class="space-y-2 text-sm leading-6 text-muted-foreground">
+            <p>{{ t('publicPortal.terms.sections.ipChanges.body', { siteName }) }}</p>
+            <ul class="list-disc space-y-1 pl-5">
+              <li>{{ t('publicPortal.terms.sections.ipChanges.itemOwnership') }}</li>
+              <li>{{ t('publicPortal.terms.sections.ipChanges.itemModifications') }}</li>
+              <li>{{ t('publicPortal.terms.sections.ipChanges.itemDisputes') }}</li>
+            </ul>
+          </CardContent>
+        </Card>
+      </section>
+
+      <!-- Full Agreement Documents -->
+      <section v-if="documents.length > 0" class="mt-8 space-y-4" data-testid="terms-document-list">
         <h2 class="text-base font-semibold">
           {{ t('publicPortal.terms.availableDocumentsTitle') }}
         </h2>
@@ -45,36 +197,87 @@
         </div>
       </section>
 
-      <Card v-else class="mt-8" data-testid="terms-pending-notice">
-        <CardHeader class="pb-3">
-          <CardTitle class="flex items-center gap-2 text-lg">
-            <FileClock class="size-4 text-muted-foreground" aria-hidden="true" />
-            {{ t('publicPortal.terms.pendingReviewTitle') }}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p class="text-sm leading-6 text-muted-foreground">
-            {{ t('publicPortal.terms.pendingReviewDescription') }}
-          </p>
-        </CardContent>
-      </Card>
+      <!-- Core Trust Policies -->
+      <section class="mt-8 space-y-3" data-testid="terms-related-policies">
+        <h2 class="text-base font-semibold">
+          {{ t('publicPortal.terms.corePoliciesTitle') }}
+        </h2>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <RouterLink
+            :to="localizedPublicPath('/privacy', locale)"
+            class="flex items-center justify-between gap-4 rounded-lg border border-border bg-card p-4 transition-colors hover:bg-accent/50"
+          >
+            <div class="flex min-w-0 items-center gap-3">
+              <ShieldCheck class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <div class="min-w-0">
+                <p class="truncate text-sm font-medium text-foreground">{{ t('publicPortal.nav.privacy') }}</p>
+                <p class="truncate text-xs text-muted-foreground">{{ t('publicPortal.terms.privacyCardHint') }}</p>
+              </div>
+            </div>
+            <ArrowUpRight class="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+          </RouterLink>
+          <RouterLink
+            :to="localizedPublicPath('/refund-policy', locale)"
+            class="flex items-center justify-between gap-4 rounded-lg border border-border bg-card p-4 transition-colors hover:bg-accent/50"
+          >
+            <div class="flex min-w-0 items-center gap-3">
+              <RotateCcw class="size-4 shrink-0 text-primary" aria-hidden="true" />
+              <div class="min-w-0">
+                <p class="truncate text-sm font-medium text-foreground">{{ t('publicPortal.nav.refundPolicy') }}</p>
+                <p class="truncate text-xs text-muted-foreground">{{ t('publicPortal.terms.refundCardHint') }}</p>
+              </div>
+            </div>
+            <ArrowUpRight class="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+          </RouterLink>
+        </div>
+      </section>
 
       <!-- Configured contact info for policy inquiries -->
       <Card class="mt-6">
         <CardHeader class="pb-2">
           <CardTitle class="text-base">{{ t('publicPortal.terms.contactNoteTitle') }}</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent class="space-y-3">
           <p v-if="contactInfo" class="whitespace-pre-line break-words text-sm leading-6 text-muted-foreground">
             {{ contactInfo }}
           </p>
-          <p v-else class="text-sm text-muted-foreground">
+          <div v-if="supportEmail || supportDiscordUrl" class="flex flex-wrap gap-4 text-sm">
+            <a
+              v-if="supportEmail"
+              :href="`mailto:${supportEmail}`"
+              class="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+            >
+              <Mail class="size-4" aria-hidden="true" />
+              {{ supportEmail }}
+            </a>
+            <a
+              v-if="supportDiscordUrl"
+              :href="supportDiscordUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+            >
+              <MessageCircle class="size-4" aria-hidden="true" />
+              {{ t('publicPortal.privacy.discordSupport') }}
+            </a>
+          </div>
+          <p v-if="!contactInfo && !supportEmail && !supportDiscordUrl" class="text-sm text-muted-foreground">
             {{ t('publicPortal.terms.contactNoteEmpty') }}
           </p>
         </CardContent>
       </Card>
 
       <div class="mt-8 flex flex-wrap gap-3">
+        <Button as-child variant="outline" size="sm">
+          <RouterLink :to="localizedPublicPath('/privacy', locale)">
+            {{ t('publicPortal.nav.privacy') }}
+          </RouterLink>
+        </Button>
+        <Button as-child variant="outline" size="sm">
+          <RouterLink :to="localizedPublicPath('/refund-policy', locale)">
+            {{ t('publicPortal.nav.refundPolicy') }}
+          </RouterLink>
+        </Button>
         <Button as-child variant="outline" size="sm">
           <RouterLink :to="localizedPublicPath('/quickstart', locale)">
             {{ t('publicPortal.terms.backToQuickstart') }}
@@ -98,41 +301,67 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowUpRight, FileClock, FileText } from '@lucide/vue'
+import {
+  AlertCircle,
+  ArrowUpRight,
+  Ban,
+  BookOpen,
+  CreditCard,
+  FileText,
+  Mail,
+  MessageCircle,
+  RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
+  UserCheck,
+} from '@lucide/vue'
 import PublicSiteHeader from '@/components/public/PublicSiteHeader.vue'
 import PublicSiteFooter from '@/components/public/PublicSiteFooter.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { localizedPublicPath } from '@/i18n/localeConfig'
+import { isLocaleCode, localizedPublicPath } from '@/i18n/localeConfig'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { indexablePublicQuery, writePageHead } from '@/utils/publicSeo'
+import { sanitizeUrl } from '@/utils/url'
 
 const { t, locale } = useI18n()
 const route = useRoute()
 const appStore = useAppStore()
 const authStore = useAuthStore()
 
-const loading = ref(!appStore.publicSettingsLoaded)
 const settings = computed(() => appStore.cachedPublicSettings)
 const siteName = computed(() => settings.value?.site_name || appStore.siteName || 'Sub2API')
 const documents = computed(() => (settings.value?.login_agreement_documents ?? []).filter(doc => doc.content_md?.trim()))
 const updatedAt = computed(() => settings.value?.login_agreement_updated_at?.trim() || '')
 const contactInfo = computed(() => settings.value?.contact_info?.trim() || '')
+const supportEmail = computed(() => {
+  const email = settings.value?.support_email?.trim() || ''
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : ''
+})
+const supportDiscordUrl = computed(() => sanitizeUrl(settings.value?.support_discord_url || ''))
 
 watch(
-  [locale, siteName, () => appStore.backendModeEnabled, () => route.fullPath],
+  [locale, siteName, () => appStore.siteLogo, () => appStore.backendModeEnabled, () => route.fullPath],
   () => {
+    const activeLocale = isLocaleCode(locale.value) ? locale.value : undefined
+    const urlLocale = isLocaleCode(route.query.lang) ? route.query.lang : undefined
     writePageHead({
-      title: `${t('publicPortal.terms.documentTitle')} · ${siteName.value}`,
-      description: t('publicPortal.terms.subtitle'),
+      title: `${t('seo.terms.title')} · ${siteName.value}`,
+      description: t('seo.terms.description'),
       siteName: siteName.value,
       siteLogo: appStore.siteLogo,
+      supportEmail: settings.value?.support_email,
+      supportDiscordUrl: settings.value?.support_discord_url,
       path: '/terms',
+      type: 'WebPage',
+      locale: activeLocale,
+      urlLocale,
+      translated: true,
       noIndex: appStore.backendModeEnabled || !indexablePublicQuery(route.query),
     })
   },
@@ -143,6 +372,5 @@ onMounted(async () => {
   if (!appStore.publicSettingsLoaded) {
     await appStore.fetchPublicSettings()
   }
-  loading.value = false
 })
 </script>

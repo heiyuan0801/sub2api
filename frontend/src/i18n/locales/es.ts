@@ -80,6 +80,9 @@ export default {
       defaultSort: 'Tarifa de grupo',
       latest: 'Añadidos recientemente',
       byName: 'Nombre del modelo',
+      byInputPrice: 'Precio de entrada más bajo',
+      byOutputPrice: 'Precio de salida más bajo',
+      bySavings: 'Mayor ahorro',
       input: 'Precio de entrada',
       output: 'Precio de salida',
       cache: 'Precio de lectura de caché',
@@ -114,6 +117,39 @@ export default {
       modelId: 'ID del modelo',
       dynamicBilling: 'Precio dinámico',
       copy: 'Copiar {item}'
+    },
+    modelPage: {
+      breadcrumbLabel: 'Ruta de navegación',
+      breadcrumbPricing: 'Precios de modelos de IA',
+      heading: 'Precios y Gateway API de {model}',
+      saveVsOfficial: 'Ahorra {percent}% vs. oficial',
+      seoTitle: 'Precios API de {model}',
+      seoTitleWithSavings: 'Precios API de {model} — Ahorra {percent}% vs. oficial',
+      seoDescription: 'Accede a {model} ({provider}) mediante un gateway API unificado con precios transparentes por token, métricas de latencia en vivo y claves API al instante.',
+      seoDescriptionWithPrice: 'Accede a {model} ({provider}) desde {input}/1M de entrada y {output}/1M de salida por gateway API unificado. Métricas TTFT/TPS en vivo y cero retención de datos.',
+      seoDescriptionWithSavings: 'Accede a {model} ({provider}) y ahorra {percent}% frente al precio oficial — desde {input}/1M de entrada y {output}/1M de salida.',
+      subtitle: 'Compara tarifas oficiales y con descuento de {provider}, grupos de enrutamiento disponibles, latencia en tiempo real y configuración API lista para usar para {model}.',
+      ctaPlayground: 'Probar en Playground',
+      ctaGetKey: 'Obtener clave API',
+      ctaQuickstart: 'Guía de inicio rápido',
+      pricingSectionTitle: 'Precios y ofertas por grupo',
+      offersTableTitle: 'Todas las ofertas de grupo disponibles',
+      offersTableHint: 'Compara las tarifas efectivas de todos los grupos de enrutamiento con {model}.',
+      performanceSectionTitle: 'Rendimiento y disponibilidad en vivo',
+      apiSectionTitle: 'Configuración rápida de API',
+      apiSectionSubtitle: 'Usa esta URL base del gateway y el ID del modelo en OpenAI SDK, Anthropic SDK, Claude Code, Codex CLI o Cursor.',
+      curlExampleLabel: 'Ejemplo cURL',
+      copyCurl: 'Copiar cURL',
+      relatedTitle: 'Modelos de IA relacionados',
+      relatedSubtitle: 'Compara precios y rendimiento en vivo de otros modelos en {siteName}.',
+      notFoundTitle: 'Modelo no encontrado',
+      notFoundDescription: 'No encontramos "{model}" en el catálogo público. Puede haber cambiado de nombre, haberse retirado o requerir inicio de sesión.',
+      backToCatalog: 'Ver todos los modelos de IA',
+      backToHome: 'Volver al inicio',
+      loadErrorTitle: 'No se pudieron cargar los precios del modelo',
+      loadErrorDescription: 'No se pudo conectar con el catálogo de modelos en este momento. Inténtalo de nuevo.',
+      pageLink: 'Página de precios',
+      openDedicatedPage: 'Abrir página dedicada de precios de {model}'
     },
     performance: {
       range: 'Rango de tiempo',
@@ -364,7 +400,7 @@ export default {
     empty: 'No hay grupos para mostrar',
     loadFailed: 'No se pudo cargar la plaza de modelos',
     noSearchResult: 'No hay modelos coincidentes',
-    anonymousHint: 'Inicia sesión para ver tus grupos exclusivos y tarifas personales',
+    anonymousHint: 'Mostrando modelos públicos. Modelos insignia adicionales, grupos exclusivos y tarifas personales pueden estar disponibles tras iniciar sesión.',
     filters: {
       platformLabel: 'Plataforma',
       groupLabel: 'Grupo',
@@ -409,7 +445,8 @@ export default {
       perUnitRequest: '/ solicitud',
       perUnitImage: '/ imagen',
       perRequest: 'Por solicitud',
-      perImage: 'Por imagen'
+      perImage: 'Por imagen',
+      copyModelId: 'Copiar ID de modelo {model}'
     },
     nav: {
       login: 'Iniciar sesión',
@@ -565,7 +602,39 @@ export default {
     important: 'Importante',
     warning: 'Advertencia',
     caution: 'Precaución',
-    articles: 'Artículos'
+    articles: 'Artículos',
+    categoryTranslateAll: 'Traducir todas las categorías',
+    categoryI18nTitle: 'Nombres localizados de categoría',
+    categoryI18nHint: 'Déjalo vacío para usar el nombre predeterminado.',
+    categoryAutoTranslate: 'Traducir automáticamente',
+    categoryTranslating: 'Traduciendo...',
+    categoryTranslateProgress: 'Traduciendo categorías ({current}/{total})...',
+    categoryTranslateSuccess: 'Traducciones completadas. Guarda para aplicar.',
+    categoryTranslateFailed: 'No se pudieron traducir las categorías. Verifica la configuración de traducción.',
+    categoryTranslateAllSuccess: 'Categorías traducidas: {translated} actualizadas, {skipped} omitidas.',
+    categoryTranslateAllWithErrors: 'Categorías traducidas con errores: {translated} actualizadas, {skipped} omitidas, {failed} fallidas.',
+    translation: {
+      title: 'Traducciones del artículo',
+      hint: 'Traduce el título, resumen, campos SEO y Markdown guardados con el proveedor de traducción configurado (Bilibili u OpenAI). Las traducciones se ejecutan en segundo plano y se publican con el artículo.',
+      settings: 'Configuración de traducción',
+      source: 'Idioma de origen',
+      queue: 'Encolar traducciones',
+      queueing: 'Encolando...',
+      selectAll: 'Seleccionar todo',
+      selectNone: 'Limpiar selección',
+      missing: 'Sin traducir',
+      queued: 'En cola',
+      running: 'Traduciendo',
+      ready: 'Lista',
+      live: 'Publicada',
+      stale: 'Origen actualizado',
+      failed: 'Error',
+      retrying: 'Reintentando',
+      open: 'Ver traducción',
+      statusFailed: 'No se pudo cargar el estado de las traducciones.',
+      queuedToast: 'Trabajos de traducción encolados. Se ejecutarán en segundo plano.',
+      availableLanguages: 'También disponible en'
+    }
   },
   home: {
     viewOnGithub: 'Ver en GitHub',
@@ -646,6 +715,8 @@ export default {
   nav: {
     dashboard: 'Panel',
     apiKeys: 'Claves API',
+    playground: 'Playground',
+    playgroundDescription: 'Prueba modelos de IA en vivo con telemetría en streaming y ahorro estimado',
     usage: 'Uso',
     profile: 'Perfil',
     modelPlaza: 'Plaza de modelos',
@@ -669,22 +740,59 @@ export default {
       account: 'Cuenta'
     }
   },
+  errors: {
+    pageNotFound: 'Página no encontrada',
+    pageNotFoundDescription: 'La página que buscas no existe o se ha movido.',
+    goBack: 'Volver',
+    goToDashboard: 'Ir al panel',
+    goToHome: 'Ir al inicio',
+    needHelp: '¿Necesitas ayuda?',
+    contactSupport: 'Contactar con soporte'
+  },
   seo: {
     download: {
       title: 'Descargar WeiLai para escritorio',
       description: 'Descarga el asistente de programación con IA WeiLai para macOS y Windows y consulta las últimas novedades.'
     },
     home: {
-      title: 'Pasarela API de modelos de IA',
-      description: 'Accede a modelos de IA mediante una API unificada y consulta precios y guías de integración.'
+      title: 'Pasarela API Unificada para Claude, GPT y Gemini',
+      description: 'Conéctate a modelos de IA desde una pasarela unificada. Administra claves API, consulta uso y costos, y cambia de modelo sin cambiar tu integración.'
     },
     market: {
-      title: 'Mercado de modelos',
-      description: 'Compara modelos de IA y consulta tarifas de entrada, salida y caché por grupo.'
+      title: 'Precios de Modelos de IA y Comparativa de API',
+      description: 'Compara los precios de tokens de entrada, salida y caché de los modelos de IA públicos. Inicia sesión para ver los modelos y tarifas disponibles para tu cuenta.'
     },
     docs: {
-      title: 'Documentación API',
-      description: 'Aprende a conectarte a la API de IA, configurar clientes y administrar claves API.'
+      title: 'Documentación de la API',
+      description: 'Conéctate a la API unificada de IA, configura los SDK de OpenAI, Anthropic y Gemini, integra agentes de código y gestiona claves API.'
+    },
+    quickstart: {
+      title: 'Guía de Inicio Rápido — Claude Code, Cursor y Codex CLI',
+      description: 'Pasa de crear tu clave API a tu primera solicitud en streaming en minutos. Guías directas para Claude Code, Cursor, Codex CLI y SDKs.'
+    },
+    status: {
+      title: 'Estado del Servicio',
+      description: 'Consulta la disponibilidad en vivo de la pasarela API, el estado de preparación del ingress y la latencia de los endpoints.'
+    },
+    support: {
+      title: 'Soporte y Centro de Ayuda',
+      description: 'Obtén asistencia técnica y de facturación con diagnóstico por Request ID, documentación y canales de soporte.'
+    },
+    terms: {
+      title: 'Términos y Acuerdos del Cliente',
+      description: 'Consulta los términos de servicio, políticas de uso aceptable y acuerdos legales que rigen el uso de la pasarela API.'
+    },
+    privacy: {
+      title: 'Política de Privacidad y Cero Retención de Datos',
+      description: 'Descubre cómo protegemos tu privacidad con Cero Retención de Datos para prompts y respuestas, metadatos mínimos de facturación y controles RGPD.'
+    },
+    refundPolicy: {
+      title: 'Política de Reembolsos',
+      description: 'Reglas claras para reembolsar créditos prepago no utilizados, solicitudes de autoservicio, requisitos y plazos de procesamiento.'
+    },
+    tokushoho: {
+      title: 'Divulgación Legal Comercial de Japón (Tokushoho)',
+      description: 'Divulgación comercial obligatoria conforme a la Ley de Transacciones Comerciales Específicas de Japón: operador, tarifas, pagos, entrega y reembolsos.'
     }
   },
   themeConfig: {
@@ -776,7 +884,10 @@ export default {
       quickstart: 'Inicio rápido',
       serviceStatus: 'Estado del servicio',
       support: 'Soporte',
-      terms: 'Términos del cliente'
+      terms: 'Términos del cliente',
+      privacy: 'Política de privacidad',
+      refundPolicy: 'Política de reembolsos',
+      tokushoho: 'Aviso comercial (Japón)'
     },
     quickstart: {
       documentTitle: 'Guía de inicio rápido',
@@ -866,6 +977,7 @@ export default {
       title: 'Estado del servicio',
       subtitle: 'Disponibilidad en tiempo real mediante /ingress-ready en despliegues HA o /api/v1/status en despliegues individuales. Lo no observado figura abajo.',
       refresh: 'Comprobar ahora',
+      openExternalMonitor: 'Abrir monitor de estado en vivo',
       checking: 'Comprobando...',
       probeTarget: 'Endpoint consultado',
       httpStatus: 'Estado HTTP',
@@ -1001,24 +1113,191 @@ export default {
     terms: {
       documentTitle: 'Términos y acuerdos del cliente',
       eyebrow: 'Políticas y acuerdos',
-      title: 'Términos y acuerdos del cliente',
-      subtitle: 'Acuerdos oficiales publicados por el operador de este sitio mediante la configuración de acuerdos de inicio de sesión.',
+      title: 'Términos de servicio',
+      subtitle: 'Términos legales vinculantes que rigen tu acceso y uso de {siteName}, incluyendo normas de uso, facturación, retención cero de datos, exenciones y cumplimiento.',
       updatedAt: 'Última actualización: {date}',
       openDocument: 'Leer documento',
-      availableDocumentsTitle: 'Documentos de acuerdo configurados',
-      pendingReviewTitle: 'Los términos del cliente están pendientes de publicación',
-      pendingReviewDescription: 'Actualmente no hay documentos públicos de acuerdo configurados en este despliegue. No se genera texto legal ficticio; vuelve más tarde o contacta al operador.',
-      emptyDocumentBadge: 'Contenido pendiente',
+      availableDocumentsTitle: 'Documentos de acuerdo completos',
+      summaryTitle: 'Acuerdo vinculante al registrarte o utilizar la API',
+      summaryBody: 'Al registrar una cuenta, iniciar sesión, adquirir créditos prepagos o suscripciones, o realizar llamadas a cualquier endpoint de {siteName}, aceptas quedar legalmente obligado por estos Términos de servicio junto con nuestra Política de privacidad y retención cero de datos y nuestra Política de reembolsos.',
+      sections: {
+        serviceAccount: {
+          title: '1. Alcance del servicio y seguridad de la cuenta',
+          body: '{siteName} opera una pasarela comercial de API de IA que ofrece compatibilidad multiprotocolo, medición en tiempo real y controles de acceso:',
+          itemEligibility: 'Debes tener al menos 18 años (o la mayoría de edad legal en tu jurisdicción) y contar con autorización válida si actúas en nombre de una empresa u organización.',
+          itemSecurity: 'Eres el único responsable de proteger tus credenciales de acceso, la autenticación en dos pasos (TOTP/Passkeys) y todas las claves API emitidas en tu cuenta, así como de revocar de inmediato cualquier clave comprometida.'
+        },
+        usageRules: {
+          title: '2. Normas de uso del producto y conductas prohibidas',
+          body: 'Todo el tráfico API cursado a través de {siteName} debe cumplir estrictamente la ley y el uso legítimo:',
+          itemLawful: 'Utiliza el servicio únicamente con fines comerciales, de investigación o de desarrollo de software lícitos, cumpliendo todas las leyes locales e internacionales y normativas de control de exportaciones.',
+          itemNoAbuse: 'Está estrictamente prohibido generar, distribuir o facilitar contenido ilegal, CSAM, violencia extrema, terrorismo, malware, phishing, fraude, vulneraciones de privacidad o infracciones de propiedad intelectual.',
+          itemNoBypass: 'No eludas límites de tasa, concurrencia, topes de gasto, cuotas ni medición de consumo; no crees múltiples cuentas para abusar de créditos de prueba, no lances ataques DDoS ni pruebas de penetración no autorizadas, no realices ingeniería inversa de la pasarela ni revendas credenciales de forma abusiva.',
+          itemUpstream: 'Todas las solicitudes deben cumplir también las políticas de uso aceptable y directrices de seguridad de los proveedores de modelos de IA subyacentes.'
+        },
+        billingRefunds: {
+          title: '3. Facturación, créditos prepagos y reembolsos',
+          body: '{siteName} ofrece medición transparente en tiempo real y facturación clara para todos los modelos publicados:',
+          itemPricing: 'Las tarifas por millón de tokens (entrada, salida y caché) y por solicitud se publican abiertamente y se descuentan automáticamente al completarse cada llamada.',
+          itemPayment: 'Los pagos en línea son procesados de forma segura por proveedores conformes con PCI o un Merchant of Record autorizado; los impuestos aplicables se informan al pagar y puedes descargar recibos de pago (Payment Receipts) en tu panel.',
+          itemRefunds: 'La elegibilidad de reembolso por saldos prepagos no utilizados y cobros duplicados se rige exclusivamente por nuestra Política de reembolsos. Los créditos consumidos, bonificaciones promocionales y fondos asociados a infracciones no son reembolsables.',
+          refundPolicyCta: 'Leer la Política de reembolsos completa'
+        },
+        privacyZdr: {
+          title: '4. Privacidad de datos y retención cero de datos (ZDR)',
+          body: '{siteName} está diseñado como una pasarela API de paso centrada en la privacidad:',
+          itemZeroRetention: 'Los prompts de la API, instrucciones del sistema, llamadas a herramientas y respuestas generadas se transmiten en memoria, nunca se guardan en registros persistentes y nunca se utilizan para entrenar modelos de IA.',
+          itemMetadata: 'Solo registramos metadatos operativos y de facturación mínimos sin contenido (marca temporal, modelo, conteo de tokens, coste en USD, estado HTTP, ID de solicitud y telemetría de seguridad transitoria), con exportación y eliminación autoservicio conforme al RGPD en tu Perfil.',
+          privacyPolicyCta: 'Leer la Política de privacidad y ZDR completa'
+        },
+        disclaimers: {
+          title: '5. Disponibilidad del servicio, exenciones y limitación de responsabilidad',
+          body: 'Revisa los límites operativos, exenciones de garantía y topes de responsabilidad aplicables a {siteName}:',
+          itemAsIs: 'La plataforma y todos sus endpoints API se proporcionan estrictamente «TAL CUAL» (AS IS) y «SEGÚN DISPONIBILIDAD» (AS AVAILABLE), sin garantías expresas, implícitas ni legales de comerciabilidad, idoneidad para un fin particular, no infracción ni funcionamiento ininterrumpido.',
+          itemAiOutput: 'Los modelos de IA son probabilísticos y pueden generar resultados inexactos o no deseados. No garantizamos la exactitud, legalidad ni idoneidad de los resultados generados por IA; debes verificarlos de forma independiente antes de utilizarlos en producción o en ámbitos médicos, legales o financieros.',
+          itemUpstreamOutage: 'No somos responsables de retrasos, límites de tasa, retirada de modelos, interrupciones de proveedores subyacentes, mantenimientos programados, fallos de red o eventos de fuerza mayor ajenos a nuestro control razonable.',
+          itemLiabilityCap: 'En la máxima medida permitida por la ley, excluimos daños indirectos, incidentales, consecuentes o lucro cesante, y nuestra responsabilidad total acumulada no superará las tarifas efectivamente pagadas por ti durante los 12 meses previos a la reclamación (o 100 USD si no hubo pagos), o el mínimo permitido por la ley.'
+        },
+        userBreach: {
+          title: '6. Incumplimiento del usuario, medidas de aplicación e indemnización',
+          body: 'Para proteger la integridad de la plataforma y el cumplimiento de pagos, {siteName} aplica medidas estrictas ante incumplimientos:',
+          itemEnforcement: 'Si detectamos o sospechamos razonablemente incumplimientos de estos Términos, abuso, actividad ilícita o fraude de pago, podremos limitar el tráfico, revocar claves API, congelar saldos bajo revisión o suspender/cancelar tu cuenta de inmediato y sin previo aviso, sin reembolso de los importes vinculados a la infracción.',
+          itemChargeback: 'Iniciar una disputa de pago o contracargo (chargeback) no autorizado o de mala fe tras consumir créditos API constituye un incumplimiento grave y conlleva la suspensión inmediata de la cuenta, revocación de claves, recuperación de créditos y envío de registros de uso y recibos a las redes de pago.',
+          itemAccountability: 'Asumes plena responsabilidad legal y financiera por todas las solicitudes API, contenidos, aplicaciones derivadas y costes generados mediante tu cuenta y tus claves API.',
+          itemIndemnification: 'Aceptas defender, indemnizar y mantener indemne a la plataforma, sus operadores y afiliados frente a cualquier reclamación de terceros, sanción regulatoria, penalización de proveedores subyacentes, daño y honorario legal razonable derivado de tu incumplimiento, uso ilícito o infracción.'
+        },
+        ipChanges: {
+          title: '7. Propiedad intelectual, modificaciones y resolución de disputas',
+          body: 'Los derechos de propiedad, actualizaciones de los términos y resolución de disputas en {siteName} se rigen por lo siguiente:',
+          itemOwnership: 'Conservas todos los derechos sobre tus prompts de entrada y resultados generados en la medida permitida por la ley y los términos del proveedor subyacente; el software, la interfaz, las marcas y la documentación de la plataforma son propiedad exclusiva de esta y sus licenciantes.',
+          itemModifications: 'Notificaremos con antelación los cambios sustanciales mediante aviso en el sitio, correo electrónico o actualización de la fecha de vigencia; el uso continuado tras la entrada en vigor implica su aceptación.',
+          itemDisputes: 'Las partes procurarán primero resolver cualquier controversia de buena fe mediante los canales oficiales de soporte antes de acudir a las vías formales conforme a la legislación aplicable en la jurisdicción del operador.'
+        }
+      },
       contactNoteTitle: '¿Dudas sobre términos o facturación?',
       contactNoteEmpty: 'La información pública de contacto del operador aún no está configurada.',
+      corePoliciesTitle: 'Políticas de privacidad y reembolsos',
+      privacyCardHint: 'Retención cero de datos para prompts y respuestas',
+      refundCardHint: 'Elegibilidad y flujo de autoservicio para créditos no utilizados',
       backToQuickstart: 'Guía de inicio rápido',
       goToSupport: 'Soporte',
       goToLogin: 'Iniciar sesión'
+    },
+    privacy: {
+      documentTitle: 'Política de privacidad y retención cero de datos',
+      eyebrow: 'Privacidad y manejo de datos',
+      title: 'Política de privacidad y retención cero de datos',
+      subtitle: 'Cómo {siteName} gestiona el tráfico API, los metadatos de facturación y la información de la cuenta con estricta retención cero de datos para las cargas de inferencia.',
+      zdrHighlightTitle: 'Retención cero de datos para prompts y respuestas de la API',
+      zdrHighlightBody: '{siteName} no almacena tus prompts de API, instrucciones del sistema ni respuestas de los modelos en registros persistentes, y nunca utiliza datos de clientes para entrenar modelos de IA.',
+      sections: {
+        noStorage: {
+          title: '1. Qué no almacenamos ni usamos para entrenamiento',
+          body: '{siteName} opera como una pasarela API de paso centrada en la privacidad del desarrollador:',
+          itemPrompts: 'Los prompts, mensajes de chat, llamadas a herramientas y respuestas generadas se transmiten en memoria y se descartan inmediatamente tras su entrega.',
+          itemTraining: 'Las cargas de inferencia de clientes nunca se conservan para entrenar, ajustar ni crear conjuntos de datos de modelos.',
+          itemTransit: 'Todo el tráfico API entre tu aplicación, nuestra pasarela y los proveedores de modelos se cifra en tránsito mediante TLS.'
+        },
+        metadataLogged: {
+          title: '2. Metadatos operativos y de facturación que registramos',
+          body: 'Para ofrecer contabilidad precisa, control de límites y soporte técnico, registramos únicamente metadatos mínimos sin contenido:',
+          itemUsage: 'Marca de tiempo, ID del modelo, referencia de clave API, conteo de tokens (entrada/salida/caché) y coste facturado en USD.',
+          itemDiagnostics: 'Código de estado HTTP, latencia e ID de solicitud rastreable (X-Client-Request-ID / X-Request-ID) para investigaciones de soporte.',
+          itemSecurity: 'Telemetría transitoria de IP y prevención de abuso necesaria para proteger la disponibilidad y aplicar ACL configuradas.'
+        },
+        accountBilling: {
+          title: '3. Información de cuenta, facturación y pagos',
+          body: 'Al crear una cuenta o recargar saldo en {siteName}, almacenamos únicamente la información necesaria para operar tu espacio de trabajo:',
+          itemProfile: 'Correo de la cuenta, vínculos de autenticación, perfil de facturación opcional (nombre o empresa, dirección, país, NIF/VAT) usado solo para recibos de pago y registros de pedidos.',
+          itemProcessors: 'Los números de tarjeta y credenciales de pago son procesados directamente por proveedores certificados PCI (como Stripe o Airwallex) y nunca se almacenan en nuestros servidores.'
+        },
+        upstreamSecurity: {
+          title: '4. Proveedores de IA y controles de seguridad',
+          body: 'Las solicitudes enrutadas a través de {siteName} se envían a endpoints comerciales de API de IA. Puedes proteger tu espacio de trabajo con claves API limitadas, topes de gasto, autenticación en dos pasos (TOTP) y Passkeys.'
+        },
+        cookies: {
+          title: '5. Solo cookies esenciales',
+          body: '{siteName} utiliza únicamente cookies y almacenamiento local estrictamente necesarios para sesiones, seguridad, tema e idioma. No utilizamos rastreadores publicitarios de terceros.'
+        },
+        dataRights: {
+          title: '6. Gestión de los datos de tu cuenta',
+          body: 'Puedes actualizar o borrar tu perfil de facturación en Perfil, revocar claves API al instante o contactar con {siteName} para consultas de privacidad.',
+          managePrivacyCta: 'Abrir controles de privacidad en Perfil'
+        }
+      },
+      contactTitle: 'Consultas de privacidad y protección de datos',
+      discordSupport: 'Soporte en Discord'
+    },
+    refundPolicy: {
+      documentTitle: 'Política de reembolsos',
+      eyebrow: 'Facturación y reembolsos',
+      title: 'Política de reembolsos',
+      subtitle: 'Reglas claras y transparentes sobre reembolsos de créditos no utilizados, solicitudes de autoservicio y plazos en {siteName}.',
+      summaryTitle: 'Reembolsos justos para créditos prepagos no utilizados',
+      summaryBody: 'Los créditos de saldo prepago no utilizados en {siteName} pueden reembolsarse al método de pago original en canales compatibles, con cotizaciones instantáneas desde tu página de Pedidos.',
+      sections: {
+        eligibility: {
+          title: '1. Escenarios elegibles para reembolso',
+          body: 'Puedes solicitar un reembolso en los siguientes casos:',
+          itemUnused: 'Créditos prepagos no utilizados de pedidos de recarga completados mediante métodos elegibles (como Stripe).',
+          itemDuplicate: 'Cobros duplicados accidentales o discrepancias de facturación verificadas.',
+          itemPartial: 'Se admiten reembolsos parciales cuando solo se ha consumido parte de una recarga; la cotización refleja automáticamente tu saldo no utilizado.'
+        },
+        exclusions: {
+          title: '2. Elementos no reembolsables',
+          itemConsumed: 'Créditos API ya consumidos en solicitudes de modelos y uso de tokens.',
+          itemBonus: 'Créditos promocionales, bonos de recarga, reembolsos de referidos y códigos canjeados.',
+          itemAbuse: 'Saldos de cuentas suspendidas por fraude, abuso de contracargos o incumplimiento de los Términos.'
+        },
+        selfService: {
+          title: '3. Flujo de reembolso de autoservicio',
+          body: 'Los pedidos de saldo elegibles pueden reembolsarse directamente desde la consola:',
+          step1: 'Inicia sesión y abre Mis pedidos en tu panel.',
+          step2: 'Haz clic en Solicitar reembolso en un pedido completado elegible para revisar la cotización instantánea.',
+          step3: 'Indica un breve motivo y confirma. El saldo no utilizado se descontará y el reembolso se enviará al método de pago original.'
+        },
+        processing: {
+          title: '4. Plazos de procesamiento y métodos de pago',
+          body: 'Los reembolsos con tarjeta aprobados (como Stripe) se inician de inmediato y suelen reflejarse en 5 a 10 días hábiles según tu banco. Los pagos con criptomonedas (USDT) o manuales pueden requerir verificación de soporte.'
+        },
+        disputes: {
+          title: '5. Consultas y disputas de facturación',
+          body: 'Si detectas un cargo inesperado o necesitas ayuda con un pedido en {siteName}, contacta primero con soporte o abre un ticket antes de iniciar un contracargo bancario.'
+        }
+      },
+      openOrdersCta: 'Ir a Mis pedidos',
+      contactTitle: 'Soporte de facturación y reembolsos'
+    },
+    tokushoho: {
+      documentTitle: 'Divulgación de la Ley de Transacciones Comerciales (Japón)',
+      eyebrow: 'Aviso legal (Japón)',
+      title: '特定商取引法に基づく表記',
+      subtitle: 'Divulgación comercial legal para clientes en Japón que utilizan {siteName}.',
+      fields: {
+        seller: 'Operador comercial',
+        serviceName: 'Nombre del servicio',
+        address: 'Dirección comercial',
+        contact: 'Contacto / Soporte',
+        price: 'Tarifas del servicio',
+        priceValue: 'Mostradas por modelo y plan en USD en la Plaza de modelos y la página de recarga',
+        additionalFees: 'Cargos adicionales',
+        additionalFeesValue: 'Los costes de conexión a Internet corren por cuenta del cliente; las comisiones de pago, si las hubiera, se muestran antes de pagar.',
+        paymentMethods: 'Métodos de pago',
+        paymentMethodsValue: 'Tarjetas de crédito/débito (Stripe, incluyendo Apple Pay / Google Pay / JCB cuando estén habilitados) y otros métodos mostrados en el pago.',
+        paymentTiming: 'Momento del pago',
+        paymentTimingValue: 'Prepago al recargar saldo o adquirir suscripción; la recarga automática cobra al bajar del umbral configurado.',
+        deliveryTiming: 'Entrega del servicio',
+        deliveryTimingValue: 'Los créditos API y suscripciones se activan de inmediato tras confirmar el pago.',
+        returns: 'Cancelaciones y reembolsos',
+        returnsValue: 'Los créditos prepagos no utilizados pueden reembolsarse según nuestra Política de reembolsos.',
+        disclosedUponRequest: 'Se proporciona sin demora previa solicitud por correo de soporte.',
+        contactViaSupport: 'Contáctanos a través de la página de Soporte.'
+      }
     }
   },
   blog: {
     title: 'Blog',
-    description: 'Novedades del producto, notas de ingeniería y guías prácticas de nuestro equipo.',
+    description: 'Novedades del producto, notas de ingeniería de IA, comparativas y guías prácticas de integración.',
     readMore: 'Leer artículo',
     publishedAt: 'Publicado el {date}',
     backToList: 'Volver al blog',
@@ -1083,6 +1362,102 @@ export default {
       backPagesSubscribeBody: 'Nuevos artículos en tu lector en cuanto se publican. Sin cuenta ni lista de correo.',
       backPagesQuickstartPrompt: '¿Empiezas con {siteName}?',
       backPagesQuickstartAction: 'Ver inicio rápido'
+    }
+  },
+  profile: {
+    balanceNotify: {
+      webhookUrl: 'URL de alerta Webhook (Discord / Slack / JSON personalizado)',
+      webhookUrlHint: 'Endpoint HTTPS público opcional que recibe alertas JSON compatibles con Discord/Slack cuando tu saldo baja del umbral. Déjalo vacío para desactivarlo.',
+      webhookUrlPlaceholder: 'https://discord.com/api/webhooks/... o https://hooks.slack.com/services/...',
+      webhookUrlInvalid: 'Introduce una URL de webhook http:// o https:// válida.',
+      webhookUrlTooLong: 'La URL del webhook no puede superar los 500 caracteres.',
+      webhookSaved: 'URL de alerta Webhook guardada',
+      webhookCleared: 'URL de alerta Webhook eliminada',
+      webhookTestButton: 'Enviar alerta de prueba',
+      webhookTesting: 'Enviando...',
+      webhookTestSuccess: 'Alerta Webhook de prueba enviada correctamente',
+      webhookTestFailed: 'No se pudo enviar la alerta Webhook de prueba'
+    },
+  },
+  admin: {
+    groups: {
+      translationSettings: {
+        title: 'Configuración del motor de traducción',
+        description: 'Elige el proveedor de traducción (Bilibili Index-Translate o API compatible con OpenAI) compartido entre Grupos, Blog y Documentación.'
+      },
+      batchTranslate: {
+        button: 'Traducción masiva',
+        title: 'Traducción automática masiva de grupos',
+        description: 'Rellena automáticamente las traducciones faltantes de nombres y descripciones de grupos usando el proveedor configurado.',
+        targetLocales: 'Idiomas de destino',
+        selectAll: 'Seleccionar todo',
+        clearSelection: 'Limpiar',
+        overwriteLabel: 'Sobrescribir traducciones existentes',
+        overwriteHint: 'Desactivado por defecto para conservar las traducciones existentes y rellenar solo las faltantes.',
+        start: 'Iniciar traducción masiva',
+        running: 'Traduciendo...',
+        progressCurrent: 'Traduciendo "{name}" ({current}/{total})...',
+        summaryTitle: 'Resumen de traducción masiva',
+        summaryTotal: '{total} grupo(s) procesado(s)',
+        statTranslated: 'Traducidos',
+        statSkipped: 'Omitidos',
+        statFailed: 'Fallidos',
+        errorsTitle: 'Grupos con error',
+        completedSuccess: 'Traducción masiva completada: {translated} traducidos, {skipped} omitidos.',
+        completedWithErrors: 'Traducción masiva completada con errores: {translated} traducidos, {skipped} omitidos, {failed} fallidos.',
+        failed: 'Error en la traducción masiva. Verifica la configuración del proveedor e inténtalo de nuevo.'
+      }
+    },
+    channels: {
+      form: {
+        defaultPrices: 'Precios predeterminados (respaldo si ningún tramo coincide)'
+      }
+    },
+    settings: {
+      payment: {
+        providerWaffo: 'Waffo Pancake (MoR)',
+        field_taxCategory: 'Categoría fiscal',
+        field_environment: 'Entorno',
+        field_allowPromotionCodes: 'Permitir códigos promocionales',
+        field_webhookPublicKey: 'Clave pública de Webhook',
+        field_waffoMerchantIdHint: 'Merchant ID del panel de Waffo (por ejemplo, MER_xxx).',
+        field_waffoStoreIdHint: 'Store ID del panel de Waffo (por ejemplo, STO_xxx).',
+        field_waffoPrivateKeyHint: 'Clave privada RSA del comercio (PEM o Base64 PKCS#8/PKCS#1) usada para firmar solicitudes a la API de Waffo. Déjala en blanco al editar para conservar la clave guardada.',
+        field_waffoProductIdHint: 'Product ID opcional de Waffo (por ejemplo, PROD_xxx). Déjalo vacío para que el backend cree o reutilice automáticamente un producto de precio dinámico.',
+        field_waffoTaxCategoryHint: 'Categoría fiscal usada para el cálculo global de impuestos MoR de Waffo (predeterminado: saas).',
+        field_waffoEnvironmentHint: 'Selecciona auto para seguir la URL base de la API de Waffo, o fuerza el modo prod / test.',
+        field_waffoAllowPromotionCodesHint: 'Indica si los usuarios pueden introducir códigos promocionales de Waffo en el checkout alojado (predeterminado: false).',
+        field_waffoWebhookPublicKeyHint: 'Clave pública RSA opcional de Waffo (PEM o Base64) para verificar firmas de webhook. Déjala vacía para usar la clave pública integrada del entorno activo.',
+        field_waffoApiBaseHint: 'URL base de la API de Waffo Pancake. Predeterminado: https://api.waffo.ai.',
+        waffoWebhookHint: 'Configura la siguiente URL como endpoint de Webhook en el panel de Waffo para acreditar automáticamente los pedidos completados:',
+        waffoGuideSummary: 'Acepta pagos globales mediante el checkout alojado de Waffo Pancake con gestión fiscal Merchant of Record (MoR).',
+        waffoGuideStep1: 'Introduce tu Merchant ID, Store ID y clave privada RSA del panel de Waffo.',
+        waffoGuideStep2: 'Añade la URL de Webhook de abajo en el panel de Waffo (y, opcionalmente, pega una clave pública de Webhook personalizada).',
+        waffoGuideStep3: 'Elige el modo ventana emergente o redirección para el checkout alojado; los pedidos se acreditan al recibir el webhook verificado.',
+        waffoGuideNote: 'Waffo Pancake actúa como Merchant of Record (MoR). Los reembolsos automáticos por API están deshabilitados; procesa los reembolsos directamente en el panel de Waffo.',
+        waffoRefundDisabledNote: 'Los reembolsos MoR de Waffo Pancake deben procesarse en el panel de Waffo; los interruptores de reembolso automático están deshabilitados.',
+      }
+    },
+  },
+  keys: {
+    title: 'Claves API'
+  },
+  planOps: {
+    tags: {
+      recommended: 'Recomendado',
+      popular: 'Popular',
+      new: 'Nuevo'
+    }
+  },
+  availableChannels: {
+    pricing: {
+      videoPrice: 'Precio de video',
+      unitPerSecond: '/ segundo'
+    }
+  },
+  payment: {
+    methods: {
+      waffo: 'Waffo Pancake'
     }
   }
 }

@@ -130,6 +130,7 @@ describe('Public portal views & in-site status pill', () => {
     mocks.publicSettings.doc_url = ''
     mocks.publicSettings.registration_enabled = false
     mocks.publicSettings.payment_enabled = false
+    delete mocks.publicSettings.status_page_url
   })
 
   afterEach(() => {
@@ -175,7 +176,36 @@ describe('Public portal views & in-site status pill', () => {
     expect(wrapper.get('[data-testid="status-http-code"]').text()).toBe('503')
     expect(wrapper.get('[data-testid="status-scope-badge"]').text()).toContain('scopeBadges.haIngress')
     expect(wrapper.text()).toContain('states.notReadyIngress.title')
+    const externalMonitorLink = wrapper.get('[data-testid="status-external-monitor-link"]')
+    expect(externalMonitorLink.attributes('href')).toBe('https://status.weilai.chat/status/weilai')
+    expect(externalMonitorLink.attributes('target')).toBe('_blank')
+    expect(externalMonitorLink.attributes('rel')).toBe('noopener noreferrer')
     wrapper.unmount()
+  })
+
+  it('ServiceStatusView hides external monitor CTA when status_page_url is explicitly empty or unsafe', async () => {
+    globalThis.fetch = vi.fn(async () => {
+      return new Response(JSON.stringify({ status: 'ready' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }) as typeof fetch
+
+    mocks.publicSettings.status_page_url = ''
+    const emptyWrapper = mount(ServiceStatusView, {
+      global: { stubs: { PublicSiteHeader: true, PublicSiteFooter: true } },
+    })
+    await flushPromises()
+    expect(emptyWrapper.find('[data-testid="status-external-monitor-link"]').exists()).toBe(false)
+    emptyWrapper.unmount()
+
+    mocks.publicSettings.status_page_url = 'javascript:alert(1)'
+    const unsafeWrapper = mount(ServiceStatusView, {
+      global: { stubs: { PublicSiteHeader: true, PublicSiteFooter: true } },
+    })
+    await flushPromises()
+    expect(unsafeWrapper.find('[data-testid="status-external-monitor-link"]').exists()).toBe(false)
+    unsafeWrapper.unmount()
   })
 
   it('SupportView renders honest empty contact state and prefills request_id from query', async () => {
@@ -220,6 +250,83 @@ describe('Public portal views & in-site status pill', () => {
     await wrapper.get('[data-testid="quickstart-tab-anthropic"]').trigger('click')
     expect(wrapper.text()).toContain('https://api.example.invalid/v1/messages')
     expect(wrapper.text()).toContain('anthropic-version')
+    wrapper.unmount()
+  })
+
+  it('QuickstartView renders all 6 mainstream AI coding tool setup tabs with Base URL and local API key preview', async () => {
+    mocks.publicSettings.api_base_url = 'https://gateway.example.invalid/v1/'
+    const wrapper = mount(QuickstartView, {
+      global: { stubs: { PublicSiteHeader: true, PublicSiteFooter: true } },
+    })
+    await flushPromises()
+
+    const guides = wrapper.get('[data-testid="quickstart-tool-guides"]')
+    for (const id of ['claude-code', 'codex-cli', 'cursor', 'cline-roo', 'opencode', 'sdk']) {
+      expect(guides.find(`[data-testid="quickstart-tool-tab-${id}"]`).exists()).toBe(true)
+    }
+
+    // All 6 coding tool guides render visible headings & descriptions in initial DOM for crawlability
+    const overview = guides.get('[data-testid="quickstart-tool-overview"]')
+    expect(overview.findAll('h3').map(node => node.text().trim())).toEqual([
+      'Claude Code',
+      'Codex CLI',
+      'Cursor',
+      'Cline / Roo Code',
+      'OpenCode',
+      'OpenAI / Anthropic SDK',
+    ])
+    for (const id of ['claude-code', 'codex-cli', 'cursor', 'cline-roo', 'opencode', 'sdk']) {
+      const card = overview.get(`[data-testid="quickstart-tool-card-${id}"]`)
+      expect(card.findAll('p').every(p => p.text().trim().length > 0)).toBe(true)
+    }
+
+    // Default tab: Claude Code uses root URL without /v1
+    expect(guides.text()).toContain('ANTHROPIC_BASE_URL="https://gateway.example.invalid"')
+    expect(guides.text()).not.toContain('/v1/v1')
+
+    // Local preview key substitutes into snippets
+    await guides.get('[data-testid="quickstart-preview-key-input"]').setValue('sk-live-preview-123')
+    expect(guides.text()).toContain('ANTHROPIC_AUTH_TOKEN="sk-live-preview-123"')
+
+    // Codex CLI tab
+    await guides.get('[data-testid="quickstart-tool-tab-codex-cli"]').trigger('click')
+    expect(guides.text()).toContain('base_url = "https://gateway.example.invalid/v1"')
+    expect(guides.text()).toContain('export SUB2API_API_KEY="sk-live-preview-123"')
+
+    // Cursor tab
+    await guides.get('[data-testid="quickstart-tool-tab-cursor"]').trigger('click')
+    expect(guides.text()).toContain('Override OpenAI Base URL: https://gateway.example.invalid/v1')
+    expect(guides.text()).toContain('OpenAI API Key: sk-live-preview-123')
+
+    // Cline / Roo Code tab
+    await guides.get('[data-testid="quickstart-tool-tab-cline-roo"]').trigger('click')
+    expect(guides.text()).toContain('API Provider: OpenAI Compatible')
+    expect(guides.text()).toContain('Base URL: https://gateway.example.invalid/v1')
+
+    // OpenCode tab
+    await guides.get('[data-testid="quickstart-tool-tab-opencode"]').trigger('click')
+    expect(guides.text()).toContain('"baseURL": "https://gateway.example.invalid/v1"')
+    expect(guides.text()).toContain('"apiKey": "sk-live-preview-123"')
+
+    // OpenAI / Anthropic SDK tab with Python and Node toggle
+    await guides.get('[data-testid="quickstart-tool-tab-sdk"]').trigger('click')
+    expect(guides.text()).toContain('from openai import OpenAI')
+    expect(guides.text()).toContain('base_url="https://gateway.example.invalid/v1"')
+    expect(guides.text()).toContain('base_url="https://gateway.example.invalid"')
+
+    await guides.get('[data-testid="quickstart-sdk-lang-node"]').trigger('click')
+    expect(guides.text()).toContain('import OpenAI from "openai"')
+    expect(guides.text()).toContain('import Anthropic from "@anthropic-ai/sdk"')
+
+    // Copy snippet button works
+    await guides.get('[data-testid="quickstart-tool-copy-sdk-openai-node"]').trigger('click')
+    expect(mocks.copyToClipboard).toHaveBeenCalledWith(expect.stringContaining('sk-live-preview-123'))
+
+    // Internal cross-links to setup blog guides and /docs directory
+    const crosslinks = wrapper.get('[data-testid="quickstart-guides-crosslinks"]')
+    expect(crosslinks.get('[data-testid="quickstart-link-claude-code-guide"]').attributes('href')).toBe('/blog/reduce-claude-code-api-cost-guide')
+    expect(crosslinks.get('[data-testid="quickstart-link-coding-tools-guide"]').attributes('href')).toBe('/blog/cursor-cline-codex-cli-unified-api-setup')
+    expect(crosslinks.get('[data-testid="quickstart-link-docs-index"]').attributes('href')).toBe('/docs')
     wrapper.unmount()
   })
 

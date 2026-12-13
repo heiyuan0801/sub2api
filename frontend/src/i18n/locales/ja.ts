@@ -80,6 +80,9 @@ export default {
       "defaultSort": "グループの料金倍率",
       "latest": "新着順",
       "byName": "モデル名",
+      "byInputPrice": "入力単価が安い順",
+      "byOutputPrice": "出力単価が安い順",
+      "bySavings": "割引率が高い順",
       "input": "入力料金",
       "output": "出力料金",
       "cache": "キャッシュ読み取り料金",
@@ -114,6 +117,39 @@ export default {
       "modelId": "モデルID",
       "dynamicBilling": "変動料金",
       "copy": "{item}をコピー"
+    },
+    "modelPage": {
+      "breadcrumbLabel": "パンくずリスト",
+      "breadcrumbPricing": "AIモデル料金一覧",
+      "heading": "{model} API料金・ゲートウェイ",
+      "saveVsOfficial": "公式比 {percent}% OFF",
+      "seoTitle": "{model} API料金",
+      "seoTitleWithSavings": "{model} API料金 — 公式比 {percent}% OFF",
+      "seoDescription": "{model}（{provider}）を統合APIゲートウェイ経由で利用。明確なトークン単価、リアルタイムTTFT/TPS計測、即時APIキー発行に対応。",
+      "seoDescriptionWithPrice": "{model}（{provider}）を入力 {input}/1M・出力 {output}/1Mトークンから統合APIゲートウェイで利用。リアルタイム遅延計測とゼロデータ保持に対応。",
+      "seoDescriptionWithSavings": "{model}（{provider}）を公式比 {percent}% OFFで利用 — 入力 {input}/1M・出力 {output}/1Mトークンから統合APIゲートウェイで即接続。",
+      "subtitle": "{model}（{provider}）の公式料金と割引料金、利用可能グループ、リアルタイムレイテンシ、すぐ使えるAPI設定を比較できます。",
+      "ctaPlayground": "Playgroundで試す",
+      "ctaGetKey": "APIキーを取得",
+      "ctaQuickstart": "クイックスタート",
+      "pricingSectionTitle": "料金・グループ別プラン",
+      "offersTableTitle": "利用可能な全グループ料金",
+      "offersTableHint": "{model} を提供するすべてのルーティンググループの実効レートを比較できます。",
+      "performanceSectionTitle": "リアルタイム性能・稼働率",
+      "apiSectionTitle": "クイックAPI設定",
+      "apiSectionSubtitle": "ゲートウェイBase URLとモデルIDをOpenAI SDK・Anthropic SDK・Claude Code・Codex CLI・Cursorにそのまま設定できます。",
+      "curlExampleLabel": "cURLサンプル",
+      "copyCurl": "cURLをコピー",
+      "relatedTitle": "関連AIモデル",
+      "relatedSubtitle": "{siteName} で提供中の他モデルの料金とリアルタイム性能を比較。",
+      "notFoundTitle": "モデルが見つかりません",
+      "notFoundDescription": "公開モデル一覧に「{model}」が見つかりませんでした。名称変更・提供終了、またはログインが必要な場合があります。",
+      "backToCatalog": "すべてのAIモデルを見る",
+      "backToHome": "ホームへ戻る",
+      "loadErrorTitle": "モデル料金を読み込めませんでした",
+      "loadErrorDescription": "現在モデルカタログに接続できません。しばらくしてから再試行してください。",
+      "pageLink": "料金ページ",
+      "openDedicatedPage": "{model} の専用料金ページを開く"
     },
     "performance": {
       "range": "期間",
@@ -364,7 +400,7 @@ export default {
     "empty": "表示できるグループがありません",
     "loadFailed": "モデル広場を読み込めませんでした",
     "noSearchResult": "一致するモデルがありません",
-    "anonymousHint": "ログインすると、専用グループと個別料金を確認できます",
+    "anonymousHint": "公開中のモデルのみ表示しています。ログインすると追加のフラッグシップモデル・専用グループ・個別料金が利用可能になる場合があります。",
     "filters": {
       "platformLabel": "プラットフォーム",
       "groupLabel": "グループ",
@@ -409,7 +445,8 @@ export default {
       "perUnitRequest": "/ リクエスト",
       "perUnitImage": "/ 枚",
       "perRequest": "リクエストごと",
-      "perImage": "画像ごと"
+      "perImage": "画像ごと",
+      "copyModelId": "モデルID {model} をコピー"
     },
     "nav": {
       "login": "ログイン",
@@ -562,7 +599,39 @@ export default {
     "important": "重要",
     "warning": "警告",
     "caution": "注意",
-    "articles": "記事"
+    "articles": "記事",
+    "categoryTranslateAll": "全カテゴリーを自動翻訳",
+    "categoryI18nTitle": "カテゴリーの多言語名",
+    "categoryI18nHint": "空欄の場合はデフォルトのカテゴリー名が表示されます。",
+    "categoryAutoTranslate": "自動翻訳",
+    "categoryTranslating": "翻訳中...",
+    "categoryTranslateProgress": "カテゴリーを翻訳中 ({current}/{total})...",
+    "categoryTranslateSuccess": "カテゴリーの翻訳を入力しました。保存して適用してください。",
+    "categoryTranslateFailed": "カテゴリーの翻訳に失敗しました。翻訳設定を確認して再試行してください。",
+    "categoryTranslateAllSuccess": "カテゴリーの翻訳が完了しました：{translated} 件更新、{skipped} 件スキップ。",
+    "categoryTranslateAllWithErrors": "カテゴリーの翻訳が完了しました（エラーあり）：{translated} 件更新、{skipped} 件スキップ、{failed} 件失敗。",
+    "translation": {
+      "title": "記事の多言語翻訳",
+      "hint": "設定済みの翻訳プロバイダー（Bilibili または OpenAI 互換 API）を使用して、タイトル・概要・SEO 項目・Markdown 本文をバックグラウンドで翻訳します。記事の公開に合わせて各言語版も公開されます。",
+      "settings": "翻訳エンジン設定",
+      "source": "原文の言語",
+      "queue": "翻訳をキューに追加",
+      "queueing": "送信中...",
+      "selectAll": "すべて選択",
+      "selectNone": "選択解除",
+      "missing": "未翻訳",
+      "queued": "待機中",
+      "running": "翻訳中",
+      "ready": "公開待ち",
+      "live": "公開中",
+      "stale": "原文更新あり",
+      "failed": "失敗",
+      "retrying": "再試行待ち",
+      "open": "翻訳を表示",
+      "statusFailed": "翻訳ステータスを読み込めませんでした。",
+      "queuedToast": "翻訳ジョブをキューに追加しました。バックグラウンドで実行されます。",
+      "availableLanguages": "他の言語で読む"
+    }
   },
   "home": {
     "viewOnGithub": "GitHubで見る",
@@ -634,6 +703,8 @@ export default {
   "nav": {
     "dashboard": "ダッシュボード",
     "apiKeys": "APIキー",
+    "playground": "プレイグラウンド",
+    "playgroundDescription": "ストリーミング応答とコスト削減をリアルタイムでテスト",
     "usage": "利用履歴",
     "profile": "プロフィール",
     "modelPlaza": "モデル広場",
@@ -657,22 +728,59 @@ export default {
       "account": "アカウント設定"
     }
   },
+  "errors": {
+    "pageNotFound": "ページが見つかりません",
+    "pageNotFoundDescription": "お探しのページは存在しないか、移動された可能性があります。",
+    "goBack": "前のページへ戻る",
+    "goToDashboard": "ダッシュボードへ",
+    "goToHome": "ホームへ戻る",
+    "needHelp": "お困りですか？",
+    "contactSupport": "サポートに問い合わせる"
+  },
   "seo": {
     "download": {
       "title": "WeiLai デスクトップ版をダウンロード",
       "description": "macOS と Windows 向けの AI コーディングアシスタント WeiLai の最新版とリリースノート。"
     },
     "home": {
-      "title": "AIモデル APIゲートウェイ",
-      "description": "統一APIでAIモデルに接続し、モデルの料金と導入ガイドを確認できます。"
+      "title": "Claude・GPT・Gemini対応 統合AI APIゲートウェイ",
+      "description": "ひとつのゲートウェイで複数のプロバイダーの AI モデルに接続し、API キー、リクエストの使用量、コストをまとめて管理できます。"
     },
     "market": {
-      "title": "モデルマーケット",
-      "description": "AIモデルの入力・出力・キャッシュ料金をグループ別に比較できます。"
+      "title": "AIモデル料金比較・API価格",
+      "description": "公開 AI モデルの入力・出力・キャッシュトークン単価を比較できます。ログインするとアカウントのグループで利用可能なモデルとレートを確認できます。"
     },
     "docs": {
       "title": "APIドキュメント",
-      "description": "AI APIの接続、クライアントの設定、APIキーの管理方法をご案内します。"
+      "description": "統合AI APIの接続手順、OpenAI/Anthropic/Gemini SDK設定、コーディングエージェント連携、APIキー管理方法を解説。"
+    },
+    "quickstart": {
+      "title": "クイックスタート — Claude Code・Cursor・Codex CLI対応",
+      "description": "APIキー発行から最初のストリーミング呼び出しまで数分で完了。Claude Code・Cursor・Codex CLIや主要SDKの設定手順を掲載。"
+    },
+    "status": {
+      "title": "サービスステータス",
+      "description": "AI APIゲートウェイのリアルタイム稼働状況、イングレス準備状態、推論エンドポイントの応答レイテンシを確認できます。"
+    },
+    "support": {
+      "title": "サポート・ヘルプセンター",
+      "description": "Request IDを使ったトラブルシューティング、ドキュメント案内、技術・請求に関するお問い合わせ窓口をご案内します。"
+    },
+    "terms": {
+      "title": "利用規約・同意文書",
+      "description": "AI APIゲートウェイのご利用に適用される利用規約、適正利用ポリシー、および法的同意文書をご確認いただけます。"
+    },
+    "privacy": {
+      "title": "プライバシーとゼロデータ保持ポリシー",
+      "description": "APIプロンプトや出力を保存・学習利用しない厳格なゼロデータ保持（ZDR）方針、最小限の課金ログ、GDPR対応について説明します。"
+    },
+    "refundPolicy": {
+      "title": "返金ポリシー",
+      "description": "未使用プリペイドAPIクレジットの返金条件、セルフサービス返金手順、対象外項目、および返金処理期間の明確なルールをご案内します。"
+    },
+    "tokushoho": {
+      "title": "特定商取引法に基づく表記",
+      "description": "日本のお客様向けの特定商取引法に基づく法定表記。事業者情報、サービス料金、支払方法、提供時期、返金規定を掲載しています。"
     }
   },
   "themeConfig": {
@@ -764,7 +872,10 @@ export default {
       "quickstart": "クイックスタート",
       "serviceStatus": "サービスステータス",
       "support": "サポート",
-      "terms": "利用規約"
+      "terms": "利用規約",
+      "privacy": "プライバシーポリシー",
+      "refundPolicy": "返金ポリシー",
+      "tokushoho": "特定商取引法に基づく表記"
     },
     "quickstart": {
       "documentTitle": "クイックスタートガイド",
@@ -854,6 +965,7 @@ export default {
       "title": "サービスステータス",
       "subtitle": "HAエッジの /ingress-ready を優先確認し、単機構成では /api/v1/status へフォールバックして観測範囲を明示します。",
       "refresh": "再チェック",
+      "openExternalMonitor": "リアルタイム監視ページを開く",
       "checking": "確認中...",
       "probeTarget": "確認対象エンドポイント",
       "httpStatus": "HTTPステータス",
@@ -989,24 +1101,191 @@ export default {
     "terms": {
       "documentTitle": "利用規約・同意文書",
       "eyebrow": "ポリシーと規約",
-      "title": "利用規約・同意文書",
-      "subtitle": "サイト運営者がログイン同意設定を通じて公開している公式文書です。",
+      "title": "利用規約",
+      "subtitle": "{siteName} の利用に関する正式な法的規約です。製品利用ルール、課金・返金、ゼロデータ保持、免責事項および規約違反時の措置を定めます。",
       "updatedAt": "最終更新：{date}",
       "openDocument": "文書を読む",
-      "availableDocumentsTitle": "公開中の規約文書",
-      "pendingReviewTitle": "利用規約は運営確認・公開待ちです",
-      "pendingReviewDescription": "現在公開設定されたログイン同意文書はありません。仮の規約文面は自動生成せず、運営による正式公開後に掲載されます。",
-      "emptyDocumentBadge": "本文未登録",
+      "availableDocumentsTitle": "公式規約文書一覧",
+      "summaryTitle": "アカウント登録・ログインおよび API 利用による同意",
+      "summaryBody": "アカウント登録、ログイン、プリペイドクレジットやサブスクリプションの購入、または {siteName} の API エンドポイントの利用を行うことにより、お客様は本利用規約ならびにプライバシー・ゼロデータ保持ポリシーおよび返金ポリシーに法的に拘束されることに同意したものとみなされます。",
+      "sections": {
+        "serviceAccount": {
+          "title": "1. サービス範囲とアカウントセキュリティ",
+          "body": "{siteName} は開発者・法人向けに統合プロトコル互換、リアルタイム従量計測、およびアクセス制御を提供する商用 AI API ゲートウェイです：",
+          "itemEligibility": "お客様は 18 歳以上（または居住地域の成人年齢以上）であり、法人を代表して利用する場合は当該法人を本規約に拘束する正当な権限を有しているものとします。",
+          "itemSecurity": "ログイン認証情報、二要素認証（TOTP/Passkey）、およびアカウントに発行されたすべての API キーの管理責任はお客様にあり、漏洩が疑われる場合は直ちにキーを失効させサポートへご連絡ください。"
+        },
+        "usageRules": {
+          "title": "2. 製品利用ルールと禁止事項",
+          "body": "{siteName} を経由するすべての API 通信は、適法かつ公正な利用基準を満たす必要があります：",
+          "itemLawful": "適用される国内外の法令および輸出管理規制を遵守し、適法な商用・研究・ソフトウェア開発目的でのみ利用してください。",
+          "itemNoAbuse": "違法行為、児童性的搾取（CSAM）、暴力・テロ、マルウェア、フィッシング、詐欺、プライバシー侵害、または知的財産権侵害に該当するコンテンツの生成・配布・支援を厳禁します。",
+          "itemNoBypass": "レート制限・同時実行数・利用上限・課金計測の回避、複数アカウントによる無料枠の不正取得、DDoS・無断の侵入テスト、リバースエンジニアリング、または規約違反の再販・認証共有を禁止します。",
+          "itemUpstream": "すべてのリクエストは、接続先の上流 AI モデルプロバイダーが定める利用規約および安全ガイドラインにも準拠する必要があります。"
+        },
+        "billingRefunds": {
+          "title": "3. 課金・プリペイドクレジット・返金",
+          "body": "{siteName} は公開モデルに対して透明性の高いリアルタイム計測と明確な課金を提供します：",
+          "itemPricing": "トークン単価（入力・出力・キャッシュ）およびリクエスト単価は公開されており、API 処理完了時に実績に応じて自動課金されます。",
+          "itemPayment": "決済は PCI 準拠の決済代行事業者または Merchant of Record により安全に処理され、適用税額は決済時に表示されます。電子領収書（Payment Receipt）は管理画面からダウンロード可能です。",
+          "itemRefunds": "未使用残高や重複課金の返金条件・手続きは返金ポリシーに従います。消費済みクレジット、特典・プロモーション枠、規約違反に関連する残高は返金対象外です。",
+          "refundPolicyCta": "返金ポリシーの全文を読む"
+        },
+        "privacyZdr": {
+          "title": "4. データプライバシーとゼロデータ保持（ZDR）",
+          "body": "{siteName} はプライバシー最優先のパススルー型 API ゲートウェイとして設計されています：",
+          "itemZeroRetention": "API プロンプト、システム指示、ツール呼び出し、および生成結果はメモリ上でストリーミング処理され、永続ログには保存されず、AI モデルの学習にも一切使用されません。",
+          "itemMetadata": "正確な課金・障害調査・不正防止のため、内容を含まない最小限のメタデータ（日時、モデル ID、トークン数、USD 課金額、HTTP ステータス、リクエスト ID、一時的セキュリティ情報）のみを記録します。プロフィール画面から GDPR に基づくデータエクスポートおよびアカウント削除が可能です。",
+          "privacyPolicyCta": "プライバシー・ZDR ポリシーの全文を読む"
+        },
+        "disclaimers": {
+          "title": "5. サービス可用性・免責事項・責任制限",
+          "body": "{siteName} の利用に適用される免責および責任制限は以下のとおりです：",
+          "itemAsIs": "本サービスおよびすべての API は「現状有姿（AS IS）」かつ「提供可能な範囲（AS AVAILABLE）」で提供され、商品性、特定目的適合性、非侵害、または無中断・無エラー動作について明示・黙示を問わず一切の保証を行いません。",
+          "itemAiOutput": "AI モデルの出力は確率的であり誤りを含む可能性があります。生成結果の正確性・適法性・適合性は保証されず、本番環境や医療・法律・金融等の重要判断に使用する前にお客様自身の責任で検証する必要があります。",
+          "itemUpstreamOutage": "上流プロバイダーの障害・レート制限・モデル廃止、計画メンテナンス、通信障害、または不可抗力に起因する遅延・中断について当プラットフォームは責任を負いません。",
+          "itemLiabilityCap": "法令で許容される最大限の範囲において、間接損害・付随的損害・逸失利益について責任を負わず、当プラットフォームの賠償責任総額は請求事由発生前 12 か月間にお客様が実際に支払った利用料金（支払いがない場合は 100 米ドル）または法令上の最低限度を上限とします。"
+        },
+        "userBreach": {
+          "title": "6. 規約違反時の措置と損害賠償責任",
+          "body": "プラットフォームの安全性と決済コンプライアンスを守るため、{siteName} は違反行為に対して厳格に対処します：",
+          "itemEnforcement": "本規約違反、不正利用、違法行為、または決済不正が確認あるいは合理的に疑われる場合、事前通知なく直ちにレート制限、API キー失効、残高凍結、アカウント停止または永久削除を行うことができ、違反関連費用は返金されません。",
+          "itemChargeback": "API クレジット消費後に正当な理由なくチャージバック（決済異議申し立て）を行う行為は重大な規約違反となり、直ちにアカウント停止・キー失効・クレジット回収を行い、利用ログおよび領収書を決済ネットワークへ提出します。",
+          "itemAccountability": "お客様のアカウントおよび発行された API キーを通じて実行されたすべてのリクエスト、送信内容、下流アプリおよび発生費用について、お客様が一切の法的・金銭的責任を負います。",
+          "itemIndemnification": "お客様の規約違反、法令違反、または第三者の権利侵害に起因して当プラットフォームや運営者に生じた第三者からの請求、規制当局の制裁金、上流プロバイダーからの違約金、損害および合理的な弁護士費用について、お客様は当プラットフォームを防御・補償するものとします。"
+        },
+        "ipChanges": {
+          "title": "7. 知的財産権・規約変更・紛争解決",
+          "body": "{siteName} における権利帰属、規約改定および紛争解決手続きは以下のとおりです：",
+          "itemOwnership": "適用法令および上流プロバイダーの規約の範囲内で、入力プロンプトおよび生成出力の権利はお客様に帰属します。プラットフォームのソフトウェア、UI、商標およびドキュメントに関する知的財産権は当プラットフォームおよびライセンサーに帰属します。",
+          "itemModifications": "重要な規約改定についてはサイト上の告知、メール、または効力発生日の更新により事前通知します。発効日以降も継続して利用された場合、改定後の規約に同意したものとみなされます。",
+          "itemDisputes": "本規約またはサービスに関する紛争は、まず公式サポート窓口を通じた誠実な協議により解決を図り、解決しない場合は運営事業者の所在法域の適用法に従って解決するものとします。"
+        }
+      },
       "contactNoteTitle": "規約や課金に関するお問い合わせ",
       "contactNoteEmpty": "公開連絡先はまだ設定されていません。",
+      "corePoliciesTitle": "プライバシーおよび返金ポリシー",
+      "privacyCardHint": "プロンプト・出力のゼロデータ保持ポリシー",
+      "refundCardHint": "未使用クレジットの返金条件とセルフサービス手順",
       "backToQuickstart": "クイックスタート",
       "goToSupport": "サポート",
       "goToLogin": "ログイン"
+    },
+    "privacy": {
+      "documentTitle": "プライバシーとゼロデータ保持ポリシー",
+      "eyebrow": "プライバシーとデータ管理",
+      "title": "プライバシーとゼロデータ保持ポリシー",
+      "subtitle": "{siteName} における API トラフィック、課金メタデータ、およびアカウント情報の厳格なゼロデータ保持（Zero Data Retention）方針をご説明します。",
+      "zdrHighlightTitle": "API プロンプトおよび生成結果のゼロデータ保持",
+      "zdrHighlightBody": "{siteName} は API プロンプト、システム指示、モデルの生成結果を永続ログに保存せず、顧客の推論データを AI モデルの学習に使用することもありません。",
+      "sections": {
+        "noStorage": {
+          "title": "1. 保存および学習に使用しないデータ",
+          "body": "{siteName} は開発者のプライバシーを重視するパススルー API ゲートウェイとして動作します：",
+          "itemPrompts": "プロンプト、チャットメッセージ、ツール呼び出し、生成された出力はメモリ上でストリーミング転送され、配信後直ちに破棄されます。",
+          "itemTraining": "顧客の推論ペイロードがモデルの学習、ファインチューニング、またはデータセット作成のために保持されることはありません。",
+          "itemTransit": "お客様のアプリケーション、当ゲートウェイ、および上流モデルプロバイダー間の通信はすべて TLS で暗号化されます。"
+        },
+        "metadataLogged": {
+          "title": "2. 記録する課金・運用メタデータ",
+          "body": "正確な課金計算、レート制限、障害調査のため、内容を含まない最小限のメタデータのみを記録します：",
+          "itemUsage": "リクエスト日時、モデル ID、API キー参照、入力/出力/キャッシュトークン数、および USD 課金額。",
+          "itemDiagnostics": "HTTP ステータスコード、レイテンシ、サポート調査用のリクエスト ID（X-Client-Request-ID / X-Request-ID）。",
+          "itemSecurity": "ゲートウェイの可用性保護および ACL 適用に必要な一時的な IP・不正利用防止テレメトリ。"
+        },
+        "accountBilling": {
+          "title": "3. アカウント・請求および決済情報",
+          "body": "{siteName} でアカウントを作成または残高をチャージする際、サービス運営に必要な最小限の情報のみを保存します：",
+          "itemProfile": "アカウントメール、認証連携、領収書（Payment Receipt）発行用の任意請求先情報（会社名/氏名、住所、国、VAT/税番号）、および注文履歴。",
+          "itemProcessors": "カード番号などの機密決済情報は PCI 準拠の決済代行業者（Stripe、Airwallex 等）が直接処理し、当社サーバーには保存されません。"
+        },
+        "upstreamSecurity": {
+          "title": "4. 上流 AI プロバイダーとセキュリティ管理",
+          "body": "{siteName} 経由のリクエストは商用 AI API エンドポイントへ転送されます。スコープ付き API キー、利用上限、2 段階認証（TOTP）、パスキーでワークスペースを保護できます。"
+        },
+        "cookies": {
+          "title": "5. 必須 Cookie のみを使用",
+          "body": "{siteName} は認証セッション、セキュリティトークン、テーマ設定および言語選択に必要な最小限の Cookie・ローカルストレージのみを使用します。第三者の広告トラッカーやクロスサイト追跡 Cookie は使用しません。"
+        },
+        "dataRights": {
+          "title": "6. アカウント情報の管理",
+          "body": "プロフィール設定からいつでも請求先情報の更新・削除や API キーの即時失効が可能です。プライバシーに関するお問い合わせは {siteName} サポートまでご連絡ください。",
+          "managePrivacyCta": "プロフィールでプライバシー・データ設定を開く"
+        }
+      },
+      "contactTitle": "プライバシーおよびデータ保護に関するお問い合わせ",
+      "discordSupport": "Discord サポート"
+    },
+    "refundPolicy": {
+      "documentTitle": "返金ポリシー",
+      "eyebrow": "課金と返金",
+      "title": "返金ポリシー",
+      "subtitle": "{siteName} における未使用クレジットの返金条件、セルフサービス申請手順、および処理期間をご案内します。",
+      "summaryTitle": "未使用プリペイドクレジットの透明な返金対応",
+      "summaryBody": "{siteName} の返金対応決済手段でチャージされた未使用クレジットは、元の決済方法への返金対象となり、注文履歴ページから即座に返金見積もりを確認できます。",
+      "sections": {
+        "eligibility": {
+          "title": "1. 返金対象となるケース",
+          "body": "以下の場合に返金を申請できます：",
+          "itemUnused": "返金対応決済手段（Stripe 等）で完了した残高チャージ注文のうち未使用のプリペイドクレジット。",
+          "itemDuplicate": "誤操作による重複課金、または確認されたプラットフォーム側の課金エラー。",
+          "itemPartial": "一部使用済み注文に対する部分返金にも対応しており、残存未使用クレジットに基づく見積もりが自動算出されます。"
+        },
+        "exclusions": {
+          "title": "2. 返金対象外となる項目",
+          "itemConsumed": "モデル API リクエストおよびトークン消費により既に使用されたクレジット。",
+          "itemBonus": "プロモーションクレジット、チャージボーナス、紹介リベート、および引き換えコードによる付与分。",
+          "itemAbuse": "不正行為、チャージバック悪用、または利用規約違反により停止されたアカウントの残高。"
+        },
+        "selfService": {
+          "title": "3. セルフサービス返金手順",
+          "body": "対象の残高チャージ注文はコンソールから直接返金申請できます：",
+          "step1": "ログインしてダッシュボードの「注文履歴」を開きます。",
+          "step2": "対象の完了済み残高注文で「返金を申請」をクリックし、即時に算出される返金対象クレジットと返金額を確認します。",
+          "step3": "簡単な理由を入力して確定すると、未使用クレジットが差し引かれ、元の決済手段へ返金処理が開始されます。"
+        },
+        "processing": {
+          "title": "4. 処理期間と決済手段について",
+          "body": "承認されたカード/Stripe 返金は直ちに開始され、通常 5〜10 営業日以内にカード明細へ反映されます（発行会社により異なります）。暗号資産（USDT）等の決済手段はサポート確認が必要な場合があります。"
+        },
+        "disputes": {
+          "title": "5. 請求に関するご質問と異議申し立て",
+          "body": "{siteName} のご請求に心当たりがない場合や注文についてご不明点がある場合は、カード会社へチャージバックを申請する前にサポートまたはチケットでお問い合わせください。"
+        }
+      },
+      "openOrdersCta": "注文履歴を開く",
+      "contactTitle": "請求・返金サポート"
+    },
+    "tokushoho": {
+      "documentTitle": "特定商取引法に基づく表記",
+      "eyebrow": "法定表記（日本）",
+      "title": "特定商取引法に基づく表記",
+      "subtitle": "日本国内から {siteName} をご利用のお客様向けの特定商取引法に基づく表記です。",
+      "fields": {
+        "seller": "販売事業者",
+        "serviceName": "サービス名称",
+        "address": "所在地",
+        "contact": "お問い合わせ先",
+        "price": "販売価格",
+        "priceValue": "モデル広場およびチャージ画面にて各モデル・プランの USD 価格を表示",
+        "additionalFees": "商品代金以外の必要料金",
+        "additionalFeesValue": "インターネット接続・通信費はお客様のご負担となります。決済手数料が発生する場合は決済画面にて事前に表示されます。",
+        "paymentMethods": "お支払方法",
+        "paymentMethodsValue": "クレジットカード・デビットカード（Stripe、対応時は Apple Pay / Google Pay / JCB を含む）および決済画面に表示される決済手段。",
+        "paymentTiming": "お支払時期",
+        "paymentTimingValue": "残高チャージまたはサブスクリプション購入時に前払い決済。オートチャージ有効時は設定しきい値を下回った際に自動決済されます。",
+        "deliveryTiming": "サービスの提供時期",
+        "deliveryTimingValue": "決済完了確認後、直ちに API クレジットまたはサブスクリプションが付与されます。",
+        "returns": "返品・キャンセル・返金",
+        "returnsValue": "未使用のプリペイド残高は当サイトの返金ポリシーに基づき返金申請が可能です。",
+        "disclosedUponRequest": "サポート窓口までご請求いただいた場合、遅滞なく開示いたします。",
+        "contactViaSupport": "サポートページよりお問い合わせください。"
+      }
     }
   },
   "blog": {
     "title": "ブログ",
-    "description": "製品のアップデート、技術ノート、活用ガイドをお届けします。",
+    "description": "製品アップデート、AIエンジニアリング記事、ベンチマーク、導入ガイドをお届けします。",
     "readMore": "記事を読む",
     "publishedAt": "公開日：{date}",
     "backToList": "ブログ一覧に戻る",
@@ -1071,6 +1350,102 @@ export default {
       "backPagesSubscribeBody": "新しい記事を RSS リーダーで受け取れます。アカウント登録は不要です。",
       "backPagesQuickstartPrompt": "{siteName} は初めてですか？",
       "backPagesQuickstartAction": "クイックスタートを見る"
+    }
+  },
+  "profile": {
+    "balanceNotify": {
+      "webhookUrl": "Webhook アラート URL（Discord / Slack / カスタム JSON）",
+      "webhookUrlHint": "残高がしきい値を下回った際に Discord/Slack 互換の JSON 通知を受け取る任意の公開 HTTPS Webhook URL。空欄にすると無効になります。",
+      "webhookUrlPlaceholder": "https://discord.com/api/webhooks/... または https://hooks.slack.com/services/...",
+      "webhookUrlInvalid": "有効な http:// または https:// の Webhook URL を入力してください。",
+      "webhookUrlTooLong": "Webhook URL は 500 文字以内で入力してください。",
+      "webhookSaved": "Webhook アラート URL を保存しました",
+      "webhookCleared": "Webhook アラート URL を削除しました",
+      "webhookTestButton": "テスト通知を送信",
+      "webhookTesting": "送信中...",
+      "webhookTestSuccess": "テスト Webhook 通知を送信しました",
+      "webhookTestFailed": "テスト Webhook 通知の送信に失敗しました"
+    },
+  },
+  "admin": {
+    "groups": {
+      "translationSettings": {
+        "title": "翻訳エンジン設定",
+        "description": "グループ・ブログ・ドキュメントで共有される翻訳プロバイダー（Bilibili Index-Translate または OpenAI 互換 API）を選択します。"
+      },
+      "batchTranslate": {
+        "button": "一括翻訳",
+        "title": "グループの一括自動翻訳",
+        "description": "設定済みの翻訳プロバイダーを使用して、すべてのグループの未翻訳の名称と説明を自動で補完します。",
+        "targetLocales": "対象言語",
+        "selectAll": "すべて選択",
+        "clearSelection": "クリア",
+        "overwriteLabel": "既存の翻訳を上書きする",
+        "overwriteHint": "デフォルトではオフになっており、既存の翻訳を保持したまま未入力の言語のみを補完します。",
+        "start": "一括翻訳を開始",
+        "running": "翻訳中...",
+        "progressCurrent": "「{name}」を翻訳中 ({current}/{total})...",
+        "summaryTitle": "一括翻訳の結果",
+        "summaryTotal": "{total} 件のグループを処理",
+        "statTranslated": "翻訳済み",
+        "statSkipped": "スキップ",
+        "statFailed": "失敗",
+        "errorsTitle": "失敗したグループ",
+        "completedSuccess": "一括翻訳が完了しました：{translated} 件翻訳、{skipped} 件スキップ。",
+        "completedWithErrors": "一括翻訳が完了しました（エラーあり）：{translated} 件翻訳、{skipped} 件スキップ、{failed} 件失敗。",
+        "failed": "一括翻訳に失敗しました。翻訳設定を確認して再試行してください。"
+      }
+    },
+    "channels": {
+      "form": {
+        "defaultPrices": "デフォルト料金（該当区間がない場合に適用）"
+      }
+    },
+    "settings": {
+      "payment": {
+        "providerWaffo": "Waffo Pancake (MoR)",
+        "field_taxCategory": "税務カテゴリ",
+        "field_environment": "環境",
+        "field_allowPromotionCodes": "プロモーションコードを許可",
+        "field_webhookPublicKey": "Webhook 公開鍵",
+        "field_waffoMerchantIdHint": "Waffo ダッシュボードで取得した Merchant ID（例: MER_xxx）。",
+        "field_waffoStoreIdHint": "Waffo ダッシュボードで取得した Store ID（例: STO_xxx）。",
+        "field_waffoPrivateKeyHint": "Waffo API リクエストの署名に使用するマーチャント RSA 秘密鍵（PEM または Base64 形式の PKCS#8 / PKCS#1）。編集時に空欄にすると保存済みの鍵を保持します。",
+        "field_waffoProductIdHint": "任意の Waffo 商品 ID（例: PROD_xxx）。空欄にすると、デフォルトの動的価格商品を自動作成または再利用します。",
+        "field_waffoTaxCategoryHint": "Waffo MoR のグローバル税金計算に使用される税務カテゴリ（デフォルト: saas）。",
+        "field_waffoEnvironmentHint": "auto で API ベース URL に自動追従するか、prod / test を明示的に指定します。",
+        "field_waffoAllowPromotionCodesHint": "ホスト型チェックアウト画面でプロモーションコードの入力を許可するかどうか（デフォルト: false）。",
+        "field_waffoWebhookPublicKeyHint": "Webhook 署名検証用の任意の Waffo RSA 公開鍵（PEM または Base64）。空欄時は対象環境の組み込み公開鍵を使用します。",
+        "field_waffoApiBaseHint": "Waffo Pancake API のベース URL。デフォルト: https://api.waffo.ai。",
+        "waffoWebhookHint": "ホスト型チェックアウト完了後に注文を自動反映するため、以下の URL を Waffo ダッシュボードの Webhook エンドポイントとして設定してください:",
+        "waffoGuideSummary": "Merchant of Record (MoR) 税務処理を備えた Waffo Pancake ホスト型チェックアウトでグローバル決済を受け付けます。",
+        "waffoGuideStep1": "Waffo ダッシュボードから Merchant ID、Store ID、および RSA 秘密鍵を入力します。",
+        "waffoGuideStep2": "以下の Webhook URL を Waffo ダッシュボードに登録します（必要に応じてカスタム Webhook 公開鍵も入力します）。",
+        "waffoGuideStep3": "ホスト型チェックアウトのポップアップまたはリダイレクト方式を選択します。注文は検証済み Webhook 受信時に確定します。",
+        "waffoGuideNote": "Waffo Pancake は Merchant of Record (MoR) として機能するため、自動 API 返金は無効です。返金は Waffo ダッシュボードから直接行ってください。",
+        "waffoRefundDisabledNote": "Waffo Pancake (MoR) の返金は Waffo ダッシュボードで行う必要があるため、自動返金トグルは無効化されています。"
+      }
+    },
+  },
+  "keys": {
+    "title": "APIキー"
+  },
+  "planOps": {
+    "tags": {
+      "recommended": "おすすめ",
+      "popular": "人気",
+      "new": "新着"
+    }
+  },
+  "availableChannels": {
+    "pricing": {
+      "videoPrice": "動画料金",
+      "unitPerSecond": "/ 秒"
+    }
+  },
+  "payment": {
+    "methods": {
+      "waffo": "Waffo Pancake"
     }
   }
 }

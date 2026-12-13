@@ -6723,6 +6723,175 @@
             </div>
           </div>
 
+          <!-- Receipt & Brand Support Settings -->
+          <div class="card" data-testid="receipt-brand-support-card">
+            <div
+              class="border-b border-gray-100 px-6 py-4 dark:border-dark-700"
+            >
+              <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+                {{ t("admin.settings.receiptSupport.title") }}
+              </h2>
+              <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                {{ t("admin.settings.receiptSupport.description") }}
+              </p>
+            </div>
+            <div class="space-y-6 p-6">
+              <!-- Public Support Channels -->
+              <div>
+                <h3 class="text-sm font-medium text-gray-900 dark:text-white">
+                  {{ t("admin.settings.receiptSupport.supportChannelsTitle") }}
+                </h3>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  {{ t("admin.settings.receiptSupport.supportChannelsHint") }}
+                </p>
+                <div class="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
+                  <div>
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.receiptSupport.supportEmail") }}
+                    </label>
+                    <input
+                      v-model="form.support_email"
+                      type="email"
+                      class="input"
+                      :placeholder="t('admin.settings.receiptSupport.supportEmailPlaceholder')"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.receiptSupport.supportDiscordUrl") }}
+                    </label>
+                    <input
+                      v-model="form.support_discord_url"
+                      type="url"
+                      class="input font-mono text-sm"
+                      :placeholder="t('admin.settings.receiptSupport.supportDiscordUrlPlaceholder')"
+                    />
+                    <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                      {{ t("admin.settings.receiptSupport.supportDiscordUrlHint") }}
+                    </p>
+                  </div>
+                  <div class="md:col-span-2">
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.receiptSupport.statusPageUrl") }}
+                    </label>
+                    <input
+                      v-model="form.status_page_url"
+                      type="url"
+                      class="input font-mono text-sm"
+                      :placeholder="t('admin.settings.receiptSupport.statusPageUrlPlaceholder')"
+                    />
+                    <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                      {{ t("admin.settings.receiptSupport.statusPageUrlHint") }}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Payment Receipt Seller Info -->
+              <div class="border-t border-gray-100 pt-5 dark:border-dark-700">
+                <h3 class="text-sm font-medium text-gray-900 dark:text-white">
+                  {{ t("admin.settings.receiptSupport.merchantTitle") }}
+                </h3>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  {{ t("admin.settings.receiptSupport.merchantHint") }}
+                </p>
+                <div class="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
+                  <div>
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.receiptSupport.merchantName") }}
+                    </label>
+                    <input
+                      v-model="form.receipt_merchant_name"
+                      type="text"
+                      class="input"
+                      :placeholder="t('admin.settings.receiptSupport.merchantNamePlaceholder')"
+                    />
+                    <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                      {{ t("admin.settings.receiptSupport.merchantNameHint") }}
+                    </p>
+                  </div>
+                  <div>
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.receiptSupport.merchantEmail") }}
+                    </label>
+                    <input
+                      v-model="form.receipt_merchant_email"
+                      type="email"
+                      class="input"
+                      :placeholder="t('admin.settings.receiptSupport.merchantEmailPlaceholder')"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.receiptSupport.merchantTaxId") }}
+                    </label>
+                    <input
+                      v-model="form.receipt_merchant_tax_id"
+                      type="text"
+                      class="input font-mono text-sm"
+                      :placeholder="t('admin.settings.receiptSupport.merchantTaxIdPlaceholder')"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.receiptSupport.footerNote") }}
+                    </label>
+                    <input
+                      v-model="form.receipt_footer_note"
+                      type="text"
+                      class="input"
+                      :placeholder="t('admin.settings.receiptSupport.footerNotePlaceholder')"
+                    />
+                  </div>
+                  <div class="md:col-span-2">
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.receiptSupport.merchantAddress") }}
+                    </label>
+                    <textarea
+                      v-model="form.receipt_merchant_address"
+                      rows="3"
+                      class="input"
+                      :placeholder="t('admin.settings.receiptSupport.merchantAddressPlaceholder')"
+                    ></textarea>
+                  </div>
+                  <div class="md:col-span-2 border-t border-gray-100 pt-5 dark:border-dark-700">
+                    <label
+                      class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.receiptSupport.jpTokushohoTitle") }}
+                    </label>
+                    <textarea
+                      v-model="form.jp_tokushoho_content_md"
+                      rows="5"
+                      class="input font-mono text-xs"
+                      :placeholder="t('admin.settings.receiptSupport.jpTokushohoPlaceholder')"
+                      data-testid="jp-tokushoho-textarea"
+                    ></textarea>
+                    <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                      {{ t("admin.settings.receiptSupport.jpTokushohoHint") }}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Custom Menu Items -->
           <div class="card">
             <div
@@ -9790,6 +9959,15 @@ const form = reactive<SettingsForm>({
   site_subtitle: "Subscription to API Conversion Platform",
   api_base_url: "",
   contact_info: "",
+  support_discord_url: "",
+  support_email: "",
+  status_page_url: "",
+  receipt_merchant_name: "",
+  receipt_merchant_address: "",
+  receipt_merchant_email: "",
+  receipt_merchant_tax_id: "",
+  receipt_footer_note: "",
+  jp_tokushoho_content_md: "",
   doc_url: "",
   home_content: "",
   compact_home_enabled: false,
@@ -11497,6 +11675,15 @@ async function saveSettings() {
       site_subtitle: form.site_subtitle,
       api_base_url: form.api_base_url,
       contact_info: form.contact_info,
+      support_discord_url: (form.support_discord_url || "").trim(),
+      support_email: (form.support_email || "").trim(),
+      status_page_url: (form.status_page_url || "").trim(),
+      receipt_merchant_name: (form.receipt_merchant_name || "").trim(),
+      receipt_merchant_address: (form.receipt_merchant_address || "").trim(),
+      receipt_merchant_email: (form.receipt_merchant_email || "").trim(),
+      receipt_merchant_tax_id: (form.receipt_merchant_tax_id || "").trim(),
+      receipt_footer_note: (form.receipt_footer_note || "").trim(),
+      jp_tokushoho_content_md: (form.jp_tokushoho_content_md || "").trim(),
       doc_url: form.doc_url,
       home_content: form.home_content,
       compact_home_enabled: form.compact_home_enabled,
@@ -12547,6 +12734,7 @@ const allPaymentTypes = computed(() => [
   { value: "stripe", label: t("payment.methods.stripe") },
   { value: "airwallex", label: t("payment.methods.airwallex") },
   { value: "bepusdt", label: t("payment.methods.bepusdt") },
+  { value: "waffo", label: t("payment.methods.waffo") },
 ]);
 
 function isPaymentTypeEnabled(type: string): boolean {
@@ -12605,6 +12793,7 @@ const providerKeyOptions = computed(() => [
   { value: "stripe", label: t("admin.settings.payment.providerStripe") },
   { value: "airwallex", label: t("admin.settings.payment.providerAirwallex") },
   { value: "bepusdt", label: t("admin.settings.payment.providerBepusdt") },
+  { value: "waffo", label: t("admin.settings.payment.providerWaffo") },
 ]);
 
 const enabledProviderKeyOptions = computed(() => {

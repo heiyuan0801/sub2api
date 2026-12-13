@@ -66,6 +66,13 @@ export interface UserProfileSourceContext {
   provider_label?: string | null
 }
 
+export interface UserBillingProfile {
+  billing_name: string
+  billing_address: string
+  billing_country: string
+  billing_tax_id: string
+}
+
 export interface User {
   id: number
   username: string
@@ -97,6 +104,7 @@ export interface User {
   balance_notify_enabled: boolean
   balance_notify_threshold: number | null
   balance_notify_extra_emails: NotifyEmailEntry[]
+  balance_notify_webhook_url?: string
   subscriptions?: UserSubscription[] // User's active subscriptions
   last_active_at?: string | null
   created_at: string
@@ -241,6 +249,13 @@ export interface PublicSettings {
   site_subtitle: string
   api_base_url: string
   contact_info: string
+  support_discord_url?: string
+  support_email?: string
+  status_page_url?: string
+  receipt_merchant_name?: string
+  receipt_merchant_address?: string
+  receipt_merchant_email?: string
+  jp_tokushoho_content_md?: string
   doc_url: string
   home_content: string
   compact_home_enabled: boolean
@@ -622,6 +637,26 @@ export interface TranslateGroupI18nRequest {
 
 export interface TranslateGroupI18nResponse {
   i18n: GroupI18n
+}
+
+export interface TranslateGroupsBatchRequest {
+  locales?: string[]
+  overwrite?: boolean
+  group_ids?: number[]
+}
+
+export interface TranslateGroupsBatchError {
+  group_id: number
+  group_name: string
+  error: string
+}
+
+export interface TranslateGroupsBatchResponse {
+  total: number
+  translated: number
+  skipped: number
+  failed: number
+  errors?: TranslateGroupsBatchError[]
 }
 
 // 用户侧接口返回的 name / description 已由后端按请求语言（Accept-Language）选好
@@ -1008,7 +1043,7 @@ export interface UpdateGroupRequest {
 // ==================== Account & Proxy Types ====================
 
 /** 前端内置专属界面（图标、配色、表单等）的平台。 */
-export type KnownAccountPlatform = 'anthropic' | 'openai' | 'gemini' | 'antigravity' | 'grok' | 'kimi' | 'zhipu' | 'deepseek' | 'minimax' | 'opencode_go' | 'typesafe' | 'command_code' | 'cline' | 'ollama_cloud'
+export type KnownAccountPlatform = 'anthropic' | 'openai' | 'gemini' | 'antigravity' | 'grok' | 'kimi' | 'zhipu' | 'deepseek' | 'minimax' | 'qwen' | 'opencode_go' | 'typesafe' | 'command_code' | 'cline' | 'ollama_cloud'
 /**
  * 账号平台：内置平台，或后端平台清单中新登记的平台（任意字符串）。
  * `string & {}` 保留内置平台的字面量补全。

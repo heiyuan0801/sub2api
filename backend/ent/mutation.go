@@ -50,6 +50,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/userallowedgroup"
 	"github.com/Wei-Shaw/sub2api/ent/userattributedefinition"
 	"github.com/Wei-Shaw/sub2api/ent/userattributevalue"
+	"github.com/Wei-Shaw/sub2api/ent/userautotopupconfig"
 	"github.com/Wei-Shaw/sub2api/ent/userplatformquota"
 	"github.com/Wei-Shaw/sub2api/ent/usersubscription"
 	"github.com/Wei-Shaw/sub2api/internal/domain"
@@ -101,6 +102,7 @@ const (
 	TypeUserAllowedGroup              = "UserAllowedGroup"
 	TypeUserAttributeDefinition       = "UserAttributeDefinition"
 	TypeUserAttributeValue            = "UserAttributeValue"
+	TypeUserAutoTopUpConfig           = "UserAutoTopUpConfig"
 	TypeUserPlatformQuota             = "UserPlatformQuota"
 	TypeUserSubscription              = "UserSubscription"
 )
@@ -49698,10 +49700,15 @@ type UserMutation struct {
 	balance_notify_threshold      *float64
 	addbalance_notify_threshold   *float64
 	balance_notify_extra_emails   *string
+	balance_notify_webhook_url    *string
 	total_recharged               *float64
 	addtotal_recharged            *float64
 	rpm_limit                     *int
 	addrpm_limit                  *int
+	billing_name                  *string
+	billing_address               *string
+	billing_country               *string
+	billing_tax_id                *string
 	clearedFields                 map[string]struct{}
 	api_keys                      map[int64]struct{}
 	removedapi_keys               map[int64]struct{}
@@ -50832,6 +50839,42 @@ func (m *UserMutation) ResetBalanceNotifyExtraEmails() {
 	m.balance_notify_extra_emails = nil
 }
 
+// SetBalanceNotifyWebhookURL sets the "balance_notify_webhook_url" field.
+func (m *UserMutation) SetBalanceNotifyWebhookURL(s string) {
+	m.balance_notify_webhook_url = &s
+}
+
+// BalanceNotifyWebhookURL returns the value of the "balance_notify_webhook_url" field in the mutation.
+func (m *UserMutation) BalanceNotifyWebhookURL() (r string, exists bool) {
+	v := m.balance_notify_webhook_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBalanceNotifyWebhookURL returns the old "balance_notify_webhook_url" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldBalanceNotifyWebhookURL(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBalanceNotifyWebhookURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBalanceNotifyWebhookURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBalanceNotifyWebhookURL: %w", err)
+	}
+	return oldValue.BalanceNotifyWebhookURL, nil
+}
+
+// ResetBalanceNotifyWebhookURL resets all changes to the "balance_notify_webhook_url" field.
+func (m *UserMutation) ResetBalanceNotifyWebhookURL() {
+	m.balance_notify_webhook_url = nil
+}
+
 // SetTotalRecharged sets the "total_recharged" field.
 func (m *UserMutation) SetTotalRecharged(f float64) {
 	m.total_recharged = &f
@@ -50942,6 +50985,150 @@ func (m *UserMutation) AddedRpmLimit() (r int, exists bool) {
 func (m *UserMutation) ResetRpmLimit() {
 	m.rpm_limit = nil
 	m.addrpm_limit = nil
+}
+
+// SetBillingName sets the "billing_name" field.
+func (m *UserMutation) SetBillingName(s string) {
+	m.billing_name = &s
+}
+
+// BillingName returns the value of the "billing_name" field in the mutation.
+func (m *UserMutation) BillingName() (r string, exists bool) {
+	v := m.billing_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBillingName returns the old "billing_name" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldBillingName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBillingName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBillingName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBillingName: %w", err)
+	}
+	return oldValue.BillingName, nil
+}
+
+// ResetBillingName resets all changes to the "billing_name" field.
+func (m *UserMutation) ResetBillingName() {
+	m.billing_name = nil
+}
+
+// SetBillingAddress sets the "billing_address" field.
+func (m *UserMutation) SetBillingAddress(s string) {
+	m.billing_address = &s
+}
+
+// BillingAddress returns the value of the "billing_address" field in the mutation.
+func (m *UserMutation) BillingAddress() (r string, exists bool) {
+	v := m.billing_address
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBillingAddress returns the old "billing_address" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldBillingAddress(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBillingAddress is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBillingAddress requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBillingAddress: %w", err)
+	}
+	return oldValue.BillingAddress, nil
+}
+
+// ResetBillingAddress resets all changes to the "billing_address" field.
+func (m *UserMutation) ResetBillingAddress() {
+	m.billing_address = nil
+}
+
+// SetBillingCountry sets the "billing_country" field.
+func (m *UserMutation) SetBillingCountry(s string) {
+	m.billing_country = &s
+}
+
+// BillingCountry returns the value of the "billing_country" field in the mutation.
+func (m *UserMutation) BillingCountry() (r string, exists bool) {
+	v := m.billing_country
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBillingCountry returns the old "billing_country" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldBillingCountry(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBillingCountry is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBillingCountry requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBillingCountry: %w", err)
+	}
+	return oldValue.BillingCountry, nil
+}
+
+// ResetBillingCountry resets all changes to the "billing_country" field.
+func (m *UserMutation) ResetBillingCountry() {
+	m.billing_country = nil
+}
+
+// SetBillingTaxID sets the "billing_tax_id" field.
+func (m *UserMutation) SetBillingTaxID(s string) {
+	m.billing_tax_id = &s
+}
+
+// BillingTaxID returns the value of the "billing_tax_id" field in the mutation.
+func (m *UserMutation) BillingTaxID() (r string, exists bool) {
+	v := m.billing_tax_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBillingTaxID returns the old "billing_tax_id" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldBillingTaxID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBillingTaxID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBillingTaxID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBillingTaxID: %w", err)
+	}
+	return oldValue.BillingTaxID, nil
+}
+
+// ResetBillingTaxID resets all changes to the "billing_tax_id" field.
+func (m *UserMutation) ResetBillingTaxID() {
+	m.billing_tax_id = nil
 }
 
 // AddAPIKeyIDs adds the "api_keys" edge to the APIKey entity by ids.
@@ -51680,7 +51867,7 @@ func (m *UserMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserMutation) Fields() []string {
-	fields := make([]string, 0, 25)
+	fields := make([]string, 0, 30)
 	if m.created_at != nil {
 		fields = append(fields, user.FieldCreatedAt)
 	}
@@ -51750,11 +51937,26 @@ func (m *UserMutation) Fields() []string {
 	if m.balance_notify_extra_emails != nil {
 		fields = append(fields, user.FieldBalanceNotifyExtraEmails)
 	}
+	if m.balance_notify_webhook_url != nil {
+		fields = append(fields, user.FieldBalanceNotifyWebhookURL)
+	}
 	if m.total_recharged != nil {
 		fields = append(fields, user.FieldTotalRecharged)
 	}
 	if m.rpm_limit != nil {
 		fields = append(fields, user.FieldRpmLimit)
+	}
+	if m.billing_name != nil {
+		fields = append(fields, user.FieldBillingName)
+	}
+	if m.billing_address != nil {
+		fields = append(fields, user.FieldBillingAddress)
+	}
+	if m.billing_country != nil {
+		fields = append(fields, user.FieldBillingCountry)
+	}
+	if m.billing_tax_id != nil {
+		fields = append(fields, user.FieldBillingTaxID)
 	}
 	return fields
 }
@@ -51810,10 +52012,20 @@ func (m *UserMutation) Field(name string) (ent.Value, bool) {
 		return m.BalanceNotifyThreshold()
 	case user.FieldBalanceNotifyExtraEmails:
 		return m.BalanceNotifyExtraEmails()
+	case user.FieldBalanceNotifyWebhookURL:
+		return m.BalanceNotifyWebhookURL()
 	case user.FieldTotalRecharged:
 		return m.TotalRecharged()
 	case user.FieldRpmLimit:
 		return m.RpmLimit()
+	case user.FieldBillingName:
+		return m.BillingName()
+	case user.FieldBillingAddress:
+		return m.BillingAddress()
+	case user.FieldBillingCountry:
+		return m.BillingCountry()
+	case user.FieldBillingTaxID:
+		return m.BillingTaxID()
 	}
 	return nil, false
 }
@@ -51869,10 +52081,20 @@ func (m *UserMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldBalanceNotifyThreshold(ctx)
 	case user.FieldBalanceNotifyExtraEmails:
 		return m.OldBalanceNotifyExtraEmails(ctx)
+	case user.FieldBalanceNotifyWebhookURL:
+		return m.OldBalanceNotifyWebhookURL(ctx)
 	case user.FieldTotalRecharged:
 		return m.OldTotalRecharged(ctx)
 	case user.FieldRpmLimit:
 		return m.OldRpmLimit(ctx)
+	case user.FieldBillingName:
+		return m.OldBillingName(ctx)
+	case user.FieldBillingAddress:
+		return m.OldBillingAddress(ctx)
+	case user.FieldBillingCountry:
+		return m.OldBillingCountry(ctx)
+	case user.FieldBillingTaxID:
+		return m.OldBillingTaxID(ctx)
 	}
 	return nil, fmt.Errorf("unknown User field %s", name)
 }
@@ -52043,6 +52265,13 @@ func (m *UserMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetBalanceNotifyExtraEmails(v)
 		return nil
+	case user.FieldBalanceNotifyWebhookURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBalanceNotifyWebhookURL(v)
+		return nil
 	case user.FieldTotalRecharged:
 		v, ok := value.(float64)
 		if !ok {
@@ -52056,6 +52285,34 @@ func (m *UserMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRpmLimit(v)
+		return nil
+	case user.FieldBillingName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBillingName(v)
+		return nil
+	case user.FieldBillingAddress:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBillingAddress(v)
+		return nil
+	case user.FieldBillingCountry:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBillingCountry(v)
+		return nil
+	case user.FieldBillingTaxID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBillingTaxID(v)
 		return nil
 	}
 	return fmt.Errorf("unknown User field %s", name)
@@ -52289,11 +52546,26 @@ func (m *UserMutation) ResetField(name string) error {
 	case user.FieldBalanceNotifyExtraEmails:
 		m.ResetBalanceNotifyExtraEmails()
 		return nil
+	case user.FieldBalanceNotifyWebhookURL:
+		m.ResetBalanceNotifyWebhookURL()
+		return nil
 	case user.FieldTotalRecharged:
 		m.ResetTotalRecharged()
 		return nil
 	case user.FieldRpmLimit:
 		m.ResetRpmLimit()
+		return nil
+	case user.FieldBillingName:
+		m.ResetBillingName()
+		return nil
+	case user.FieldBillingAddress:
+		m.ResetBillingAddress()
+		return nil
+	case user.FieldBillingCountry:
+		m.ResetBillingCountry()
+		return nil
+	case user.FieldBillingTaxID:
+		m.ResetBillingTaxID()
 		return nil
 	}
 	return fmt.Errorf("unknown User field %s", name)
@@ -54909,6 +55181,1452 @@ func (m *UserAttributeValueMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown UserAttributeValue edge %s", name)
+}
+
+// UserAutoTopUpConfigMutation represents an operation that mutates the UserAutoTopUpConfig nodes in the graph.
+type UserAutoTopUpConfigMutation struct {
+	config
+	op                       Op
+	typ                      string
+	id                       *int64
+	user_id                  *int64
+	adduser_id               *int64
+	enabled                  *bool
+	provider_instance_id     *string
+	stripe_customer_id       *string
+	stripe_payment_method_id *string
+	card_brand               *string
+	card_last4               *string
+	card_exp_month           *int
+	addcard_exp_month        *int
+	card_exp_year            *int
+	addcard_exp_year         *int
+	threshold_amount         *float64
+	addthreshold_amount      *float64
+	topup_amount             *float64
+	addtopup_amount          *float64
+	monthly_cap              *float64
+	addmonthly_cap           *float64
+	consecutive_failures     *int
+	addconsecutive_failures  *int
+	last_error               *string
+	last_triggered_at        *time.Time
+	created_at               *time.Time
+	updated_at               *time.Time
+	clearedFields            map[string]struct{}
+	done                     bool
+	oldValue                 func(context.Context) (*UserAutoTopUpConfig, error)
+	predicates               []predicate.UserAutoTopUpConfig
+}
+
+var _ ent.Mutation = (*UserAutoTopUpConfigMutation)(nil)
+
+// userautotopupconfigOption allows management of the mutation configuration using functional options.
+type userautotopupconfigOption func(*UserAutoTopUpConfigMutation)
+
+// newUserAutoTopUpConfigMutation creates new mutation for the UserAutoTopUpConfig entity.
+func newUserAutoTopUpConfigMutation(c config, op Op, opts ...userautotopupconfigOption) *UserAutoTopUpConfigMutation {
+	m := &UserAutoTopUpConfigMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeUserAutoTopUpConfig,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withUserAutoTopUpConfigID sets the ID field of the mutation.
+func withUserAutoTopUpConfigID(id int64) userautotopupconfigOption {
+	return func(m *UserAutoTopUpConfigMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *UserAutoTopUpConfig
+		)
+		m.oldValue = func(ctx context.Context) (*UserAutoTopUpConfig, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().UserAutoTopUpConfig.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withUserAutoTopUpConfig sets the old UserAutoTopUpConfig of the mutation.
+func withUserAutoTopUpConfig(node *UserAutoTopUpConfig) userautotopupconfigOption {
+	return func(m *UserAutoTopUpConfigMutation) {
+		m.oldValue = func(context.Context) (*UserAutoTopUpConfig, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m UserAutoTopUpConfigMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m UserAutoTopUpConfigMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *UserAutoTopUpConfigMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *UserAutoTopUpConfigMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().UserAutoTopUpConfig.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetUserID sets the "user_id" field.
+func (m *UserAutoTopUpConfigMutation) SetUserID(i int64) {
+	m.user_id = &i
+	m.adduser_id = nil
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *UserAutoTopUpConfigMutation) UserID() (r int64, exists bool) {
+	v := m.user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the UserAutoTopUpConfig entity.
+// If the UserAutoTopUpConfig object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAutoTopUpConfigMutation) OldUserID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// AddUserID adds i to the "user_id" field.
+func (m *UserAutoTopUpConfigMutation) AddUserID(i int64) {
+	if m.adduser_id != nil {
+		*m.adduser_id += i
+	} else {
+		m.adduser_id = &i
+	}
+}
+
+// AddedUserID returns the value that was added to the "user_id" field in this mutation.
+func (m *UserAutoTopUpConfigMutation) AddedUserID() (r int64, exists bool) {
+	v := m.adduser_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *UserAutoTopUpConfigMutation) ResetUserID() {
+	m.user_id = nil
+	m.adduser_id = nil
+}
+
+// SetEnabled sets the "enabled" field.
+func (m *UserAutoTopUpConfigMutation) SetEnabled(b bool) {
+	m.enabled = &b
+}
+
+// Enabled returns the value of the "enabled" field in the mutation.
+func (m *UserAutoTopUpConfigMutation) Enabled() (r bool, exists bool) {
+	v := m.enabled
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEnabled returns the old "enabled" field's value of the UserAutoTopUpConfig entity.
+// If the UserAutoTopUpConfig object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAutoTopUpConfigMutation) OldEnabled(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEnabled is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEnabled requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEnabled: %w", err)
+	}
+	return oldValue.Enabled, nil
+}
+
+// ResetEnabled resets all changes to the "enabled" field.
+func (m *UserAutoTopUpConfigMutation) ResetEnabled() {
+	m.enabled = nil
+}
+
+// SetProviderInstanceID sets the "provider_instance_id" field.
+func (m *UserAutoTopUpConfigMutation) SetProviderInstanceID(s string) {
+	m.provider_instance_id = &s
+}
+
+// ProviderInstanceID returns the value of the "provider_instance_id" field in the mutation.
+func (m *UserAutoTopUpConfigMutation) ProviderInstanceID() (r string, exists bool) {
+	v := m.provider_instance_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProviderInstanceID returns the old "provider_instance_id" field's value of the UserAutoTopUpConfig entity.
+// If the UserAutoTopUpConfig object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAutoTopUpConfigMutation) OldProviderInstanceID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProviderInstanceID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProviderInstanceID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProviderInstanceID: %w", err)
+	}
+	return oldValue.ProviderInstanceID, nil
+}
+
+// ResetProviderInstanceID resets all changes to the "provider_instance_id" field.
+func (m *UserAutoTopUpConfigMutation) ResetProviderInstanceID() {
+	m.provider_instance_id = nil
+}
+
+// SetStripeCustomerID sets the "stripe_customer_id" field.
+func (m *UserAutoTopUpConfigMutation) SetStripeCustomerID(s string) {
+	m.stripe_customer_id = &s
+}
+
+// StripeCustomerID returns the value of the "stripe_customer_id" field in the mutation.
+func (m *UserAutoTopUpConfigMutation) StripeCustomerID() (r string, exists bool) {
+	v := m.stripe_customer_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStripeCustomerID returns the old "stripe_customer_id" field's value of the UserAutoTopUpConfig entity.
+// If the UserAutoTopUpConfig object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAutoTopUpConfigMutation) OldStripeCustomerID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStripeCustomerID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStripeCustomerID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStripeCustomerID: %w", err)
+	}
+	return oldValue.StripeCustomerID, nil
+}
+
+// ResetStripeCustomerID resets all changes to the "stripe_customer_id" field.
+func (m *UserAutoTopUpConfigMutation) ResetStripeCustomerID() {
+	m.stripe_customer_id = nil
+}
+
+// SetStripePaymentMethodID sets the "stripe_payment_method_id" field.
+func (m *UserAutoTopUpConfigMutation) SetStripePaymentMethodID(s string) {
+	m.stripe_payment_method_id = &s
+}
+
+// StripePaymentMethodID returns the value of the "stripe_payment_method_id" field in the mutation.
+func (m *UserAutoTopUpConfigMutation) StripePaymentMethodID() (r string, exists bool) {
+	v := m.stripe_payment_method_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStripePaymentMethodID returns the old "stripe_payment_method_id" field's value of the UserAutoTopUpConfig entity.
+// If the UserAutoTopUpConfig object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAutoTopUpConfigMutation) OldStripePaymentMethodID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStripePaymentMethodID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStripePaymentMethodID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStripePaymentMethodID: %w", err)
+	}
+	return oldValue.StripePaymentMethodID, nil
+}
+
+// ResetStripePaymentMethodID resets all changes to the "stripe_payment_method_id" field.
+func (m *UserAutoTopUpConfigMutation) ResetStripePaymentMethodID() {
+	m.stripe_payment_method_id = nil
+}
+
+// SetCardBrand sets the "card_brand" field.
+func (m *UserAutoTopUpConfigMutation) SetCardBrand(s string) {
+	m.card_brand = &s
+}
+
+// CardBrand returns the value of the "card_brand" field in the mutation.
+func (m *UserAutoTopUpConfigMutation) CardBrand() (r string, exists bool) {
+	v := m.card_brand
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCardBrand returns the old "card_brand" field's value of the UserAutoTopUpConfig entity.
+// If the UserAutoTopUpConfig object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAutoTopUpConfigMutation) OldCardBrand(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCardBrand is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCardBrand requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCardBrand: %w", err)
+	}
+	return oldValue.CardBrand, nil
+}
+
+// ResetCardBrand resets all changes to the "card_brand" field.
+func (m *UserAutoTopUpConfigMutation) ResetCardBrand() {
+	m.card_brand = nil
+}
+
+// SetCardLast4 sets the "card_last4" field.
+func (m *UserAutoTopUpConfigMutation) SetCardLast4(s string) {
+	m.card_last4 = &s
+}
+
+// CardLast4 returns the value of the "card_last4" field in the mutation.
+func (m *UserAutoTopUpConfigMutation) CardLast4() (r string, exists bool) {
+	v := m.card_last4
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCardLast4 returns the old "card_last4" field's value of the UserAutoTopUpConfig entity.
+// If the UserAutoTopUpConfig object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAutoTopUpConfigMutation) OldCardLast4(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCardLast4 is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCardLast4 requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCardLast4: %w", err)
+	}
+	return oldValue.CardLast4, nil
+}
+
+// ResetCardLast4 resets all changes to the "card_last4" field.
+func (m *UserAutoTopUpConfigMutation) ResetCardLast4() {
+	m.card_last4 = nil
+}
+
+// SetCardExpMonth sets the "card_exp_month" field.
+func (m *UserAutoTopUpConfigMutation) SetCardExpMonth(i int) {
+	m.card_exp_month = &i
+	m.addcard_exp_month = nil
+}
+
+// CardExpMonth returns the value of the "card_exp_month" field in the mutation.
+func (m *UserAutoTopUpConfigMutation) CardExpMonth() (r int, exists bool) {
+	v := m.card_exp_month
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCardExpMonth returns the old "card_exp_month" field's value of the UserAutoTopUpConfig entity.
+// If the UserAutoTopUpConfig object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAutoTopUpConfigMutation) OldCardExpMonth(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCardExpMonth is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCardExpMonth requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCardExpMonth: %w", err)
+	}
+	return oldValue.CardExpMonth, nil
+}
+
+// AddCardExpMonth adds i to the "card_exp_month" field.
+func (m *UserAutoTopUpConfigMutation) AddCardExpMonth(i int) {
+	if m.addcard_exp_month != nil {
+		*m.addcard_exp_month += i
+	} else {
+		m.addcard_exp_month = &i
+	}
+}
+
+// AddedCardExpMonth returns the value that was added to the "card_exp_month" field in this mutation.
+func (m *UserAutoTopUpConfigMutation) AddedCardExpMonth() (r int, exists bool) {
+	v := m.addcard_exp_month
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCardExpMonth resets all changes to the "card_exp_month" field.
+func (m *UserAutoTopUpConfigMutation) ResetCardExpMonth() {
+	m.card_exp_month = nil
+	m.addcard_exp_month = nil
+}
+
+// SetCardExpYear sets the "card_exp_year" field.
+func (m *UserAutoTopUpConfigMutation) SetCardExpYear(i int) {
+	m.card_exp_year = &i
+	m.addcard_exp_year = nil
+}
+
+// CardExpYear returns the value of the "card_exp_year" field in the mutation.
+func (m *UserAutoTopUpConfigMutation) CardExpYear() (r int, exists bool) {
+	v := m.card_exp_year
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCardExpYear returns the old "card_exp_year" field's value of the UserAutoTopUpConfig entity.
+// If the UserAutoTopUpConfig object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAutoTopUpConfigMutation) OldCardExpYear(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCardExpYear is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCardExpYear requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCardExpYear: %w", err)
+	}
+	return oldValue.CardExpYear, nil
+}
+
+// AddCardExpYear adds i to the "card_exp_year" field.
+func (m *UserAutoTopUpConfigMutation) AddCardExpYear(i int) {
+	if m.addcard_exp_year != nil {
+		*m.addcard_exp_year += i
+	} else {
+		m.addcard_exp_year = &i
+	}
+}
+
+// AddedCardExpYear returns the value that was added to the "card_exp_year" field in this mutation.
+func (m *UserAutoTopUpConfigMutation) AddedCardExpYear() (r int, exists bool) {
+	v := m.addcard_exp_year
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCardExpYear resets all changes to the "card_exp_year" field.
+func (m *UserAutoTopUpConfigMutation) ResetCardExpYear() {
+	m.card_exp_year = nil
+	m.addcard_exp_year = nil
+}
+
+// SetThresholdAmount sets the "threshold_amount" field.
+func (m *UserAutoTopUpConfigMutation) SetThresholdAmount(f float64) {
+	m.threshold_amount = &f
+	m.addthreshold_amount = nil
+}
+
+// ThresholdAmount returns the value of the "threshold_amount" field in the mutation.
+func (m *UserAutoTopUpConfigMutation) ThresholdAmount() (r float64, exists bool) {
+	v := m.threshold_amount
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldThresholdAmount returns the old "threshold_amount" field's value of the UserAutoTopUpConfig entity.
+// If the UserAutoTopUpConfig object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAutoTopUpConfigMutation) OldThresholdAmount(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldThresholdAmount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldThresholdAmount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldThresholdAmount: %w", err)
+	}
+	return oldValue.ThresholdAmount, nil
+}
+
+// AddThresholdAmount adds f to the "threshold_amount" field.
+func (m *UserAutoTopUpConfigMutation) AddThresholdAmount(f float64) {
+	if m.addthreshold_amount != nil {
+		*m.addthreshold_amount += f
+	} else {
+		m.addthreshold_amount = &f
+	}
+}
+
+// AddedThresholdAmount returns the value that was added to the "threshold_amount" field in this mutation.
+func (m *UserAutoTopUpConfigMutation) AddedThresholdAmount() (r float64, exists bool) {
+	v := m.addthreshold_amount
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetThresholdAmount resets all changes to the "threshold_amount" field.
+func (m *UserAutoTopUpConfigMutation) ResetThresholdAmount() {
+	m.threshold_amount = nil
+	m.addthreshold_amount = nil
+}
+
+// SetTopupAmount sets the "topup_amount" field.
+func (m *UserAutoTopUpConfigMutation) SetTopupAmount(f float64) {
+	m.topup_amount = &f
+	m.addtopup_amount = nil
+}
+
+// TopupAmount returns the value of the "topup_amount" field in the mutation.
+func (m *UserAutoTopUpConfigMutation) TopupAmount() (r float64, exists bool) {
+	v := m.topup_amount
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTopupAmount returns the old "topup_amount" field's value of the UserAutoTopUpConfig entity.
+// If the UserAutoTopUpConfig object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAutoTopUpConfigMutation) OldTopupAmount(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTopupAmount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTopupAmount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTopupAmount: %w", err)
+	}
+	return oldValue.TopupAmount, nil
+}
+
+// AddTopupAmount adds f to the "topup_amount" field.
+func (m *UserAutoTopUpConfigMutation) AddTopupAmount(f float64) {
+	if m.addtopup_amount != nil {
+		*m.addtopup_amount += f
+	} else {
+		m.addtopup_amount = &f
+	}
+}
+
+// AddedTopupAmount returns the value that was added to the "topup_amount" field in this mutation.
+func (m *UserAutoTopUpConfigMutation) AddedTopupAmount() (r float64, exists bool) {
+	v := m.addtopup_amount
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTopupAmount resets all changes to the "topup_amount" field.
+func (m *UserAutoTopUpConfigMutation) ResetTopupAmount() {
+	m.topup_amount = nil
+	m.addtopup_amount = nil
+}
+
+// SetMonthlyCap sets the "monthly_cap" field.
+func (m *UserAutoTopUpConfigMutation) SetMonthlyCap(f float64) {
+	m.monthly_cap = &f
+	m.addmonthly_cap = nil
+}
+
+// MonthlyCap returns the value of the "monthly_cap" field in the mutation.
+func (m *UserAutoTopUpConfigMutation) MonthlyCap() (r float64, exists bool) {
+	v := m.monthly_cap
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMonthlyCap returns the old "monthly_cap" field's value of the UserAutoTopUpConfig entity.
+// If the UserAutoTopUpConfig object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAutoTopUpConfigMutation) OldMonthlyCap(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMonthlyCap is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMonthlyCap requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMonthlyCap: %w", err)
+	}
+	return oldValue.MonthlyCap, nil
+}
+
+// AddMonthlyCap adds f to the "monthly_cap" field.
+func (m *UserAutoTopUpConfigMutation) AddMonthlyCap(f float64) {
+	if m.addmonthly_cap != nil {
+		*m.addmonthly_cap += f
+	} else {
+		m.addmonthly_cap = &f
+	}
+}
+
+// AddedMonthlyCap returns the value that was added to the "monthly_cap" field in this mutation.
+func (m *UserAutoTopUpConfigMutation) AddedMonthlyCap() (r float64, exists bool) {
+	v := m.addmonthly_cap
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetMonthlyCap resets all changes to the "monthly_cap" field.
+func (m *UserAutoTopUpConfigMutation) ResetMonthlyCap() {
+	m.monthly_cap = nil
+	m.addmonthly_cap = nil
+}
+
+// SetConsecutiveFailures sets the "consecutive_failures" field.
+func (m *UserAutoTopUpConfigMutation) SetConsecutiveFailures(i int) {
+	m.consecutive_failures = &i
+	m.addconsecutive_failures = nil
+}
+
+// ConsecutiveFailures returns the value of the "consecutive_failures" field in the mutation.
+func (m *UserAutoTopUpConfigMutation) ConsecutiveFailures() (r int, exists bool) {
+	v := m.consecutive_failures
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConsecutiveFailures returns the old "consecutive_failures" field's value of the UserAutoTopUpConfig entity.
+// If the UserAutoTopUpConfig object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAutoTopUpConfigMutation) OldConsecutiveFailures(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConsecutiveFailures is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConsecutiveFailures requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConsecutiveFailures: %w", err)
+	}
+	return oldValue.ConsecutiveFailures, nil
+}
+
+// AddConsecutiveFailures adds i to the "consecutive_failures" field.
+func (m *UserAutoTopUpConfigMutation) AddConsecutiveFailures(i int) {
+	if m.addconsecutive_failures != nil {
+		*m.addconsecutive_failures += i
+	} else {
+		m.addconsecutive_failures = &i
+	}
+}
+
+// AddedConsecutiveFailures returns the value that was added to the "consecutive_failures" field in this mutation.
+func (m *UserAutoTopUpConfigMutation) AddedConsecutiveFailures() (r int, exists bool) {
+	v := m.addconsecutive_failures
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetConsecutiveFailures resets all changes to the "consecutive_failures" field.
+func (m *UserAutoTopUpConfigMutation) ResetConsecutiveFailures() {
+	m.consecutive_failures = nil
+	m.addconsecutive_failures = nil
+}
+
+// SetLastError sets the "last_error" field.
+func (m *UserAutoTopUpConfigMutation) SetLastError(s string) {
+	m.last_error = &s
+}
+
+// LastError returns the value of the "last_error" field in the mutation.
+func (m *UserAutoTopUpConfigMutation) LastError() (r string, exists bool) {
+	v := m.last_error
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastError returns the old "last_error" field's value of the UserAutoTopUpConfig entity.
+// If the UserAutoTopUpConfig object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAutoTopUpConfigMutation) OldLastError(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastError is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastError requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastError: %w", err)
+	}
+	return oldValue.LastError, nil
+}
+
+// ResetLastError resets all changes to the "last_error" field.
+func (m *UserAutoTopUpConfigMutation) ResetLastError() {
+	m.last_error = nil
+}
+
+// SetLastTriggeredAt sets the "last_triggered_at" field.
+func (m *UserAutoTopUpConfigMutation) SetLastTriggeredAt(t time.Time) {
+	m.last_triggered_at = &t
+}
+
+// LastTriggeredAt returns the value of the "last_triggered_at" field in the mutation.
+func (m *UserAutoTopUpConfigMutation) LastTriggeredAt() (r time.Time, exists bool) {
+	v := m.last_triggered_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastTriggeredAt returns the old "last_triggered_at" field's value of the UserAutoTopUpConfig entity.
+// If the UserAutoTopUpConfig object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAutoTopUpConfigMutation) OldLastTriggeredAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastTriggeredAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastTriggeredAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastTriggeredAt: %w", err)
+	}
+	return oldValue.LastTriggeredAt, nil
+}
+
+// ClearLastTriggeredAt clears the value of the "last_triggered_at" field.
+func (m *UserAutoTopUpConfigMutation) ClearLastTriggeredAt() {
+	m.last_triggered_at = nil
+	m.clearedFields[userautotopupconfig.FieldLastTriggeredAt] = struct{}{}
+}
+
+// LastTriggeredAtCleared returns if the "last_triggered_at" field was cleared in this mutation.
+func (m *UserAutoTopUpConfigMutation) LastTriggeredAtCleared() bool {
+	_, ok := m.clearedFields[userautotopupconfig.FieldLastTriggeredAt]
+	return ok
+}
+
+// ResetLastTriggeredAt resets all changes to the "last_triggered_at" field.
+func (m *UserAutoTopUpConfigMutation) ResetLastTriggeredAt() {
+	m.last_triggered_at = nil
+	delete(m.clearedFields, userautotopupconfig.FieldLastTriggeredAt)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *UserAutoTopUpConfigMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *UserAutoTopUpConfigMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the UserAutoTopUpConfig entity.
+// If the UserAutoTopUpConfig object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAutoTopUpConfigMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *UserAutoTopUpConfigMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *UserAutoTopUpConfigMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *UserAutoTopUpConfigMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the UserAutoTopUpConfig entity.
+// If the UserAutoTopUpConfig object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAutoTopUpConfigMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *UserAutoTopUpConfigMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// Where appends a list predicates to the UserAutoTopUpConfigMutation builder.
+func (m *UserAutoTopUpConfigMutation) Where(ps ...predicate.UserAutoTopUpConfig) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the UserAutoTopUpConfigMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *UserAutoTopUpConfigMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.UserAutoTopUpConfig, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *UserAutoTopUpConfigMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *UserAutoTopUpConfigMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (UserAutoTopUpConfig).
+func (m *UserAutoTopUpConfigMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *UserAutoTopUpConfigMutation) Fields() []string {
+	fields := make([]string, 0, 17)
+	if m.user_id != nil {
+		fields = append(fields, userautotopupconfig.FieldUserID)
+	}
+	if m.enabled != nil {
+		fields = append(fields, userautotopupconfig.FieldEnabled)
+	}
+	if m.provider_instance_id != nil {
+		fields = append(fields, userautotopupconfig.FieldProviderInstanceID)
+	}
+	if m.stripe_customer_id != nil {
+		fields = append(fields, userautotopupconfig.FieldStripeCustomerID)
+	}
+	if m.stripe_payment_method_id != nil {
+		fields = append(fields, userautotopupconfig.FieldStripePaymentMethodID)
+	}
+	if m.card_brand != nil {
+		fields = append(fields, userautotopupconfig.FieldCardBrand)
+	}
+	if m.card_last4 != nil {
+		fields = append(fields, userautotopupconfig.FieldCardLast4)
+	}
+	if m.card_exp_month != nil {
+		fields = append(fields, userautotopupconfig.FieldCardExpMonth)
+	}
+	if m.card_exp_year != nil {
+		fields = append(fields, userautotopupconfig.FieldCardExpYear)
+	}
+	if m.threshold_amount != nil {
+		fields = append(fields, userautotopupconfig.FieldThresholdAmount)
+	}
+	if m.topup_amount != nil {
+		fields = append(fields, userautotopupconfig.FieldTopupAmount)
+	}
+	if m.monthly_cap != nil {
+		fields = append(fields, userautotopupconfig.FieldMonthlyCap)
+	}
+	if m.consecutive_failures != nil {
+		fields = append(fields, userautotopupconfig.FieldConsecutiveFailures)
+	}
+	if m.last_error != nil {
+		fields = append(fields, userautotopupconfig.FieldLastError)
+	}
+	if m.last_triggered_at != nil {
+		fields = append(fields, userautotopupconfig.FieldLastTriggeredAt)
+	}
+	if m.created_at != nil {
+		fields = append(fields, userautotopupconfig.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, userautotopupconfig.FieldUpdatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *UserAutoTopUpConfigMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case userautotopupconfig.FieldUserID:
+		return m.UserID()
+	case userautotopupconfig.FieldEnabled:
+		return m.Enabled()
+	case userautotopupconfig.FieldProviderInstanceID:
+		return m.ProviderInstanceID()
+	case userautotopupconfig.FieldStripeCustomerID:
+		return m.StripeCustomerID()
+	case userautotopupconfig.FieldStripePaymentMethodID:
+		return m.StripePaymentMethodID()
+	case userautotopupconfig.FieldCardBrand:
+		return m.CardBrand()
+	case userautotopupconfig.FieldCardLast4:
+		return m.CardLast4()
+	case userautotopupconfig.FieldCardExpMonth:
+		return m.CardExpMonth()
+	case userautotopupconfig.FieldCardExpYear:
+		return m.CardExpYear()
+	case userautotopupconfig.FieldThresholdAmount:
+		return m.ThresholdAmount()
+	case userautotopupconfig.FieldTopupAmount:
+		return m.TopupAmount()
+	case userautotopupconfig.FieldMonthlyCap:
+		return m.MonthlyCap()
+	case userautotopupconfig.FieldConsecutiveFailures:
+		return m.ConsecutiveFailures()
+	case userautotopupconfig.FieldLastError:
+		return m.LastError()
+	case userautotopupconfig.FieldLastTriggeredAt:
+		return m.LastTriggeredAt()
+	case userautotopupconfig.FieldCreatedAt:
+		return m.CreatedAt()
+	case userautotopupconfig.FieldUpdatedAt:
+		return m.UpdatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *UserAutoTopUpConfigMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case userautotopupconfig.FieldUserID:
+		return m.OldUserID(ctx)
+	case userautotopupconfig.FieldEnabled:
+		return m.OldEnabled(ctx)
+	case userautotopupconfig.FieldProviderInstanceID:
+		return m.OldProviderInstanceID(ctx)
+	case userautotopupconfig.FieldStripeCustomerID:
+		return m.OldStripeCustomerID(ctx)
+	case userautotopupconfig.FieldStripePaymentMethodID:
+		return m.OldStripePaymentMethodID(ctx)
+	case userautotopupconfig.FieldCardBrand:
+		return m.OldCardBrand(ctx)
+	case userautotopupconfig.FieldCardLast4:
+		return m.OldCardLast4(ctx)
+	case userautotopupconfig.FieldCardExpMonth:
+		return m.OldCardExpMonth(ctx)
+	case userautotopupconfig.FieldCardExpYear:
+		return m.OldCardExpYear(ctx)
+	case userautotopupconfig.FieldThresholdAmount:
+		return m.OldThresholdAmount(ctx)
+	case userautotopupconfig.FieldTopupAmount:
+		return m.OldTopupAmount(ctx)
+	case userautotopupconfig.FieldMonthlyCap:
+		return m.OldMonthlyCap(ctx)
+	case userautotopupconfig.FieldConsecutiveFailures:
+		return m.OldConsecutiveFailures(ctx)
+	case userautotopupconfig.FieldLastError:
+		return m.OldLastError(ctx)
+	case userautotopupconfig.FieldLastTriggeredAt:
+		return m.OldLastTriggeredAt(ctx)
+	case userautotopupconfig.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case userautotopupconfig.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown UserAutoTopUpConfig field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *UserAutoTopUpConfigMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case userautotopupconfig.FieldUserID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case userautotopupconfig.FieldEnabled:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEnabled(v)
+		return nil
+	case userautotopupconfig.FieldProviderInstanceID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProviderInstanceID(v)
+		return nil
+	case userautotopupconfig.FieldStripeCustomerID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStripeCustomerID(v)
+		return nil
+	case userautotopupconfig.FieldStripePaymentMethodID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStripePaymentMethodID(v)
+		return nil
+	case userautotopupconfig.FieldCardBrand:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCardBrand(v)
+		return nil
+	case userautotopupconfig.FieldCardLast4:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCardLast4(v)
+		return nil
+	case userautotopupconfig.FieldCardExpMonth:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCardExpMonth(v)
+		return nil
+	case userautotopupconfig.FieldCardExpYear:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCardExpYear(v)
+		return nil
+	case userautotopupconfig.FieldThresholdAmount:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetThresholdAmount(v)
+		return nil
+	case userautotopupconfig.FieldTopupAmount:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTopupAmount(v)
+		return nil
+	case userautotopupconfig.FieldMonthlyCap:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMonthlyCap(v)
+		return nil
+	case userautotopupconfig.FieldConsecutiveFailures:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConsecutiveFailures(v)
+		return nil
+	case userautotopupconfig.FieldLastError:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastError(v)
+		return nil
+	case userautotopupconfig.FieldLastTriggeredAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastTriggeredAt(v)
+		return nil
+	case userautotopupconfig.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case userautotopupconfig.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown UserAutoTopUpConfig field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *UserAutoTopUpConfigMutation) AddedFields() []string {
+	var fields []string
+	if m.adduser_id != nil {
+		fields = append(fields, userautotopupconfig.FieldUserID)
+	}
+	if m.addcard_exp_month != nil {
+		fields = append(fields, userautotopupconfig.FieldCardExpMonth)
+	}
+	if m.addcard_exp_year != nil {
+		fields = append(fields, userautotopupconfig.FieldCardExpYear)
+	}
+	if m.addthreshold_amount != nil {
+		fields = append(fields, userautotopupconfig.FieldThresholdAmount)
+	}
+	if m.addtopup_amount != nil {
+		fields = append(fields, userautotopupconfig.FieldTopupAmount)
+	}
+	if m.addmonthly_cap != nil {
+		fields = append(fields, userautotopupconfig.FieldMonthlyCap)
+	}
+	if m.addconsecutive_failures != nil {
+		fields = append(fields, userautotopupconfig.FieldConsecutiveFailures)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *UserAutoTopUpConfigMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case userautotopupconfig.FieldUserID:
+		return m.AddedUserID()
+	case userautotopupconfig.FieldCardExpMonth:
+		return m.AddedCardExpMonth()
+	case userautotopupconfig.FieldCardExpYear:
+		return m.AddedCardExpYear()
+	case userautotopupconfig.FieldThresholdAmount:
+		return m.AddedThresholdAmount()
+	case userautotopupconfig.FieldTopupAmount:
+		return m.AddedTopupAmount()
+	case userautotopupconfig.FieldMonthlyCap:
+		return m.AddedMonthlyCap()
+	case userautotopupconfig.FieldConsecutiveFailures:
+		return m.AddedConsecutiveFailures()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *UserAutoTopUpConfigMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case userautotopupconfig.FieldUserID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUserID(v)
+		return nil
+	case userautotopupconfig.FieldCardExpMonth:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCardExpMonth(v)
+		return nil
+	case userautotopupconfig.FieldCardExpYear:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCardExpYear(v)
+		return nil
+	case userautotopupconfig.FieldThresholdAmount:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddThresholdAmount(v)
+		return nil
+	case userautotopupconfig.FieldTopupAmount:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTopupAmount(v)
+		return nil
+	case userautotopupconfig.FieldMonthlyCap:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddMonthlyCap(v)
+		return nil
+	case userautotopupconfig.FieldConsecutiveFailures:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddConsecutiveFailures(v)
+		return nil
+	}
+	return fmt.Errorf("unknown UserAutoTopUpConfig numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *UserAutoTopUpConfigMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(userautotopupconfig.FieldLastTriggeredAt) {
+		fields = append(fields, userautotopupconfig.FieldLastTriggeredAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *UserAutoTopUpConfigMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *UserAutoTopUpConfigMutation) ClearField(name string) error {
+	switch name {
+	case userautotopupconfig.FieldLastTriggeredAt:
+		m.ClearLastTriggeredAt()
+		return nil
+	}
+	return fmt.Errorf("unknown UserAutoTopUpConfig nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *UserAutoTopUpConfigMutation) ResetField(name string) error {
+	switch name {
+	case userautotopupconfig.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case userautotopupconfig.FieldEnabled:
+		m.ResetEnabled()
+		return nil
+	case userautotopupconfig.FieldProviderInstanceID:
+		m.ResetProviderInstanceID()
+		return nil
+	case userautotopupconfig.FieldStripeCustomerID:
+		m.ResetStripeCustomerID()
+		return nil
+	case userautotopupconfig.FieldStripePaymentMethodID:
+		m.ResetStripePaymentMethodID()
+		return nil
+	case userautotopupconfig.FieldCardBrand:
+		m.ResetCardBrand()
+		return nil
+	case userautotopupconfig.FieldCardLast4:
+		m.ResetCardLast4()
+		return nil
+	case userautotopupconfig.FieldCardExpMonth:
+		m.ResetCardExpMonth()
+		return nil
+	case userautotopupconfig.FieldCardExpYear:
+		m.ResetCardExpYear()
+		return nil
+	case userautotopupconfig.FieldThresholdAmount:
+		m.ResetThresholdAmount()
+		return nil
+	case userautotopupconfig.FieldTopupAmount:
+		m.ResetTopupAmount()
+		return nil
+	case userautotopupconfig.FieldMonthlyCap:
+		m.ResetMonthlyCap()
+		return nil
+	case userautotopupconfig.FieldConsecutiveFailures:
+		m.ResetConsecutiveFailures()
+		return nil
+	case userautotopupconfig.FieldLastError:
+		m.ResetLastError()
+		return nil
+	case userautotopupconfig.FieldLastTriggeredAt:
+		m.ResetLastTriggeredAt()
+		return nil
+	case userautotopupconfig.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case userautotopupconfig.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown UserAutoTopUpConfig field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *UserAutoTopUpConfigMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *UserAutoTopUpConfigMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *UserAutoTopUpConfigMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *UserAutoTopUpConfigMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *UserAutoTopUpConfigMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *UserAutoTopUpConfigMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *UserAutoTopUpConfigMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown UserAutoTopUpConfig unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *UserAutoTopUpConfigMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown UserAutoTopUpConfig edge %s", name)
 }
 
 // UserPlatformQuotaMutation represents an operation that mutates the UserPlatformQuota nodes in the graph.

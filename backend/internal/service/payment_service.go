@@ -83,6 +83,7 @@ type CreateOrderRequest struct {
 	OrderType       string
 	PlanID          int64
 	Locale          string
+	ReceiptEmail    string
 }
 
 type CreateOrderResponse struct {

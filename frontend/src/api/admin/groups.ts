@@ -17,7 +17,9 @@ import type {
   GroupTranslationSettings,
   UpdateGroupTranslationSettingsRequest,
   TranslateGroupI18nRequest,
-  TranslateGroupI18nResponse
+  TranslateGroupI18nResponse,
+  TranslateGroupsBatchRequest,
+  TranslateGroupsBatchResponse
 } from '@/types'
 
 export interface LiveCapability {
@@ -63,9 +65,13 @@ export async function list(
  * @param platform - Optional platform filter
  * @returns List of all active groups
  */
-export async function getAll(platform?: GroupPlatform): Promise<AdminGroup[]> {
+export async function getAll(
+  platform?: GroupPlatform,
+  options?: { signal?: AbortSignal }
+): Promise<AdminGroup[]> {
   const { data } = await apiClient.get<AdminGroup[]>('/admin/groups/all', {
-    params: platform ? { platform } : undefined
+    params: platform ? { platform } : undefined,
+    signal: options?.signal
   })
   return data
 }
@@ -511,7 +517,22 @@ export async function translateGroupI18n(
   const { data } = await apiClient.post<TranslateGroupI18nResponse>(
     '/admin/groups/translate',
     payload,
-    { signal: options?.signal, timeout: 90000 }
+    { signal: options?.signal, timeout: 55000 }
+  )
+  return data
+}
+
+/**
+ * Batch auto-translate missing (or all when overwrite=true) localized group names & descriptions
+ */
+export async function translateGroupsBatch(
+  payload: TranslateGroupsBatchRequest = {},
+  options?: { signal?: AbortSignal }
+): Promise<TranslateGroupsBatchResponse> {
+  const { data } = await apiClient.post<TranslateGroupsBatchResponse>(
+    '/admin/groups/translate-batch',
+    payload,
+    { signal: options?.signal, timeout: 55000 }
   )
   return data
 }
@@ -547,7 +568,8 @@ export const groupsAPI = {
   getCapacitySummary,
   getTranslationSettings,
   updateTranslationSettings,
-  translateGroupI18n
+  translateGroupI18n,
+  translateGroupsBatch
 }
 
 export default groupsAPI

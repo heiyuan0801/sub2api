@@ -80,6 +80,9 @@ export default {
       "defaultSort": "群組倍率",
       "latest": "最新上架",
       "byName": "模型名稱",
+      "byInputPrice": "輸入價格由低到高",
+      "byOutputPrice": "輸出價格由低到高",
+      "bySavings": "節省比例由高到低",
       "input": "標準輸入價",
       "output": "標準輸出價",
       "cache": "快取讀取價",
@@ -114,6 +117,39 @@ export default {
       "modelId": "模型 ID",
       "dynamicBilling": "動態計費",
       "copy": "複製 {item}"
+    },
+    "modelPage": {
+      "breadcrumbLabel": "麵包屑導覽",
+      "breadcrumbPricing": "AI 模型定價",
+      "heading": "{model} API 定價與閘道接入",
+      "saveVsOfficial": "比官方省 {percent}%",
+      "seoTitle": "{model} API 定價",
+      "seoTitleWithSavings": "{model} API 定價 — 比官方省 {percent}%",
+      "seoDescription": "透過統一 API 閘道串接 {model}（{provider}），享有透明的每百萬 Token 計費、即時延遲監控與快速金鑰管理。",
+      "seoDescriptionWithPrice": "透過統一 API 閘道呼叫 {model}（{provider}），輸入低至 {input}/1M、輸出低至 {output}/1M Token，提供即時 TTFT/TPS 指標與零資料留存。",
+      "seoDescriptionWithSavings": "呼叫 {model}（{provider}）比官方省 {percent}% — 輸入低至 {input}/1M、輸出低至 {output}/1M Token，統一閘道直連。",
+      "subtitle": "比較 {model}（{provider}）官方價與優惠價、可用群組倍率、即時效能監控與即用型 API 串接設定。",
+      "ctaPlayground": "在 Playground 試用",
+      "ctaGetKey": "取得 API 金鑰",
+      "ctaQuickstart": "快速上手指南",
+      "pricingSectionTitle": "價格與群組報價",
+      "offersTableTitle": "所有可用群組報價",
+      "offersTableHint": "比較所有提供 {model} 的路由群組實際生效費率。",
+      "performanceSectionTitle": "即時效能與可用率",
+      "apiSectionTitle": "快速 API 設定",
+      "apiSectionSubtitle": "直接將閘道基礎網址與模型 ID 填入 OpenAI SDK、Anthropic SDK、Claude Code、Codex CLI 或 Cursor。",
+      "curlExampleLabel": "cURL 範例",
+      "copyCurl": "複製 cURL",
+      "relatedTitle": "相關 AI 模型",
+      "relatedSubtitle": "比較 {siteName} 上其他模型的定價與即時效能。",
+      "notFoundTitle": "找不到此模型",
+      "notFoundDescription": "在公開模型目錄中找不到「{model}」，此模型可能已更名、下架或需要登入後檢視。",
+      "backToCatalog": "瀏覽全部 AI 模型",
+      "backToHome": "返回首頁",
+      "loadErrorTitle": "無法載入模型定價",
+      "loadErrorDescription": "目前無法連線至模型目錄，請稍後再試。",
+      "pageLink": "定價詳情頁",
+      "openDedicatedPage": "開啟 {model} 專屬定價頁面"
     },
     "performance": {
       "range": "時間範圍",
@@ -364,7 +400,7 @@ export default {
     "empty": "暫無可展示的群組",
     "loadFailed": "載入模型廣場失敗",
     "noSearchResult": "沒有符合條件的的模型",
-    "anonymousHint": "登入後可查看你的專屬群組與專屬倍率",
+    "anonymousHint": "目前僅顯示公開可見模型；登入後可能開放更多旗艦模型、專屬群組與個人費率。",
     "filters": {
       "platformLabel": "平台",
       "groupLabel": "群組",
@@ -409,7 +445,8 @@ export default {
       "perUnitRequest": "/ 次",
       "perUnitImage": "/ 張",
       "perRequest": "按次計費",
-      "perImage": "按圖片計費"
+      "perImage": "按圖片計費",
+      "copyModelId": "複製模型 ID {model}"
     },
     "nav": {
       "login": "登入",
@@ -562,7 +599,39 @@ export default {
     "important": "重要",
     "warning": "警告",
     "caution": "注意",
-    "articles": "文章"
+    "articles": "文章",
+    "categoryTranslateAll": "一鍵翻譯全部分類",
+    "categoryI18nTitle": "分類多語言名稱",
+    "categoryI18nHint": "留空時將預設顯示上方分類名稱。",
+    "categoryAutoTranslate": "自動翻譯",
+    "categoryTranslating": "翻譯中...",
+    "categoryTranslateProgress": "正在翻譯分類 ({current}/{total})...",
+    "categoryTranslateSuccess": "已回填分類多語言名稱，請儲存以套用。",
+    "categoryTranslateFailed": "分類翻譯失敗，請檢查翻譯引擎設定後重試。",
+    "categoryTranslateAllSuccess": "分類翻譯完成：已更新 {translated} 個，略過 {skipped} 個。",
+    "categoryTranslateAllWithErrors": "分類翻譯完成（部分失敗）：已更新 {translated} 個，略過 {skipped} 個，失敗 {failed} 個。",
+    "translation": {
+      "title": "文件多語言翻譯",
+      "hint": "使用已設定的翻譯引擎（B 站或 OpenAI 相容 API）於背景翻譯標題、摘要、SEO 資訊與 Markdown 內文。原文發佈後，對應譯文即可公開瀏覽。",
+      "settings": "翻譯引擎設定",
+      "source": "原文語言",
+      "queue": "加入翻譯佇列",
+      "queueing": "提交中...",
+      "selectAll": "全選",
+      "selectNone": "清除選擇",
+      "missing": "待翻譯",
+      "queued": "已排程",
+      "running": "翻譯中",
+      "ready": "待發佈",
+      "live": "已發佈",
+      "stale": "原文已更新",
+      "failed": "翻譯失敗",
+      "retrying": "等待重試",
+      "open": "檢視譯文",
+      "statusFailed": "無法載入翻譯狀態。",
+      "queuedToast": "翻譯任務已加入佇列，將於背景自動執行。",
+      "availableLanguages": "其他語言版本"
+    }
   },
   "home": {
     "viewOnGithub": "在 GitHub 上查看",
@@ -634,6 +703,8 @@ export default {
   "nav": {
     "dashboard": "儀表板",
     "apiKeys": "API 金鑰",
+    "playground": "線上測試場",
+    "playgroundDescription": "即時串流測試 AI 模型，檢視延遲、速度與省費估算",
     "usage": "使用記錄",
     "profile": "個人資料",
     "modelPlaza": "模型廣場",
@@ -657,22 +728,59 @@ export default {
       "account": "帳號設定"
     }
   },
+  "errors": {
+    "pageNotFound": "頁面不存在",
+    "pageNotFoundDescription": "您造訪的頁面不存在或已被移動。",
+    "goBack": "返回上一頁",
+    "goToDashboard": "前往控制台",
+    "goToHome": "返回首頁",
+    "needHelp": "需要協助？",
+    "contactSupport": "聯絡支援"
+  },
   "seo": {
     "download": {
       "title": "下載 WeiLai 桌面版",
       "description": "下載適用於 macOS 和 Windows 的 WeiLai AI 程式設計助手，查看最新版本說明與安裝檔。"
     },
     "home": {
-      "title": "AI 模型 API 閘道",
-      "description": "透過統一 API 串接 AI 模型，查看模型價格與串接指南。"
+      "title": "統一 AI API 閘道 — Claude、GPT、Gemini 介面",
+      "description": "透過同一個閘道串接不同供應商的 AI 模型，集中管理 API 金鑰，查看每次請求的用量與費用，並按需切換模型。"
     },
     "market": {
-      "title": "模型市場",
-      "description": "依群組比較 AI 模型的輸入、輸出與快取價格。"
+      "title": "AI 模型定價與 API 價格比較",
+      "description": "對比公開 AI 模型的輸入、輸出與快取 Token 價格。登入後可查看帳戶所屬群組的可用模型與費率。"
     },
     "docs": {
       "title": "API 文件",
-      "description": "查看 AI API 串接、用戶端設定與 API 金鑰管理指南。"
+      "description": "了解如何串接統一 AI API、設定 OpenAI、Anthropic 與 Gemini SDK、整合開發代理並管理 API 金鑰。"
+    },
+    "quickstart": {
+      "title": "快速開始指南 — Claude Code、Cursor 與 Codex CLI",
+      "description": "數分鐘內完成建立 API 金鑰到送出首個串流請求，提供 Claude Code、Cursor、Codex CLI 與各語言 SDK 範例。"
+    },
+    "status": {
+      "title": "服務狀態",
+      "description": "即時檢查 AI API 閘道可用性、入口就緒狀態與推論端點回應延遲。"
+    },
+    "support": {
+      "title": "技術支援與說明中心",
+      "description": "透過 Request ID 排查、文件資源與客服支援管道取得技術與帳務協助。"
+    },
+    "terms": {
+      "title": "客戶條款與協議",
+      "description": "檢閱適用於本 AI API 閘道的服務條款、使用規範與法律協議。"
+    },
+    "privacy": {
+      "title": "隱私與零資料留存政策",
+      "description": "了解我們如何透過嚴格的零資料留存（Zero Data Retention）保護 API 提示詞與回應隱私，並說明如何管理帳戶資料。"
+    },
+    "refundPolicy": {
+      "title": "退款政策",
+      "description": "透明說明未使用預付 API 額度的退款資格、自助退款步驟與款項處理時程。"
+    },
+    "tokushoho": {
+      "title": "特定商業交易法相關標示",
+      "description": "面向日本客戶的特定商業交易法法定揭露，包含營運商資訊、費用、付款方式、交付時程與退款說明。"
     }
   },
   "themeConfig": {
@@ -764,7 +872,10 @@ export default {
       "quickstart": "快速開始",
       "serviceStatus": "服務狀態",
       "support": "技術支援",
-      "terms": "客戶條款"
+      "terms": "客戶條款",
+      "privacy": "隱私政策",
+      "refundPolicy": "退款政策",
+      "tokushoho": "特定商業交易法揭露（日本）"
     },
     "quickstart": {
       "documentTitle": "快速開始指南",
@@ -854,6 +965,7 @@ export default {
       "title": "服務狀態",
       "subtitle": "優先透過 HA 邊緣就緒介面（/ingress-ready）檢測，單機或未設定邊緣時回退至 /api/v1/status，並區分探測範圍與未觀測項。",
       "refresh": "立即重新檢測",
+      "openExternalMonitor": "開啟即時狀態監控頁",
       "checking": "檢測中...",
       "probeTarget": "檢測端點",
       "httpStatus": "HTTP 狀態碼",
@@ -989,24 +1101,191 @@ export default {
     "terms": {
       "documentTitle": "客戶條款與協議",
       "eyebrow": "政策與協議",
-      "title": "客戶條款與協議",
-      "subtitle": "展示本站點營運者透過登入協議設定發布的正式文件。",
+      "title": "服務條款",
+      "subtitle": "適用於您存取與使用 {siteName} 的正式法律條款，涵蓋產品使用規則、計費與退款、零資料留存、免責聲明及用戶違約責任。",
       "updatedAt": "最後更新：{date}",
       "openDocument": "閱讀全文",
-      "availableDocumentsTitle": "已設定的協議文件",
-      "pendingReviewTitle": "客戶條款待營運審核發布",
-      "pendingReviewDescription": "目前尚未設定公開的登入協議文件。本頁不會虛構佔位法律條文，請待營運發布後查閱或聯絡營運者。",
-      "emptyDocumentBadge": "待補充內容",
+      "availableDocumentsTitle": "完整協議文件",
+      "summaryTitle": "註冊、登入或呼叫 API 即視為接受本條款約束",
+      "summaryBody": "當您註冊帳戶、登入平台、購買預付額度或訂閱方案，或呼叫 {siteName} 提供的任何 API 介面時，即表示您已閱讀、理解並同意受本《服務條款》以及《隱私與零資料留存政策》《退款政策》的法律約束。",
+      "sections": {
+        "serviceAccount": {
+          "title": "1. 服務範圍與帳戶安全",
+          "body": "{siteName} 提供面向開發者與企業的統一 AI API 閘道服務，包含多協議相容接入、即時用量計量與工作空間權限管理：",
+          "itemEligibility": "您須年滿 18 歲（或達所在法域法定成年年齡）並具備完全行為能力；如代表企業或機構使用，即保證已獲授權代表該主體接受本條款。",
+          "itemSecurity": "您對登入憑證、雙因素驗證（TOTP/Passkey）及帳戶下簽發的所有 API 金鑰負完全保管責任，如發現外洩須立即撤銷並通知技術支援。"
+        },
+        "usageRules": {
+          "title": "2. 產品使用規則與禁止行為",
+          "body": "經由 {siteName} 發起的所有 API 請求皆須嚴格合法合規並遵守公平使用原則：",
+          "itemLawful": "僅可將服務用於合法的商業、科研或軟體開發用途，嚴格遵守所有適用的當地與國際法規及出口管制要求。",
+          "itemNoAbuse": "嚴禁生成、傳播或協助任何違法犯罪、兒童性剝削（CSAM）、極端暴力、恐怖主義、惡意軟體、網路釣魚、詐欺、侵犯隱私或侵犯智慧財產權的內容。",
+          "itemNoBypass": "嚴禁繞過速率限制、並發控制、消費上限、配額規則或計費統計；嚴禁多帳號套取體驗額度、發起 DDoS 或未授權滲透測試、逆向閘道或濫用轉售憑證。",
+          "itemUpstream": "所有請求亦須遵守對應上游 AI 模型服務商公布的可接受使用政策與安全規範。"
+        },
+        "billingRefunds": {
+          "title": "3. 計費、預付額度與退款",
+          "body": "{siteName} 為所有公開模型提供透明、即時的用量計量與清晰帳單結算：",
+          "itemPricing": "按 Token（輸入/輸出/快取）及按次計費單價均公開展示，API 呼叫完成後依實際用量即時扣款。",
+          "itemPayment": "線上支付由符合 PCI 安全標準的第三方支付機構或適用情況下的 Merchant of Record 安全處理，適用稅費於結帳時揭露，控制台支援隨時下載電子付款收據（Payment Receipt）。",
+          "itemRefunds": "未使用預付餘額與重複扣款的退款資格與自助申請流程依《退款政策》辦理；已消耗額度、贈送額度及違規相關款項不予退款。",
+          "refundPolicyCta": "閱讀完整《退款政策》"
+        },
+        "privacyZdr": {
+          "title": "4. 資料隱私與零資料留存（ZDR）",
+          "body": "{siteName} 採用隱私優先的透傳 API 閘道架構：",
+          "itemZeroRetention": "API 提示詞（Prompts）、系統指令、工具呼叫酬載及模型輸出僅在記憶體中串流轉發，絕不持久化寫入日誌，也絕不用於任何 AI 模型訓練。",
+          "itemMetadata": "僅記錄精準計費與風控所需的最小化非內容中繼資料（時間、模型 ID、Token 數量、USD 扣費、HTTP 狀態碼、請求 ID 與短期安全遙測），並於個人資料頁提供 GDPR 資料匯出與永久刪除自助功能。",
+          "privacyPolicyCta": "閱讀完整《隱私與零資料留存政策》"
+        },
+        "disclaimers": {
+          "title": "5. 服務可用性、免責聲明與責任限制",
+          "body": "請詳閱適用於 {siteName} 的服務邊界、免責聲明與賠償上限條款：",
+          "itemAsIs": "本平台及所有 API 服務均按「現狀（AS IS）」與「可用（AS AVAILABLE）」提供，不附帶任何明示、默示或法定擔保（包括適銷性、特定用途適用性、不侵權及持續無中斷運作擔保）。",
+          "itemAiOutput": "AI 模型輸出具機率不確定性，可能存在偏差或錯誤。本平台不對 AI 生成內容的準確性、合法性或適用性作任何保證；在用於正式環境、醫療、法律或金融決策前，您須自行獨立查核。",
+          "itemUpstreamOutage": "因上游模型商故障、限流、模型下線、排程維護、網路故障或不可抗力造成的服務延遲或中斷，本平台不承擔賠償責任。",
+          "itemLiabilityCap": "在法律允許的最大範圍內，本平台不對間接、附帶、衍生損害或利潤損失承擔責任，累計賠償責任總額不超過爭議前 12 個月內您實際支付的服務費用（若未支付則為 100 美元）或法律允許的最低限度。"
+        },
+        "userBreach": {
+          "title": "6. 用戶違約責任與違規處理",
+          "body": "為保障平台穩定、支付合規與全體用戶權益，{siteName} 對違約與濫用行為執行嚴格處置：",
+          "itemEnforcement": "如發現或合理懷疑您違反本條款、存在濫用、違法行為或支付詐欺，平台有權不經事前通知立即限流、撤銷 API 金鑰、凍結待核查餘額、暫停或永久終止帳戶，且違規相關費用不予退還。",
+          "itemChargeback": "在消耗 API 額度後發起未經授權或惡意拒付（Chargeback）構成重大違約，平台有權立即停權、撤銷全部金鑰、追回爭議額度，並向支付機構及卡組織提交完整用量日誌與收據憑證。",
+          "itemAccountability": "您對您帳戶及名下所有 API 金鑰發起的一切呼叫請求、內容傳輸、下游應用行為及產生費用承擔全部法律與財務責任。",
+          "itemIndemnification": "因您的違約、違法使用或侵權行為致平台遭受任何第三方索賠、監管罰鍰、上游服務商追責或損失，您同意為平台提供抗辯並全額賠償相關損失與合理律師費。"
+        },
+        "ipChanges": {
+          "title": "7. 智慧財產權、條款變更與爭議解決",
+          "body": "關於 {siteName} 的權利歸屬、條款修訂與爭議解決機制如下：",
+          "itemOwnership": "在適用法律及上游模型條款允許範圍內，您保留對輸入內容及生成輸出內容的權利；平台軟體、介面、商標與文件的智慧財產權歸本平台及其授權方獨占所有。",
+          "itemModifications": "重大條款更新將透過網站公告、電子郵件或更新生效日期提前通知；您在生效後繼續存取或呼叫 API 即視為接受修訂條款。",
+          "itemDisputes": "雙方如發生爭議應優先透過官方支援管道友好協商解決；協商不成者，依平台營運方所在司法管轄區適用法律處理。"
+        }
+      },
       "contactNoteTitle": "對條款或計費有疑問？",
       "contactNoteEmpty": "尚未設定公開聯絡方式。",
+      "corePoliciesTitle": "隱私與退款政策",
+      "privacyCardHint": "Prompt 與回應內容零資料留存說明",
+      "refundCardHint": "未使用餘額退款資格與自助申請流程",
       "backToQuickstart": "快速開始指南",
       "goToSupport": "技術支援",
       "goToLogin": "登入"
+    },
+    "privacy": {
+      "documentTitle": "隱私與零資料留存政策",
+      "eyebrow": "隱私與資料處理",
+      "title": "隱私與零資料留存政策",
+      "subtitle": "說明 {siteName} 如何以嚴格的零資料留存（Zero Data Retention）原則處理 API 流量、計費中繼資料與帳戶資訊。",
+      "zdrHighlightTitle": "API 提示詞與回應內容零資料留存",
+      "zdrHighlightBody": "{siteName} 不會將您的 API 提示詞、系統指令或模型回覆持久化儲存於日誌中，也絕不會將客戶推論資料用於任何 AI 模型訓練。",
+      "sections": {
+        "noStorage": {
+          "title": "1. 我們不儲存且不用於訓練的資料",
+          "body": "{siteName} 作為注重開發者隱私的透傳 API 閘道運行：",
+          "itemPrompts": "提示詞、對話訊息、工具呼叫與模型生成的回應僅在記憶體中串流轉發，交付後即刻丟棄。",
+          "itemTraining": "客戶 API 請求與回應內容絕不留存用於模型訓練、微調或資料集建置。",
+          "itemTransit": "您的應用、本閘道與上游模型服務商之間的所有通訊皆透過 TLS 加密傳輸。"
+        },
+        "metadataLogged": {
+          "title": "2. 我們記錄的計費與維運中繼資料",
+          "body": "為確保計費準確、限流防護與故障排查，我們僅記錄最小化的非內容類中繼資料：",
+          "itemUsage": "請求時間、模型 ID、API 金鑰識別碼、輸入/輸出/快取 Token 數量及實際 USD 扣費金額。",
+          "itemDiagnostics": "HTTP 狀態碼、回應延遲以及可追蹤的請求 ID（X-Client-Request-ID / X-Request-ID），用於支援排查。",
+          "itemSecurity": "維護閘道可用性與執行存取控制清單（ACL）所需的短期 IP 與防濫用遙測資料。"
+        },
+        "accountBilling": {
+          "title": "3. 帳戶、帳單與支付資訊",
+          "body": "當您註冊帳戶或在 {siteName} 儲值時，我們僅保存維持服務運作所需的資訊：",
+          "itemProfile": "帳戶電子郵件、登入綁定資訊、用於產生付款收據（Payment Receipt）的可選帳單資料（公司/個人名稱、地址、國家/地區、稅號）與訂單紀錄。",
+          "itemProcessors": "信用卡號等敏感支付憑證由符合 PCI 標準的第三方支付機構（如 Stripe、Airwallex）直接處理，本平台伺服器絕不儲存卡號資訊。"
+        },
+        "upstreamSecurity": {
+          "title": "4. 上游模型商與安全控制",
+          "body": "經由 {siteName} 路由的請求會轉發至上游商業 AI API 端點。您可透過專案隔離的 API 金鑰、消費上限、雙重驗證（TOTP）與通行金鑰進一步保護工作區。"
+        },
+        "cookies": {
+          "title": "5. 僅使用必要 Cookie",
+          "body": "{siteName} 僅使用維持登入工作階段、安全權杖、佈景主題與語言偏好的必要 Cookie 與本地儲存，不使用任何第三方廣告追蹤器。"
+        },
+        "dataRights": {
+          "title": "6. 帳戶資料管理",
+          "body": "您可隨時於個人資料頁修改或清除帳單資訊、立即撤銷 API 金鑰，或聯絡 {siteName} 支援團隊諮詢隱私問題。",
+          "managePrivacyCta": "前往個人資料管理隱私與資料"
+        }
+      },
+      "contactTitle": "隱私與資料保護諮詢",
+      "discordSupport": "Discord 支援社群"
+    },
+    "refundPolicy": {
+      "documentTitle": "退款政策",
+      "eyebrow": "計費與退款",
+      "title": "退款政策",
+      "subtitle": "清晰透明地說明 {siteName} 未使用餘額的退款資格、自助申請流程與入帳時效。",
+      "summaryTitle": "未使用預付餘額支援透明退款",
+      "summaryBody": "在 {siteName} 支援退款的支付管道上，未使用的預付 API 餘額可按原支付路徑申請退款，並可於「我的訂單」頁面即時查看可退報價。",
+      "sections": {
+        "eligibility": {
+          "title": "1. 支援退款的情境",
+          "body": "以下情況支援申請退款：",
+          "itemUnused": "透過支援退款的支付方式（如 Stripe）完成的儲值訂單中尚未使用的預付餘額。",
+          "itemDuplicate": "誤操作導致的重複扣款，或經核實的平台計費異常。",
+          "itemPartial": "支援部分退款：若訂單餘額已消耗一部分，系統將自動依剩餘未使用的可用餘額計算退款報價。"
+        },
+        "exclusions": {
+          "title": "2. 不支援退款的項目",
+          "itemConsumed": "已用於模型 API 呼叫並完成計費扣除的 Token / 請求消耗額度。",
+          "itemBonus": "儲值贈送額度、活動贈金、推薦回饋及兌換碼核銷額度。",
+          "itemAbuse": "因詐欺、惡意拒付或違反客戶條款而被停權的帳戶餘額。"
+        },
+        "selfService": {
+          "title": "3. 自助退款流程",
+          "body": "符合條件的餘額儲值訂單可直接於控制台自助申請退款：",
+          "step1": "登入帳號並進入控制台中的「我的訂單」頁面。",
+          "step2": "在符合條件的已完成餘額訂單上點擊「申請退款」，檢視即時計算的可退額度與原路退款金額。",
+          "step3": "填寫簡短原因並提交確認，系統將扣除對應未使用餘額並按原支付方式發起退款。"
+        },
+        "processing": {
+          "title": "4. 退款時效與支付方式說明",
+          "body": "核准的信用卡/Stripe 退款會立即發起，實際入帳時間取決於發卡銀行，通常需 5–10 個工作天。加密貨幣（USDT）或其他人工支付方式可能需要聯絡技術支援核驗處理。"
+        },
+        "disputes": {
+          "title": "5. 帳單疑問與爭議處理",
+          "body": "若您對 {siteName} 的任何扣款有疑問，請在向發卡銀行提出拒付（Chargeback）前優先聯絡支援團隊或提交站內工單，我們將儘速協助處理。"
+        }
+      },
+      "openOrdersCta": "前往我的訂單",
+      "contactTitle": "帳單與退款支援"
+    },
+    "tokushoho": {
+      "documentTitle": "特定商業交易法揭露",
+      "eyebrow": "法定揭露（日本）",
+      "title": "特定商取引法に基づく表記",
+      "subtitle": "提供予日本地區使用 {siteName} 服務之客戶的法定商業揭露資訊。",
+      "fields": {
+        "seller": "經營者",
+        "serviceName": "服務名稱",
+        "address": "營業地址",
+        "contact": "聯絡方式",
+        "price": "服務價格",
+        "priceValue": "於模型廣場與儲值頁面以 USD 標示各模型與方案價格",
+        "additionalFees": "商品價格以外的必要費用",
+        "additionalFeesValue": "網路連線與通訊費用由客戶負擔；如有金流手續費將於結帳前明示。",
+        "paymentMethods": "付款方式",
+        "paymentMethodsValue": "信用卡/簽帳金融卡（Stripe，含已啟用之 Apple Pay / Google Pay / JCB）及結帳頁提供之其他方式。",
+        "paymentTiming": "付款時間",
+        "paymentTimingValue": "餘額儲值或訂閱購買時即時預付；啟用自動儲值時於餘額低於門檻自動扣款。",
+        "deliveryTiming": "服務提供時間",
+        "deliveryTimingValue": "付款確認後立即發放 API 額度與訂閱權限。",
+        "returns": "退換與取消政策",
+        "returnsValue": "未使用之預付餘額可依本站退款政策申請退款。",
+        "disclosedUponRequest": "若經由客服信箱提出請求，我們將即時揭露。",
+        "contactViaSupport": "請透過技術支援頁面與我們聯繫。"
+      }
     }
   },
   "blog": {
     "title": "部落格",
-    "description": "查看產品更新、工程實踐與使用指南。",
+    "description": "瀏覽產品更新、AI 工程實踐、效能評測與開發者串接指南。",
     "readMore": "閱讀全文",
     "publishedAt": "發布於 {date}",
     "backToList": "返回部落格列表",
@@ -1071,6 +1350,102 @@ export default {
       "backPagesSubscribeBody": "新文章發布後直接推送到你的 RSS 閱讀器，無需帳號或電子報訂閱。",
       "backPagesQuickstartPrompt": "初次使用 {siteName}？",
       "backPagesQuickstartAction": "查看快速開始"
+    }
+  },
+  "profile": {
+    "balanceNotify": {
+      "webhookUrl": "Webhook 告警網址（Discord / Slack / 自訂 JSON）",
+      "webhookUrlHint": "可選填公開 HTTPS Webhook 網址，餘額低於閾值時將自動傳送相容 Discord/Slack 的 JSON 告警通知；留空即停用。",
+      "webhookUrlPlaceholder": "https://discord.com/api/webhooks/... 或 https://hooks.slack.com/services/...",
+      "webhookUrlInvalid": "請輸入有效的 http:// 或 https:// Webhook 網址。",
+      "webhookUrlTooLong": "Webhook 網址長度不可超過 500 個字元。",
+      "webhookSaved": "已儲存 Webhook 告警網址",
+      "webhookCleared": "已清除 Webhook 告警網址",
+      "webhookTestButton": "傳送測試告警",
+      "webhookTesting": "傳送中...",
+      "webhookTestSuccess": "測試 Webhook 告警傳送成功",
+      "webhookTestFailed": "測試 Webhook 告警傳送失敗"
+    },
+  },
+  "admin": {
+    "groups": {
+      "translationSettings": {
+        "title": "翻譯引擎設定",
+        "description": "設定由群組、部落格與文件中心共同使用的翻譯引擎（B 站 Index-Translate 或 OpenAI 相容 API）。"
+      },
+      "batchTranslate": {
+        "button": "批次翻譯",
+        "title": "批次自動翻譯群組",
+        "description": "使用已設定的翻譯引擎，一鍵為所有群組補齊缺少的多語言名稱與說明。",
+        "targetLocales": "目標語言",
+        "selectAll": "全選",
+        "clearSelection": "清除",
+        "overwriteLabel": "覆寫現有譯文",
+        "overwriteHint": "預設關閉，僅補齊缺漏語言以保留既有譯文；開啟後會重新翻譯並覆寫所選語言。",
+        "start": "開始批次翻譯",
+        "running": "批次翻譯中...",
+        "progressCurrent": "正在翻譯「{name}」({current}/{total})...",
+        "summaryTitle": "批次翻譯結果",
+        "summaryTotal": "共處理 {total} 個群組",
+        "statTranslated": "已翻譯",
+        "statSkipped": "已略過",
+        "statFailed": "失敗",
+        "errorsTitle": "失敗明細",
+        "completedSuccess": "批次翻譯完成：成功 {translated} 個，略過 {skipped} 個。",
+        "completedWithErrors": "批次翻譯完成（部分失敗）：成功 {translated} 個，略過 {skipped} 個，失敗 {failed} 個。",
+        "failed": "批次翻譯失敗，請檢查翻譯引擎設定後重試。"
+      }
+    },
+    "channels": {
+      "form": {
+        "defaultPrices": "預設價格（未命中區間時使用）"
+      }
+    },
+    "settings": {
+      "payment": {
+        "providerWaffo": "Waffo Pancake（MoR）",
+        "field_taxCategory": "稅務類別",
+        "field_environment": "執行環境",
+        "field_allowPromotionCodes": "允許優惠碼",
+        "field_webhookPublicKey": "Webhook 公鑰",
+        "field_waffoMerchantIdHint": "在 Waffo 控制台取得的 Merchant ID（例如 MER_xxx）。",
+        "field_waffoStoreIdHint": "在 Waffo 控制台取得的 Store ID（例如 STO_xxx）。",
+        "field_waffoPrivateKeyHint": "用於簽署 Waffo API 請求的商戶 RSA 私鑰（支援 PEM 或 Base64 格式的 PKCS#8 / PKCS#1）。編輯時留空則保留已儲存的私鑰。",
+        "field_waffoProductIdHint": "選填的 Waffo 商品 ID（例如 PROD_xxx）。留空時系統將按需自動建立或複用預設動態價格商品。",
+        "field_waffoTaxCategoryHint": "Waffo MoR 全球稅務代算所使用的商品稅務類別（預設 saas）。",
+        "field_waffoEnvironmentHint": "選擇 auto 自動匹配環境，或手動指定 prod（正式）/ test（測試）環境。",
+        "field_waffoAllowPromotionCodesHint": "是否允許使用者在 Waffo 託管結帳頁輸入優惠碼（預設 false）。",
+        "field_waffoWebhookPublicKeyHint": "選填的 Waffo 平台 RSA 公鑰（PEM 或 Base64），用於驗證 Webhook 簽章。留空時使用對應環境的內建平台公鑰。",
+        "field_waffoApiBaseHint": "Waffo Pancake API 基礎網址，預設為 https://api.waffo.ai。",
+        "waffoWebhookHint": "請在 Waffo 控制台將以下網址設定為 Webhook 端點，以便託管結帳完成後自動入帳：",
+        "waffoGuideSummary": "透過 Waffo Pancake 託管結帳頁接收全球付款，並由 Waffo 作為 MoR 代理處理全球稅務。",
+        "waffoGuideStep1": "在 Waffo 控制台取得並填寫 Merchant ID、Store ID 與商戶 RSA 私鑰。",
+        "waffoGuideStep2": "將下方 Webhook 網址設定至 Waffo 控制台（如有自訂平台公鑰，可於上方填寫 Webhook 公鑰）。",
+        "waffoGuideStep3": "選擇託管結帳頁的彈窗或跳轉模式；訂單以驗證通過的 Webhook 通知為準自動入帳。",
+        "waffoGuideNote": "Waffo Pancake 採用 MoR（代理收款及稅務）模式，此渠道不支援自動 API 退款，請直接於 Waffo 控制台辦理退款。",
+        "waffoRefundDisabledNote": "Waffo Pancake（MoR）退款需於 Waffo 控制台處理，自動退款開關已停用。"
+      }
+    },
+  },
+  "keys": {
+    "title": "API 金鑰"
+  },
+  "planOps": {
+    "tags": {
+      "recommended": "推薦",
+      "popular": "熱門",
+      "new": "新品"
+    }
+  },
+  "availableChannels": {
+    "pricing": {
+      "videoPrice": "影片單價",
+      "unitPerSecond": "/ 秒"
+    }
+  },
+  "payment": {
+    "methods": {
+      "waffo": "Waffo Pancake"
     }
   }
 }

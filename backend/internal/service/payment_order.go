@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"net/mail"
 	"net/url"
 	"strconv"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	dbent "github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/ent/paymentorder"
 	"github.com/Wei-Shaw/sub2api/ent/subscriptionplan"
+	"github.com/Wei-Shaw/sub2api/ent/userautotopupconfig"
 	"github.com/Wei-Shaw/sub2api/internal/payment"
 	"github.com/Wei-Shaw/sub2api/internal/payment/provider"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
@@ -343,6 +345,15 @@ func buildPaymentOrderProviderSnapshot(sel *payment.InstanceSelection, req Creat
 		}
 		snapshot["currency"] = paymentProviderConfigCurrency(providerKey, sel.Config)
 	}
+	if providerKey == payment.TypeWaffo {
+		if storeID := strings.TrimSpace(sel.Config["storeId"]); storeID != "" {
+			snapshot["merchant_app_id"] = storeID
+		}
+		if merchantID := strings.TrimSpace(sel.Config["merchantId"]); merchantID != "" {
+			snapshot["merchant_id"] = merchantID
+		}
+		snapshot["currency"] = paymentProviderConfigCurrency(providerKey, sel.Config)
+	}
 
 	if len(snapshot) == 1 {
 		return nil
@@ -478,14 +489,19 @@ func (s *PaymentService) invokeProvider(ctx context.Context, order *dbent.Paymen
 		return nil, err
 	}
 	providerReq := buildProviderCreatePaymentRequest(CreateOrderRequest{
-		PaymentType: req.PaymentType,
-		OpenID:      req.OpenID,
-		ClientIP:    req.ClientIP,
-		IsMobile:    req.IsMobile,
-		ReturnURL:   providerReturnURL,
+		UserID:       order.UserID,
+		PaymentType:  req.PaymentType,
+		OpenID:       req.OpenID,
+		ClientIP:     req.ClientIP,
+		IsMobile:     req.IsMobile,
+		ReturnURL:    providerReturnURL,
+		ReceiptEmail: resolvePaymentReceiptEmail(order.UserEmail),
 	}, sel, outTradeNo, payAmountStr, subject)
+	if sel != nil && sel.ProviderKey == payment.TypeStripe && order.UserID > 0 {
+		providerReq.CustomerID = s.lookupStripeCustomerIDForInstance(ctx, order.UserID, sel.InstanceID)
+	}
 	providerReq.AlipayMobilePrecreate = shouldUseAlipayMobilePrecreate(req, cfg, sel)
-	if sel.ProviderKey == payment.TypeBEpusdt {
+	if sel.ProviderKey == payment.TypeBEpusdt || sel.ProviderKey == payment.TypeWaffo {
 		timeoutMinutes := cfg.OrderTimeoutMin
 		if timeoutMinutes <= 0 {
 			timeoutMinutes = defaultOrderTimeoutMin
@@ -567,7 +583,52 @@ func buildProviderCreatePaymentRequest(req CreateOrderRequest, sel *payment.Inst
 		ClientIP:           req.ClientIP,
 		IsMobile:           req.IsMobile,
 		InstanceSubMethods: selectedInstanceSupportedTypes(sel),
+		ReceiptEmail:       resolvePaymentReceiptEmail(req.ReceiptEmail),
+		UserID:             req.UserID,
 	}
+}
+
+func (s *PaymentService) lookupStripeCustomerIDForInstance(ctx context.Context, userID int64, providerInstanceID string) string {
+	instanceID := strings.TrimSpace(providerInstanceID)
+	if s == nil || s.entClient == nil || userID <= 0 || instanceID == "" {
+		return ""
+	}
+	cfg, err := s.entClient.UserAutoTopUpConfig.Query().
+		Where(
+			userautotopupconfig.UserIDEQ(userID),
+			userautotopupconfig.ProviderInstanceIDEQ(instanceID),
+		).
+		Only(ctx)
+	if err != nil {
+		if !dbent.IsNotFound(err) {
+			slog.Warn("optional stripe customer lookup skipped",
+				"user_id", userID,
+				"provider_instance_id", instanceID,
+				"error", err,
+			)
+		}
+		return ""
+	}
+	if cfg == nil || strings.TrimSpace(cfg.ProviderInstanceID) != instanceID {
+		return ""
+	}
+	return strings.TrimSpace(cfg.StripeCustomerID)
+}
+
+func resolvePaymentReceiptEmail(raw string) string {
+	email := strings.TrimSpace(raw)
+	if email == "" || isReservedEmail(email) {
+		return ""
+	}
+	lower := strings.ToLower(email)
+	if strings.HasSuffix(lower, ".invalid") {
+		return ""
+	}
+	addr, err := mail.ParseAddress(email)
+	if err != nil || addr == nil || !strings.EqualFold(addr.Address, email) {
+		return ""
+	}
+	return email
 }
 
 func selectedInstanceSupportedTypes(sel *payment.InstanceSelection) string {
