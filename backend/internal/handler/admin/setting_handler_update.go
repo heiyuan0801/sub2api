@@ -44,14 +44,14 @@ type UpdateSettingsRequest struct {
 	LoginAgreementDocuments             []dto.LoginAgreementDocument `json:"login_agreement_documents"`
 
 	// 邮件服务设置
-	EmailProvider     string `json:"email_provider"`
-	SMTPHost          string `json:"smtp_host"`
-	SMTPPort          int    `json:"smtp_port"`
-	SMTPUsername      string `json:"smtp_username"`
-	SMTPPassword      string `json:"smtp_password"`
-	SMTPFrom          string `json:"smtp_from_email"`
-	SMTPFromName      string `json:"smtp_from_name"`
-	SMTPUseTLS        bool   `json:"smtp_use_tls"`
+	EmailProvider            string `json:"email_provider"`
+	SMTPHost                 string `json:"smtp_host"`
+	SMTPPort                 int    `json:"smtp_port"`
+	SMTPUsername             string `json:"smtp_username"`
+	SMTPPassword             string `json:"smtp_password"`
+	SMTPFrom                 string `json:"smtp_from_email"`
+	SMTPFromName             string `json:"smtp_from_name"`
+	SMTPUseTLS               bool   `json:"smtp_use_tls"`
 	ResendAPIKey             string `json:"resend_api_key"`
 	ClearResendAPIKey        *bool  `json:"clear_resend_api_key"`
 	ResendFromEmail          string `json:"resend_from_email"`
@@ -2737,10 +2737,10 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 
 		AffiliateEnabled: updatedSettings.AffiliateEnabled,
 
-		RiskControlEnabled:          updatedSettings.RiskControlEnabled,
-		CyberSessionBlockEnabled:    updatedSettings.CyberSessionBlockEnabled,
-		CyberPolicyUserAllowlist:    updatedSettings.CyberPolicyUserAllowlist,
-		CyberSessionBlockTTLSeconds: updatedSettings.CyberSessionBlockTTLSeconds,
+		RiskControlEnabled:              updatedSettings.RiskControlEnabled,
+		CyberSessionBlockEnabled:        updatedSettings.CyberSessionBlockEnabled,
+		CyberPolicyUserAllowlist:        updatedSettings.CyberPolicyUserAllowlist,
+		CyberSessionBlockTTLSeconds:     updatedSettings.CyberSessionBlockTTLSeconds,
 		AccountSchedulingThresholds:     updatedSettings.AccountSchedulingThresholds,
 		AllowUserViewErrorRequests:      updatedSettings.AllowUserViewErrorRequests,
 		TrialCreditEnabled:              updatedSettings.TrialCreditEnabled,

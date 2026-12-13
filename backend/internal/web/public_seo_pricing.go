@@ -456,53 +456,53 @@ func renderSEOProviderPricingBody(ctx seoBodyContext) string {
 	today := time.Now().UTC().Format("2006-01-02")
 
 	var b strings.Builder
-	b.WriteString(`<main data-ssr-seo="true" data-ssr-shell="model-detail" data-ssr-page="provider-pricing">`)
+	_, _ = b.WriteString(`<main data-ssr-seo="true" data-ssr-shell="model-detail" data-ssr-page="provider-pricing">`)
 	writeSSRSiteHeader(&b, siteName, langSuffix)
 
-	b.WriteString(`<div class="ssr-model-shell">`)
-	b.WriteString(`<nav class="ssr-model-breadcrumb" aria-label="Breadcrumb"><ol>`)
-	b.WriteString(`<li><a href="` + html.EscapeString(seoHomePath+langSuffix) + `">` + html.EscapeString(labels.homeLabel) + `</a></li>`)
-	b.WriteString(`<li class="ssr-crumb-sep" aria-hidden="true">/</li>`)
-	b.WriteString(`<li><a href="` + html.EscapeString(seoMarketPath+langSuffix) + `">` + html.EscapeString(labels.pricingBreadcrumb) + `</a></li>`)
-	b.WriteString(`<li class="ssr-crumb-sep" aria-hidden="true">/</li>`)
-	b.WriteString(`<li aria-current="page" class="ssr-crumb-current">` + html.EscapeString(hub.DisplayName) + `</li>`)
-	b.WriteString(`</ol></nav>`)
+	_, _ = b.WriteString(`<div class="ssr-model-shell">`)
+	_, _ = b.WriteString(`<nav class="ssr-model-breadcrumb" aria-label="Breadcrumb"><ol>`)
+	_, _ = b.WriteString(`<li><a href="` + html.EscapeString(seoHomePath+langSuffix) + `">` + html.EscapeString(labels.homeLabel) + `</a></li>`)
+	_, _ = b.WriteString(`<li class="ssr-crumb-sep" aria-hidden="true">/</li>`)
+	_, _ = b.WriteString(`<li><a href="` + html.EscapeString(seoMarketPath+langSuffix) + `">` + html.EscapeString(labels.pricingBreadcrumb) + `</a></li>`)
+	_, _ = b.WriteString(`<li class="ssr-crumb-sep" aria-hidden="true">/</li>`)
+	_, _ = b.WriteString(`<li aria-current="page" class="ssr-crumb-current">` + html.EscapeString(hub.DisplayName) + `</li>`)
+	_, _ = b.WriteString(`</ol></nav>`)
 
-	b.WriteString(`<header class="ssr-model-hero"><div class="ssr-model-hero-top">`)
-	b.WriteString(`<div class="ssr-model-brand" aria-hidden="true"></div>`)
-	b.WriteString(`<div class="ssr-model-hero-copy">`)
-	b.WriteString(`<div class="ssr-model-badges">`)
-	b.WriteString(`<span class="ssr-badge ssr-badge-provider">` + html.EscapeString(hub.DisplayName) + `</span>`)
-	b.WriteString(`<span class="ssr-badge ssr-badge-billing">` + html.EscapeString(fmt.Sprintf(c.modelsBadgeFmt, len(hub.Models))) + `</span>`)
+	_, _ = b.WriteString(`<header class="ssr-model-hero"><div class="ssr-model-hero-top">`)
+	_, _ = b.WriteString(`<div class="ssr-model-brand" aria-hidden="true"></div>`)
+	_, _ = b.WriteString(`<div class="ssr-model-hero-copy">`)
+	_, _ = b.WriteString(`<div class="ssr-model-badges">`)
+	_, _ = b.WriteString(`<span class="ssr-badge ssr-badge-provider">` + html.EscapeString(hub.DisplayName) + `</span>`)
+	_, _ = b.WriteString(`<span class="ssr-badge ssr-badge-billing">` + html.EscapeString(fmt.Sprintf(c.modelsBadgeFmt, len(hub.Models))) + `</span>`)
 	if hub.MaxSavings > 0 {
-		b.WriteString(`<span class="ssr-badge ssr-badge-savings">` + html.EscapeString(fmt.Sprintf(c.saveUpToBadgeFmt, hub.MaxSavings)) + `</span>`)
+		_, _ = b.WriteString(`<span class="ssr-badge ssr-badge-savings">` + html.EscapeString(fmt.Sprintf(c.saveUpToBadgeFmt, hub.MaxSavings)) + `</span>`)
 	}
-	b.WriteString(`<span class="ssr-badge ssr-badge-billing">` + html.EscapeString(fmt.Sprintf(c.updatedBadgeFmt, today)) + `</span>`)
-	b.WriteString(`</div>`)
-	b.WriteString(`<div class="ssr-model-title-row">`)
+	_, _ = b.WriteString(`<span class="ssr-badge ssr-badge-billing">` + html.EscapeString(fmt.Sprintf(c.updatedBadgeFmt, today)) + `</span>`)
+	_, _ = b.WriteString(`</div>`)
+	_, _ = b.WriteString(`<div class="ssr-model-title-row">`)
 	writeTag(&b, "h1", fmt.Sprintf(c.h1Fmt, hub.DisplayName))
-	b.WriteString(`</div>`)
+	_, _ = b.WriteString(`</div>`)
 	if ctx.desc != "" {
-		b.WriteString(`<p class="ssr-model-subtitle">` + html.EscapeString(ctx.desc) + `</p>`)
+		_, _ = b.WriteString(`<p class="ssr-model-subtitle">` + html.EscapeString(ctx.desc) + `</p>`)
 	}
-	b.WriteString(`</div></div>`)
-	b.WriteString(`<div class="ssr-model-ctas">`)
-	b.WriteString(`<a class="ssr-cta ssr-cta-primary" href="/register">` + html.EscapeString(mc.navGetAPIKey) + `</a>`)
-	b.WriteString(`<a class="ssr-cta ssr-cta-secondary" href="` + html.EscapeString(seoMarketPath+langSuffix) + `">` + html.EscapeString(mc.navAllModels) + `</a>`)
-	b.WriteString(`<a class="ssr-cta ssr-cta-outline" href="` + html.EscapeString(seoQuickstartPath+langSuffix) + `">` + html.EscapeString(labels.ctaQuickstart) + `</a>`)
-	b.WriteString(`</div></header>`)
+	_, _ = b.WriteString(`</div></div>`)
+	_, _ = b.WriteString(`<div class="ssr-model-ctas">`)
+	_, _ = b.WriteString(`<a class="ssr-cta ssr-cta-primary" href="/register">` + html.EscapeString(mc.navGetAPIKey) + `</a>`)
+	_, _ = b.WriteString(`<a class="ssr-cta ssr-cta-secondary" href="` + html.EscapeString(seoMarketPath+langSuffix) + `">` + html.EscapeString(mc.navAllModels) + `</a>`)
+	_, _ = b.WriteString(`<a class="ssr-cta ssr-cta-outline" href="` + html.EscapeString(seoQuickstartPath+langSuffix) + `">` + html.EscapeString(labels.ctaQuickstart) + `</a>`)
+	_, _ = b.WriteString(`</div></header>`)
 
-	b.WriteString(`<section class="ssr-model-card">`)
+	_, _ = b.WriteString(`<section class="ssr-model-card">`)
 	writeTag(&b, "h2", c.tableHeading)
-	b.WriteString(`<div class="ssr-table-scroll"><table><thead><tr>`)
+	_, _ = b.WriteString(`<div class="ssr-table-scroll"><table><thead><tr>`)
 	writeTag(&b, "th", c.colModel)
 	writeTag(&b, "th", c.colOfficial)
 	writeTag(&b, "th", c.colGateway)
 	writeTag(&b, "th", c.colCacheRead)
 	writeTag(&b, "th", c.colSavings)
-	b.WriteString(`</tr></thead><tbody>`)
+	_, _ = b.WriteString(`</tr></thead><tbody>`)
 	for _, m := range hub.Models {
-		b.WriteString(`<tr><td><a href="` + html.EscapeString(seoModelPath(m.Name)+langSuffix) + `">` + html.EscapeString(m.Name) + `</a></td>`)
+		_, _ = b.WriteString(`<tr><td><a href="` + html.EscapeString(seoModelPath(m.Name)+langSuffix) + `">` + html.EscapeString(m.Name) + `</a></td>`)
 		writeTag(&b, "td", formatModelPricePair(m.BaseInputPrice, m.BaseOutputPrice, m.BaseRequestPrice, m.BillingMode))
 		writeTag(&b, "td", formatModelPricePair(m.InputPrice, m.OutputPrice, m.PerRequestPrice, m.BillingMode))
 		writeTag(&b, "td", formatCellUSDPer1M(m.CacheReadPrice))
@@ -511,26 +511,26 @@ func renderSEOProviderPricingBody(ctx seoBodyContext) string {
 		} else {
 			writeTag(&b, "td", "—")
 		}
-		b.WriteString(`</tr>`)
+		_, _ = b.WriteString(`</tr>`)
 	}
-	b.WriteString(`</tbody></table></div>`)
-	b.WriteString(`</section>`)
+	_, _ = b.WriteString(`</tbody></table></div>`)
+	_, _ = b.WriteString(`</section>`)
 
 	sampleModel := hub.Models[0].Name
-	b.WriteString(`<section class="ssr-model-card">`)
+	_, _ = b.WriteString(`<section class="ssr-model-card">`)
 	writeTag(&b, "h2", mc.quickUsageHeading)
 	snippet := fmt.Sprintf("curl %s/v1/chat/completions \\\n  -H \"Authorization: Bearer $API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"%s\",\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"}]}'", origin, sampleModel)
-	b.WriteString(`<div class="ssr-code-scroll"><pre><code>`)
-	b.WriteString(html.EscapeString(snippet))
-	b.WriteString(`</code></pre></div>`)
+	_, _ = b.WriteString(`<div class="ssr-code-scroll"><pre><code>`)
+	_, _ = b.WriteString(html.EscapeString(snippet))
+	_, _ = b.WriteString(`</code></pre></div>`)
 	writeTag(&b, "p", fmt.Sprintf(mc.claudeCodeHintFmt, origin))
 	writeTag(&b, "p", mc.updatedNote)
-	b.WriteString(`</section>`)
+	_, _ = b.WriteString(`</section>`)
 
 	if len(hub.OtherProviders) > 0 {
-		b.WriteString(`<section class="ssr-model-card">`)
+		_, _ = b.WriteString(`<section class="ssr-model-card">`)
 		writeTag(&b, "h2", c.otherHubsHeading)
-		b.WriteString(`<nav class="ssr-shell-nav" aria-label="` + html.EscapeString(c.otherHubsHeading) + `"><ul>`)
+		_, _ = b.WriteString(`<nav class="ssr-shell-nav" aria-label="` + html.EscapeString(c.otherHubsHeading) + `"><ul>`)
 		for _, other := range hub.OtherProviders {
 			label := other.DisplayName
 			if other.MaxSavings > 0 {
@@ -538,7 +538,7 @@ func renderSEOProviderPricingBody(ctx seoBodyContext) string {
 			}
 			writeNavLink(&b, seoProviderPricingPath(other.Slug)+langSuffix, label)
 		}
-		b.WriteString(`</ul></nav></section>`)
+		_, _ = b.WriteString(`</ul></nav></section>`)
 	}
 
 	fmt.Fprintf(&b, `<nav class="ssr-shell-nav" aria-label="%s"><ul>`, html.EscapeString(mc.navAriaLabel))
@@ -546,6 +546,6 @@ func renderSEOProviderPricingBody(ctx seoBodyContext) string {
 	writeNavLink(&b, seoQuickstartPath+langSuffix, mc.navQuickstart)
 	writeNavLink(&b, "/register", mc.navGetAPIKey)
 	writeNavLink(&b, seoHomePath+langSuffix, fmt.Sprintf(mc.navHomeFmt, siteName))
-	b.WriteString(`</ul></nav></div></main>`)
+	_, _ = b.WriteString(`</ul></nav></div></main>`)
 	return b.String()
 }

@@ -422,7 +422,7 @@ func (s *BalanceNotifyService) sendBalanceLowEmails(parent context.Context, reci
 		recipients = fallbackRecipients
 	}
 	subject := fmt.Sprintf("[%s] 余额不足提醒 / Balance Low Alert", sanitizeEmailHeader(siteName))
-	body := s.buildBalanceLowEmailBodyWithContext(parent, displayName, balance, threshold, siteName, rechargeURL)
+	body := s.buildBalanceLowEmailBody(parent, displayName, balance, threshold, siteName, rechargeURL)
 	s.sendEmails(parent, recipients, subject, body, "user_email", userEmail, "balance", balance)
 }
 
@@ -485,7 +485,7 @@ func (s *BalanceNotifyService) sendQuotaAlertEmails(parent context.Context, admi
 	}
 
 	subject := fmt.Sprintf("[%s] 账号限额告警 / Account Quota Alert - %s", sanitizeEmailHeader(siteName), sanitizeEmailHeader(accountName))
-	body := s.buildQuotaAlertEmailBodyWithContext(parent, accountID, accountName, platform, dimLabel, used, dim.limit, remaining, thresholdDisplay, siteName)
+	body := s.buildQuotaAlertEmailBody(parent, accountID, accountName, platform, dimLabel, used, dim.limit, remaining, thresholdDisplay, siteName)
 	s.sendEmails(parent, adminEmails, subject, body, "account", accountName, "dimension", dim.name)
 }
 
@@ -495,11 +495,7 @@ func sanitizeEmailHeader(s string) string {
 }
 
 // buildBalanceLowEmailBody builds HTML email for balance low notification.
-func (s *BalanceNotifyService) buildBalanceLowEmailBody(userName string, balance, threshold float64, siteName, rechargeURL string) string {
-	return s.buildBalanceLowEmailBodyWithContext(context.Background(), userName, balance, threshold, siteName, rechargeURL)
-}
-
-func (s *BalanceNotifyService) buildBalanceLowEmailBodyWithContext(ctx context.Context, userName string, balance, threshold float64, siteName, rechargeURL string) string {
+func (s *BalanceNotifyService) buildBalanceLowEmailBody(ctx context.Context, userName string, balance, threshold float64, siteName, rechargeURL string) string {
 	var repo SettingRepository
 	if s != nil {
 		repo = s.settingRepo
@@ -510,16 +506,16 @@ func (s *BalanceNotifyService) buildBalanceLowEmailBodyWithContext(ctx context.C
 	safeRechargeURL := sanitizeEmailLinkURL(rechargeURL)
 
 	var body strings.Builder
-	body.WriteString(`<p style="margin:0 0 8px 0;">Hello <strong style="color:#09090b;">` + escapedUser + `</strong>, your account balance is running low.</p>`)
-	body.WriteString(`<p style="margin:0 0 4px 0;color:#71717a;">` + escapedUser + `，您好，您的账户余额已低于提醒阈值。</p>`)
-	body.WriteString(emailKVTableHTML([]emailKVRow{
+	_, _ = body.WriteString(`<p style="margin:0 0 8px 0;">Hello <strong style="color:#09090b;">` + escapedUser + `</strong>, your account balance is running low.</p>`)
+	_, _ = body.WriteString(`<p style="margin:0 0 4px 0;color:#71717a;">` + escapedUser + `，您好，您的账户余额已低于提醒阈值。</p>`)
+	_, _ = body.WriteString(emailKVTableHTML([]emailKVRow{
 		{Label: "Current Balance / 当前余额", Value: fmt.Sprintf("$%.2f", balance), Emphasized: true},
 		{Label: "Alert Threshold / 提醒阈值", Value: fmt.Sprintf("$%.2f", threshold)},
 	}, false))
-	body.WriteString(`<p style="margin:0 0 6px 0;">Please top up to avoid service interruption.</p>`)
-	body.WriteString(`<p style="margin:0;color:#71717a;font-size:13px;">请及时充值以免服务中断。</p>`)
+	_, _ = body.WriteString(`<p style="margin:0 0 6px 0;">Please top up to avoid service interruption.</p>`)
+	_, _ = body.WriteString(`<p style="margin:0;color:#71717a;font-size:13px;">请及时充值以免服务中断。</p>`)
 	if safeRechargeURL != "" {
-		body.WriteString(emailDarkButtonHTML(html.EscapeString(safeRechargeURL), "Top Up Now / 立即充值"))
+		_, _ = body.WriteString(emailDarkButtonHTML(html.EscapeString(safeRechargeURL), "Top Up Now / 立即充值"))
 	}
 
 	return renderBrandedEmailFrame(brandedEmailFrameOptions{
@@ -535,11 +531,7 @@ func (s *BalanceNotifyService) buildBalanceLowEmailBodyWithContext(ctx context.C
 }
 
 // buildQuotaAlertEmailBody builds HTML email for account quota alert.
-func (s *BalanceNotifyService) buildQuotaAlertEmailBody(accountID int64, accountName, platform, dimLabel string, used, limit, remaining float64, thresholdDisplay, siteName string) string {
-	return s.buildQuotaAlertEmailBodyWithContext(context.Background(), accountID, accountName, platform, dimLabel, used, limit, remaining, thresholdDisplay, siteName)
-}
-
-func (s *BalanceNotifyService) buildQuotaAlertEmailBodyWithContext(ctx context.Context, accountID int64, accountName, platform, dimLabel string, used, limit, remaining float64, thresholdDisplay, siteName string) string {
+func (s *BalanceNotifyService) buildQuotaAlertEmailBody(ctx context.Context, accountID int64, accountName, platform, dimLabel string, used, limit, remaining float64, thresholdDisplay, siteName string) string {
 	var repo SettingRepository
 	if s != nil {
 		repo = s.settingRepo

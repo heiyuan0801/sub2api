@@ -81,13 +81,13 @@ var (
 
 // BroadcastConfigStatus describes Resend Broadcasts readiness and resolved sender isolation settings.
 type BroadcastConfigStatus struct {
-	ResendConfigured           bool   `json:"resend_configured"`
-	EmailProvider              string `json:"email_provider"`
-	BroadcastFromEmail         string `json:"broadcast_from_email"`
-	BroadcastFromName          string `json:"broadcast_from_name"`
-	BroadcastReplyTo           string `json:"broadcast_reply_to"`
-	UsingDedicatedBroadcastFrom bool  `json:"using_dedicated_broadcast_from"`
-	TransactionalFromEmail     string `json:"transactional_from_email"`
+	ResendConfigured            bool   `json:"resend_configured"`
+	EmailProvider               string `json:"email_provider"`
+	BroadcastFromEmail          string `json:"broadcast_from_email"`
+	BroadcastFromName           string `json:"broadcast_from_name"`
+	BroadcastReplyTo            string `json:"broadcast_reply_to"`
+	UsingDedicatedBroadcastFrom bool   `json:"using_dedicated_broadcast_from"`
+	TransactionalFromEmail      string `json:"transactional_from_email"`
 }
 
 // BroadcastSegment represents a Resend Segment.
@@ -338,13 +338,13 @@ func (t *statusCapturingTransport) RoundTrip(req *http.Request) (*http.Response,
 }
 
 type broadcastSenderSettings struct {
-	APIKey                     string
-	EmailProvider              string
-	TransactionalFromEmail     string
-	DedicatedBroadcastFrom     string
-	BroadcastFromEmail         string
-	BroadcastFromName          string
-	BroadcastReplyTo           string
+	APIKey                      string
+	EmailProvider               string
+	TransactionalFromEmail      string
+	DedicatedBroadcastFrom      string
+	BroadcastFromEmail          string
+	BroadcastFromName           string
+	BroadcastReplyTo            string
 	UsingDedicatedBroadcastFrom bool
 }
 
@@ -384,13 +384,13 @@ func (s *ResendBroadcastService) loadSettings(ctx context.Context) (*broadcastSe
 	)
 
 	return &broadcastSenderSettings{
-		APIKey:                     strings.TrimSpace(values[SettingKeyResendAPIKey]),
-		EmailProvider:              normalizeStoredEmailProvider(values[SettingKeyEmailProvider]),
-		TransactionalFromEmail:     transactionalFrom,
-		DedicatedBroadcastFrom:     dedicatedBroadcastFrom,
-		BroadcastFromEmail:         broadcastFromEmail,
-		BroadcastFromName:          broadcastFromName,
-		BroadcastReplyTo:           broadcastReplyTo,
+		APIKey:                      strings.TrimSpace(values[SettingKeyResendAPIKey]),
+		EmailProvider:               normalizeStoredEmailProvider(values[SettingKeyEmailProvider]),
+		TransactionalFromEmail:      transactionalFrom,
+		DedicatedBroadcastFrom:      dedicatedBroadcastFrom,
+		BroadcastFromEmail:          broadcastFromEmail,
+		BroadcastFromName:           broadcastFromName,
+		BroadcastReplyTo:            broadcastReplyTo,
 		UsingDedicatedBroadcastFrom: dedicatedBroadcastFrom != "" && !strings.EqualFold(dedicatedBroadcastFrom, transactionalFrom),
 	}, nil
 }
@@ -584,13 +584,13 @@ func (s *ResendBroadcastService) GetConfig(ctx context.Context) (*BroadcastConfi
 		return nil, err
 	}
 	return &BroadcastConfigStatus{
-		ResendConfigured:           cfg.APIKey != "",
-		EmailProvider:              cfg.EmailProvider,
-		BroadcastFromEmail:         cfg.BroadcastFromEmail,
-		BroadcastFromName:          cfg.BroadcastFromName,
-		BroadcastReplyTo:           cfg.BroadcastReplyTo,
+		ResendConfigured:            cfg.APIKey != "",
+		EmailProvider:               cfg.EmailProvider,
+		BroadcastFromEmail:          cfg.BroadcastFromEmail,
+		BroadcastFromName:           cfg.BroadcastFromName,
+		BroadcastReplyTo:            cfg.BroadcastReplyTo,
 		UsingDedicatedBroadcastFrom: cfg.UsingDedicatedBroadcastFrom,
-		TransactionalFromEmail:     cfg.TransactionalFromEmail,
+		TransactionalFromEmail:      cfg.TransactionalFromEmail,
 	}, nil
 }
 

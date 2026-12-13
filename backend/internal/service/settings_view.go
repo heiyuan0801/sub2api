@@ -31,15 +31,15 @@ type SystemSettings struct {
 	LoginAgreementUpdatedAt             string
 	LoginAgreementDocuments             []LoginAgreementDocument
 
-	EmailProvider          string
-	SMTPHost               string
-	SMTPPort               int
-	SMTPUsername           string
-	SMTPPassword           string
-	SMTPPasswordConfigured bool
-	SMTPFrom               string
-	SMTPFromName           string
-	SMTPUseTLS             bool
+	EmailProvider            string
+	SMTPHost                 string
+	SMTPPort                 int
+	SMTPUsername             string
+	SMTPPassword             string
+	SMTPPasswordConfigured   bool
+	SMTPFrom                 string
+	SMTPFromName             string
+	SMTPUseTLS               bool
 	ResendAPIKey             string
 	ResendAPIKeyConfigured   bool
 	ClearResendAPIKey        bool

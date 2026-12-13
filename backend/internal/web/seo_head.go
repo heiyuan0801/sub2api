@@ -432,20 +432,20 @@ func injectPageMetadata(page []byte, meta PageMetadata, nonce string) []byte {
 		case strings.Contains(meta.BodyHTML, `data-ssr-shell="model-plaza"`):
 			// Render the pixel-matched /model-plaza app shell immediately visible so
 			// First Paint locks mobile/desktop LCP with zero layout shift on Vue mount.
-			tags.WriteString(ssrModelPlazaStyleTag)
+			_, _ = tags.WriteString(ssrModelPlazaStyleTag)
 		case strings.Contains(meta.BodyHTML, `data-ssr-shell="docs"`),
 			strings.Contains(meta.BodyHTML, `data-ssr-shell="docs-detail"`):
-			tags.WriteString(ssrDocsStyleTag)
+			_, _ = tags.WriteString(ssrDocsStyleTag)
 		case strings.Contains(meta.BodyHTML, `data-ssr-shell="blog"`),
 			strings.Contains(meta.BodyHTML, `data-ssr-shell="blog-post"`):
-			tags.WriteString(ssrBlogStyleTag)
+			_, _ = tags.WriteString(ssrBlogStyleTag)
 		case strings.Contains(meta.BodyHTML, `data-ssr-shell="model-detail"`):
-			tags.WriteString(ssrModelDetailStyleTag)
+			_, _ = tags.WriteString(ssrModelDetailStyleTag)
 		default:
 			// Prevent a flash of unstyled SSR SEO text while the SPA bundle mounts,
 			// while keeping the full semantic DOM intact for crawlers and revealing
 			// cleanly styled content if JS is disabled or slow to boot.
-			tags.WriteString(ssrSEOBodyStyleTag)
+			_, _ = tags.WriteString(ssrSEOBodyStyleTag)
 		}
 	}
 	page = bytes.Replace(page, []byte("</head>"), []byte(tags.String()+"</head>"), 1)

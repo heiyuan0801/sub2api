@@ -31,20 +31,20 @@ import (
 )
 
 const (
-	waffoDefaultAPIBase            = "https://api.waffo.ai"
-	waffoDefaultCurrency           = "USD"
-	waffoDefaultTaxCategory        = "saas"
-	waffoDefaultEnvironment        = "auto"
-	waffoHTTPTimeout               = 15 * time.Second
-	waffoMaxResponseSize           = 1 << 20 // 1 MB
-	waffoMinSessionExpireSeconds   = 60
-	waffoMaxSessionExpireSeconds   = 604800 // 7 days
-	waffoWebhookToleranceMs        = 45 * 60 * 1000
-	waffoWebhookFutureToleranceMs  = 60 * 1000
-	waffoEventOrderCompleted       = "order.completed"
-	waffoAutoProductName           = "Balance & Plans"
-	waffoEnvWebhookProdPublicKey   = "WAFFO_WEBHOOK_PROD_PUBLIC_KEY"
-	waffoEnvWebhookTestPublicKey   = "WAFFO_WEBHOOK_TEST_PUBLIC_KEY"
+	waffoDefaultAPIBase             = "https://api.waffo.ai"
+	waffoDefaultCurrency            = "USD"
+	waffoDefaultTaxCategory         = "saas"
+	waffoDefaultEnvironment         = "auto"
+	waffoHTTPTimeout                = 15 * time.Second
+	waffoMaxResponseSize            = 1 << 20 // 1 MB
+	waffoMinSessionExpireSeconds    = 60
+	waffoMaxSessionExpireSeconds    = 604800 // 7 days
+	waffoWebhookToleranceMs         = 45 * 60 * 1000
+	waffoWebhookFutureToleranceMs   = 60 * 1000
+	waffoEventOrderCompleted        = "order.completed"
+	waffoAutoProductName            = "Balance & Plans"
+	waffoEnvWebhookProdPublicKey    = "WAFFO_WEBHOOK_PROD_PUBLIC_KEY"
+	waffoEnvWebhookTestPublicKey    = "WAFFO_WEBHOOK_TEST_PUBLIC_KEY"
 	waffoEnvWebhookGenericPublicKey = "WAFFO_WEBHOOK_PUBLIC_KEY"
 )
 
@@ -120,15 +120,6 @@ type Waffo struct {
 // NewWaffo creates a new Waffo Pancake provider from decrypted instance config.
 func NewWaffo(instanceID string, config map[string]string) (*Waffo, error) {
 	return newWaffo(instanceID, config, nil)
-}
-
-// newWaffoWithHTTPClient constructs a Waffo provider with an injected HTTP client
-// (used in tests; allows localhost/127.0.0.1 API bases).
-func newWaffoWithHTTPClient(instanceID string, config map[string]string, client *http.Client) (*Waffo, error) {
-	if client == nil {
-		return nil, errors.New("waffo test constructor requires a non-nil http client")
-	}
-	return newWaffo(instanceID, config, client)
 }
 
 func newWaffo(instanceID string, config map[string]string, injectedClient *http.Client) (*Waffo, error) {
@@ -516,22 +507,22 @@ type waffoGraphQLAmountDetails struct {
 }
 
 type waffoGraphQLPaymentNode struct {
-	ID                      string                    `json:"id"`
-	OrderID                 string                    `json:"orderId"`
-	Status                  string                    `json:"status"`
-	OrderMerchantExternalID string                    `json:"orderMerchantExternalId"`
+	ID                      string                     `json:"id"`
+	OrderID                 string                     `json:"orderId"`
+	Status                  string                     `json:"status"`
+	OrderMerchantExternalID string                     `json:"orderMerchantExternalId"`
 	SnapshotAmountDetails   *waffoGraphQLAmountDetails `json:"snapshotAmountDetails"`
 	OnetimeOrder            *waffoGraphQLOnetimeOrder  `json:"onetimeOrder"`
-	CreatedAt               string                    `json:"createdAt"`
+	CreatedAt               string                     `json:"createdAt"`
 }
 
 type waffoGraphQLOnetimeOrder struct {
-	ID            string                    `json:"id"`
-	Status        string                    `json:"status"`
-	Currency      string                    `json:"currency"`
+	ID            string                     `json:"id"`
+	Status        string                     `json:"status"`
+	Currency      string                     `json:"currency"`
 	PriceSnapshot *waffoGraphQLAmountDetails `json:"priceSnapshot"`
 	Payments      []waffoGraphQLPaymentNode  `json:"payments"`
-	CreatedAt     string                    `json:"createdAt"`
+	CreatedAt     string                     `json:"createdAt"`
 }
 
 func (w *Waffo) queryOrderByWaffoOrderID(ctx context.Context, orderID string) (*payment.QueryOrderResponse, error) {
@@ -1311,7 +1302,7 @@ func stripWhitespace(s string) string {
 		if r == ' ' || r == '\t' || r == '\n' || r == '\r' {
 			continue
 		}
-		b.WriteRune(r)
+		_, _ = b.WriteRune(r)
 	}
 	return b.String()
 }
@@ -1323,13 +1314,13 @@ func wrapBase64Lines(s string, width int) string {
 	var b strings.Builder
 	for i := 0; i < len(s); i += width {
 		if i > 0 {
-			b.WriteByte('\n')
+			_ = b.WriteByte('\n')
 		}
 		end := i + width
 		if end > len(s) {
 			end = len(s)
 		}
-		b.WriteString(s[i:end])
+		_, _ = b.WriteString(s[i:end])
 	}
 	return b.String()
 }

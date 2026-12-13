@@ -106,8 +106,8 @@ func TestCollectPoolModelsForPlatform(t *testing.T) {
 				Extra:    map[string]any{"mixed_scheduling": true},
 				Credentials: map[string]any{
 					"model_mapping": map[string]any{
-						"gemini-2.5-pro":   "gemini-2.5-pro",
-						"claude-sonnet-4":  "claude-sonnet-4",
+						"gemini-2.5-pro":  "gemini-2.5-pro",
+						"claude-sonnet-4": "claude-sonnet-4",
 					},
 				},
 			},

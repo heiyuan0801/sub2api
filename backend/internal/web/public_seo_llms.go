@@ -47,7 +47,7 @@ func (s *PublicSEO) LLMsTxt(w http.ResponseWriter, request *http.Request) {
 	}
 	fmt.Fprintf(&b, "> %s\n\n", summary)
 
-	b.WriteString("## Key Pages\n\n")
+	_, _ = b.WriteString("## Key Pages\n\n")
 	fmt.Fprintf(&b, "- [Complete Reference (llms-full.txt)](%s): Full single-file reference for LLMs & coding agents (setup snippets, full model pricing table, public docs, and published blog articles).\n", link(seoLLMsFullPath))
 	fmt.Fprintf(&b, "- [Home](%s): %s\n", link(seoHomePath), seoLanguages[0].home.title)
 	if settings.MarketPublic {
@@ -66,13 +66,13 @@ func (s *PublicSEO) LLMsTxt(w http.ResponseWriter, request *http.Request) {
 	fmt.Fprintf(&b, "- [Refund Policy](%s): %s\n", link(seoRefundPolicyPath), seoLanguages[0].refundPolicy.description)
 	fmt.Fprintf(&b, "- [Customer Terms](%s): %s\n", link(seoTermsPath), seoLanguages[0].terms.description)
 	fmt.Fprintf(&b, "- [Japan Tokushoho Disclosure](%s): %s\n", link(seoTokushohoPath), seoLanguages[0].tokushoho.description)
-	b.WriteString("\n")
+	_, _ = b.WriteString("\n")
 
-	b.WriteString("## Supported Coding Agents & SDKs\n\n")
+	_, _ = b.WriteString("## Supported Coding Agents & SDKs\n\n")
 	for _, tool := range seoQuickstartTools {
 		fmt.Fprintf(&b, "- **%s**: %s\n", tool.name, tool.summary)
 	}
-	b.WriteString("\n")
+	_, _ = b.WriteString("\n")
 
 	// Privacy guard: only include public models when Model Plaza is enabled AND does not require auth.
 	if settings.MarketPublic && s.models != nil {
@@ -81,26 +81,26 @@ func (s *PublicSEO) LLMsTxt(w http.ResponseWriter, request *http.Request) {
 		cancel()
 		if err == nil && len(catalog) > 0 {
 			if hubs := seoAllProviderPricingHubs(catalog); len(hubs) > 0 {
-				b.WriteString("## Provider Pricing Hubs\n\n")
+				_, _ = b.WriteString("## Provider Pricing Hubs\n\n")
 				for _, hub := range hubs {
 					line := fmt.Sprintf("- [%s API Pricing](%s) (%d models", hub.DisplayName, link(seoProviderPricingPath(hub.Slug)), hub.ModelCount)
 					if hub.MaxSavings > 0 {
 						line += fmt.Sprintf(", save up to %d%% vs official", hub.MaxSavings)
 					}
 					line += ")\n"
-					b.WriteString(line)
+					_, _ = b.WriteString(line)
 				}
-				b.WriteByte('\n')
+				_ = b.WriteByte('\n')
 			}
-			b.WriteString("## Public Models & Pricing\n\n")
+			_, _ = b.WriteString("## Public Models & Pricing\n\n")
 			for _, m := range catalog {
 				priceSummary := formatModelPricePair(m.InputPrice, m.OutputPrice, m.PerRequestPrice, m.BillingMode)
 				line := fmt.Sprintf("- [%s](%s) (%s): %s", m.Name, link(seoModelPath(m.Name)), seoProviderDisplayName(m.Platform), priceSummary)
 				if pct := seoModelSavingsPercent(m); pct > 0 {
 					line += fmt.Sprintf(" — Save %d%% vs official", pct)
 				}
-				b.WriteString(line)
-				b.WriteByte('\n')
+				_, _ = b.WriteString(line)
+				_ = b.WriteByte('\n')
 			}
 			fmt.Fprintf(&b, "\n> %s\n\n", seoCatalogScopeNote(catalog, "en"))
 		}
@@ -112,7 +112,7 @@ func (s *PublicSEO) LLMsTxt(w http.ResponseWriter, request *http.Request) {
 		docs := s.loadPublicDocSummaries(ctx)
 		cancel()
 		if len(docs) > 0 {
-			b.WriteString("## Documentation\n\n")
+			_, _ = b.WriteString("## Documentation\n\n")
 			for _, doc := range docs {
 				label := strings.TrimSpace(service.ReplaceDocPlaceholderDomain(doc.Title, docBase))
 				if label == "" {
@@ -126,7 +126,7 @@ func (s *PublicSEO) LLMsTxt(w http.ResponseWriter, request *http.Request) {
 					fmt.Fprintf(&b, "- [%s](%s)\n", label, docLink)
 				}
 			}
-			b.WriteString("\n")
+			_, _ = b.WriteString("\n")
 		}
 	}
 
@@ -135,7 +135,7 @@ func (s *PublicSEO) LLMsTxt(w http.ResponseWriter, request *http.Request) {
 		posts := s.loadPublicBlogSummaries(ctx, 25)
 		cancel()
 		if len(posts) > 0 {
-			b.WriteString("## Blog\n\n")
+			_, _ = b.WriteString("## Blog\n\n")
 			for _, post := range posts {
 				label := strings.TrimSpace(post.Title)
 				if label == "" {
@@ -148,7 +148,7 @@ func (s *PublicSEO) LLMsTxt(w http.ResponseWriter, request *http.Request) {
 					fmt.Fprintf(&b, "- [%s](%s)\n", label, postLink)
 				}
 			}
-			b.WriteString("\n")
+			_, _ = b.WriteString("\n")
 		}
 	}
 
@@ -208,20 +208,20 @@ func (s *PublicSEO) LLMsFullTxt(w http.ResponseWriter, request *http.Request) {
 		cancel()
 		if err == nil && len(catalog) > 0 {
 			if hubs := seoAllProviderPricingHubs(catalog); len(hubs) > 0 {
-				b.WriteString("## Provider Pricing Hubs\n\n")
+				_, _ = b.WriteString("## Provider Pricing Hubs\n\n")
 				for _, hub := range hubs {
 					line := fmt.Sprintf("- [%s API Pricing](%s) (%d models", hub.DisplayName, link(seoProviderPricingPath(hub.Slug)), hub.ModelCount)
 					if hub.MaxSavings > 0 {
 						line += fmt.Sprintf(", save up to %d%% vs official", hub.MaxSavings)
 					}
 					line += ")\n"
-					b.WriteString(line)
+					_, _ = b.WriteString(line)
 				}
-				b.WriteByte('\n')
+				_ = b.WriteByte('\n')
 			}
-			b.WriteString("## Public Models & Pricing\n\n")
-			b.WriteString("| Model ID | Provider | Official Price | Discounted Price | Cache Read / 1M | Savings | Details |\n")
-			b.WriteString("| --- | --- | --- | --- | --- | --- | --- |\n")
+			_, _ = b.WriteString("## Public Models & Pricing\n\n")
+			_, _ = b.WriteString("| Model ID | Provider | Official Price | Discounted Price | Cache Read / 1M | Savings | Details |\n")
+			_, _ = b.WriteString("| --- | --- | --- | --- | --- | --- | --- |\n")
 			for _, m := range catalog {
 				official := formatModelPricePair(m.BaseInputPrice, m.BaseOutputPrice, m.BaseRequestPrice, m.BillingMode)
 				discounted := formatModelPricePair(m.InputPrice, m.OutputPrice, m.PerRequestPrice, m.BillingMode)
@@ -255,7 +255,7 @@ func (s *PublicSEO) LLMsFullTxt(w http.ResponseWriter, request *http.Request) {
 		docs := s.loadPublicDocSummaries(ctx)
 		if len(docs) > 0 {
 			contentDocs, hasContent := s.docs.(DocsContentIndex)
-			b.WriteString("## Public Documentation\n\n")
+			_, _ = b.WriteString("## Public Documentation\n\n")
 			for _, doc := range docs {
 				var section strings.Builder
 				title := strings.TrimSpace(doc.Title)
@@ -284,10 +284,10 @@ func (s *PublicSEO) LLMsFullTxt(w http.ResponseWriter, request *http.Request) {
 				if desc != "" {
 					fmt.Fprintf(&section, "- **Summary**: %s\n", desc)
 				}
-				section.WriteByte('\n')
+				_ = section.WriteByte('\n')
 				if markdown != "" {
-					section.WriteString(markdown)
-					section.WriteString("\n\n")
+					_, _ = section.WriteString(markdown)
+					_, _ = section.WriteString("\n\n")
 				}
 				if !appendLLMsBounded(&b, section.String(), llmsFullMaxBytes) {
 					truncated = true
@@ -337,7 +337,7 @@ func (s *PublicSEO) LLMsFullTxt(w http.ResponseWriter, request *http.Request) {
 					title = post.Slug
 				}
 				if !wroteHeading {
-					b.WriteString("## Published Blog Articles\n\n")
+					_, _ = b.WriteString("## Published Blog Articles\n\n")
 					wroteHeading = true
 				}
 				postURL := link(seoBlogPath + "/" + url.PathEscape(post.Slug))
@@ -352,10 +352,10 @@ func (s *PublicSEO) LLMsFullTxt(w http.ResponseWriter, request *http.Request) {
 				if desc != "" {
 					fmt.Fprintf(&section, "- **Summary**: %s\n", desc)
 				}
-				section.WriteByte('\n')
+				_ = section.WriteByte('\n')
 				if markdown != "" {
-					section.WriteString(markdown)
-					section.WriteString("\n\n")
+					_, _ = section.WriteString(markdown)
+					_, _ = section.WriteString("\n\n")
 				}
 				if !appendLLMsBounded(&b, section.String(), llmsFullMaxBytes) {
 					truncated = true
@@ -367,11 +367,11 @@ func (s *PublicSEO) LLMsFullTxt(w http.ResponseWriter, request *http.Request) {
 	}
 
 	if truncated {
-		b.WriteString("> _Output reached the 1 MiB response cap. Browse remaining entries at ")
-		b.WriteString(link(seoDocsPath))
-		b.WriteString(" and ")
-		b.WriteString(link(seoBlogPath))
-		b.WriteString("._\n")
+		_, _ = b.WriteString("> _Output reached the 1 MiB response cap. Browse remaining entries at ")
+		_, _ = b.WriteString(link(seoDocsPath))
+		_, _ = b.WriteString(" and ")
+		_, _ = b.WriteString(link(seoBlogPath))
+		_, _ = b.WriteString("._\n")
 	}
 
 	_, _ = w.Write([]byte(b.String()))
@@ -379,47 +379,47 @@ func (s *PublicSEO) LLMsFullTxt(w http.ResponseWriter, request *http.Request) {
 
 func writeLLMsFullQuickstart(b *strings.Builder, origin string) {
 	apiV1 := origin + "/v1"
-	b.WriteString("## Quickstart & AI Coding Tool Setup\n\n")
+	_, _ = b.WriteString("## Quickstart & AI Coding Tool Setup\n\n")
 	fmt.Fprintf(b, "OpenAI-compatible Base URL: `%s`\n", apiV1)
 	fmt.Fprintf(b, "Anthropic-compatible Base URL: `%s`\n\n", origin)
-	b.WriteString("> Note: Replace the example model IDs below with a model available in the public catalog or your assigned member groups after signing in.\n\n")
+	_, _ = b.WriteString("> Note: Replace the example model IDs below with a model available in the public catalog or your assigned member groups after signing in.\n\n")
 
-	b.WriteString("### Claude Code\n\n```bash\n")
+	_, _ = b.WriteString("### Claude Code\n\n```bash\n")
 	fmt.Fprintf(b, "export ANTHROPIC_BASE_URL=\"%s\"\n", origin)
-	b.WriteString("export ANTHROPIC_AUTH_TOKEN=\"$API_KEY\"\n")
-	b.WriteString("claude\n```\n\n")
+	_, _ = b.WriteString("export ANTHROPIC_AUTH_TOKEN=\"$API_KEY\"\n")
+	_, _ = b.WriteString("claude\n```\n\n")
 
-	b.WriteString("### Codex CLI\n\n```toml\n# ~/.codex/config.toml\nmodel_provider = \"sub2api\"\n\n[model_providers.sub2api]\nname = \"Sub2API\"\n")
+	_, _ = b.WriteString("### Codex CLI\n\n```toml\n# ~/.codex/config.toml\nmodel_provider = \"sub2api\"\n\n[model_providers.sub2api]\nname = \"Sub2API\"\n")
 	fmt.Fprintf(b, "base_url = \"%s\"\n", apiV1)
-	b.WriteString("env_key = \"SUB2API_API_KEY\"\nwire_api = \"responses\"\n```\n\n```bash\nexport SUB2API_API_KEY=\"$API_KEY\"\ncodex\n```\n\n")
+	_, _ = b.WriteString("env_key = \"SUB2API_API_KEY\"\nwire_api = \"responses\"\n```\n\n```bash\nexport SUB2API_API_KEY=\"$API_KEY\"\ncodex\n```\n\n")
 
-	b.WriteString("### Cursor\n\n")
+	_, _ = b.WriteString("### Cursor\n\n")
 	fmt.Fprintf(b, "- Open **Cursor Settings -> Models -> OpenAI API Key**.\n- Enable **Override OpenAI Base URL**: `%s`\n- Set **OpenAI API Key**: `$API_KEY`\n\n", apiV1)
 
-	b.WriteString("### Cline / Roo Code\n\n")
+	_, _ = b.WriteString("### Cline / Roo Code\n\n")
 	fmt.Fprintf(b, "- **API Provider**: `OpenAI Compatible` (or `Anthropic`)\n- **Base URL**: `%s` (for Anthropic provider use `%s`)\n- **API Key**: `$API_KEY`\n\n", apiV1, origin)
 
-	b.WriteString("### OpenCode\n\n```json\n{\n  \"provider\": {\n    \"sub2api\": {\n      \"options\": {\n")
+	_, _ = b.WriteString("### OpenCode\n\n```json\n{\n  \"provider\": {\n    \"sub2api\": {\n      \"options\": {\n")
 	fmt.Fprintf(b, "        \"baseURL\": \"%s\",\n", apiV1)
-	b.WriteString("        \"apiKey\": \"$API_KEY\"\n      }\n    }\n  }\n}\n```\n\n")
+	_, _ = b.WriteString("        \"apiKey\": \"$API_KEY\"\n      }\n    }\n  }\n}\n```\n\n")
 
-	b.WriteString("### OpenAI SDK\n\n```python\nfrom openai import OpenAI\n\nclient = OpenAI(\n")
+	_, _ = b.WriteString("### OpenAI SDK\n\n```python\nfrom openai import OpenAI\n\nclient = OpenAI(\n")
 	fmt.Fprintf(b, "    base_url=\"%s\",\n", apiV1)
-	b.WriteString("    api_key=\"$API_KEY\",\n)\nresp = client.chat.completions.create(\n    model=\"gpt-5.4\",\n    messages=[{\"role\": \"user\", \"content\": \"Hello\"}],\n)\n```\n\n")
+	_, _ = b.WriteString("    api_key=\"$API_KEY\",\n)\nresp = client.chat.completions.create(\n    model=\"gpt-5.4\",\n    messages=[{\"role\": \"user\", \"content\": \"Hello\"}],\n)\n```\n\n")
 
-	b.WriteString("### Anthropic SDK\n\n```python\nimport anthropic\n\nclient = anthropic.Anthropic(\n")
+	_, _ = b.WriteString("### Anthropic SDK\n\n```python\nimport anthropic\n\nclient = anthropic.Anthropic(\n")
 	fmt.Fprintf(b, "    base_url=\"%s\",\n", origin)
-	b.WriteString("    api_key=\"$API_KEY\",\n)\nmsg = client.messages.create(\n    model=\"claude-sonnet-4-6\",\n    max_tokens=1024,\n    messages=[{\"role\": \"user\", \"content\": \"Hello\"}],\n)\n```\n\n")
+	_, _ = b.WriteString("    api_key=\"$API_KEY\",\n)\nmsg = client.messages.create(\n    model=\"claude-sonnet-4-6\",\n    max_tokens=1024,\n    messages=[{\"role\": \"user\", \"content\": \"Hello\"}],\n)\n```\n\n")
 }
 
 func writeLLMsFullPrivacyTrust(b *strings.Builder, settings PublicSEOSettings, link func(string) string) {
-	b.WriteString("## Privacy, Billing & Trust\n\n")
-	b.WriteString("- **PDF Payment Receipts & Japanese 領収書**: Downloadable PDF payment receipts with tax/invoice details for expense reimbursement and accounting.\n")
-	b.WriteString("- **Stripe Auto Top-Up**: Optional threshold-based automatic balance top-up via Stripe to keep production agents online.\n\n")
+	_, _ = b.WriteString("## Privacy, Billing & Trust\n\n")
+	_, _ = b.WriteString("- **PDF Payment Receipts & Japanese 領収書**: Downloadable PDF payment receipts with tax/invoice details for expense reimbursement and accounting.\n")
+	_, _ = b.WriteString("- **Stripe Auto Top-Up**: Optional threshold-based automatic balance top-up via Stripe to keep production agents online.\n\n")
 
-	b.WriteString("- **Team Workspaces**: Invite members, issue team API keys, and track usage by member.\n")
-	b.WriteString("- **Account data**: Export account data as JSON (`GET /api/v1/user/gdpr/export`) or request account deletion in Profile.\n\n")
-	b.WriteString("### Trust & Support Links\n\n")
+	_, _ = b.WriteString("- **Team Workspaces**: Invite members, issue team API keys, and track usage by member.\n")
+	_, _ = b.WriteString("- **Account data**: Export account data as JSON (`GET /api/v1/user/gdpr/export`) or request account deletion in Profile.\n\n")
+	_, _ = b.WriteString("### Trust & Support Links\n\n")
 	fmt.Fprintf(b, "- [Privacy & Zero Data Retention](%s)\n", link(seoPrivacyPath))
 	fmt.Fprintf(b, "- [Refund Policy](%s)\n", link(seoRefundPolicyPath))
 	fmt.Fprintf(b, "- [Customer Terms](%s)\n", link(seoTermsPath))
@@ -435,7 +435,7 @@ func writeLLMsFullPrivacyTrust(b *strings.Builder, settings PublicSEOSettings, l
 	if discord := seoSiteURL(settings.SupportDiscordURL); discord != "" {
 		fmt.Fprintf(b, "- **Discord Community**: %s\n", discord)
 	}
-	b.WriteString("\n")
+	_, _ = b.WriteString("\n")
 }
 
 func escapeLLMsMarkdownCell(value string) string {
@@ -453,7 +453,7 @@ func appendLLMsBounded(b *strings.Builder, chunk string, maxBytes int) bool {
 		return false
 	}
 	if b.Len()+len(chunk) <= limit {
-		b.WriteString(chunk)
+		_, _ = b.WriteString(chunk)
 		return true
 	}
 	remaining := limit - b.Len()
@@ -466,8 +466,8 @@ func appendLLMsBounded(b *strings.Builder, chunk string, maxBytes int) bool {
 		cut = cut[:len(cut)-1]
 	}
 	if cut != "" {
-		b.WriteString(cut)
-		b.WriteString("\n\n")
+		_, _ = b.WriteString(cut)
+		_, _ = b.WriteString("\n\n")
 	}
 	return false
 }

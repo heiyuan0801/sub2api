@@ -36,18 +36,18 @@ type PublicSettingsProvider interface {
 
 // FrontendServer serves the embedded frontend with settings injection
 type FrontendServer struct {
-	distFS             fs.FS
-	fileServer         http.Handler
-	baseHTML           []byte
-	cache              *HTMLCache
-	staticCache        *compressedAssetCache
+	distFS                   fs.FS
+	fileServer               http.Handler
+	baseHTML                 []byte
+	cache                    *HTMLCache
+	staticCache              *compressedAssetCache
 	routePreloads            map[string]string
 	routeExtraModulePreloads map[string][]string
 	routeStylePreloads       map[string]string
 	routeExtraStylePreloads  map[string][]string
 	localePreloads           map[string]string
-	settings           PublicSettingsProvider
-	overrideDir        string // local file override directory
+	settings                 PublicSettingsProvider
+	overrideDir              string // local file override directory
 }
 
 // NewFrontendServer creates a new frontend server with settings injection
@@ -73,18 +73,18 @@ func NewFrontendServer(settingsProvider PublicSettingsProvider) (*FrontendServer
 	cache.SetBaseHTML(baseHTML)
 
 	return &FrontendServer{
-		distFS:             distFS,
-		fileServer:         http.FileServer(http.FS(distFS)),
-		baseHTML:           baseHTML,
-		cache:              cache,
-		staticCache:        newCompressedAssetCache(),
+		distFS:                   distFS,
+		fileServer:               http.FileServer(http.FS(distFS)),
+		baseHTML:                 baseHTML,
+		cache:                    cache,
+		staticCache:              newCompressedAssetCache(),
 		routePreloads:            scanRouteModulePreloads(distFS),
 		routeExtraModulePreloads: scanRouteExtraModulePreloads(distFS),
 		routeStylePreloads:       scanRouteStylePreloads(distFS),
 		routeExtraStylePreloads:  scanRouteExtraStylePreloads(distFS),
 		localePreloads:           scanLocaleModulePreloads(distFS),
-		settings:           settingsProvider,
-		overrideDir:        filepath.Join("data", "public"),
+		settings:                 settingsProvider,
+		overrideDir:              filepath.Join("data", "public"),
 	}, nil
 }
 

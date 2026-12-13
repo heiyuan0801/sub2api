@@ -1113,8 +1113,8 @@ func ProvidePaymentService(entClient *dbent.Client, registry *payment.Registry, 
 }
 
 // ProvideAutoTopUpService creates AutoTopUpService and hooks it into BalanceNotifyService for post-deduction triggers.
-func ProvideAutoTopUpService(entClient *dbent.Client, paymentService *PaymentService, loadBalancer payment.LoadBalancer, userRepo UserRepository, redisClient *redis.Client, balanceNotifyService *BalanceNotifyService) *AutoTopUpService {
-	svc := NewAutoTopUpService(entClient, paymentService, loadBalancer, userRepo, redisClient)
+func ProvideAutoTopUpService(entClient *dbent.Client, paymentService *PaymentService, loadBalancer payment.LoadBalancer, userRepo UserRepository, chargeLock AutoTopUpLock, balanceNotifyService *BalanceNotifyService) *AutoTopUpService {
+	svc := NewAutoTopUpService(entClient, paymentService, loadBalancer, userRepo, chargeLock)
 	if balanceNotifyService != nil {
 		balanceNotifyService.SetAutoTopUpService(svc)
 	}

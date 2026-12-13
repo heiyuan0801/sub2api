@@ -279,8 +279,8 @@ func TestDiffSettings_ResendAuditNamesOnlyNoSecretValues(t *testing.T) {
 		ResendAPIKeyConfigured: false,
 	}
 	after := &service.SystemSettings{
-		EmailProvider:          service.EmailProviderResend,
-		ResendAPIKeyConfigured: true,
+		EmailProvider:            service.EmailProviderResend,
+		ResendAPIKeyConfigured:   true,
 		ResendFromEmail:          "onboarding@resend.dev",
 		ResendFromName:           "Sub2API",
 		ResendReplyTo:            "support@example.com",

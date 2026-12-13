@@ -12,6 +12,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -27,14 +28,23 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// newWaffoWithHTTPClient constructs a Waffo provider with an injected HTTP client
+// (used in tests; allows localhost/127.0.0.1 API bases).
+func newWaffoWithHTTPClient(instanceID string, config map[string]string, client *http.Client) (*Waffo, error) {
+	if client == nil {
+		return nil, errors.New("waffo test constructor requires a non-nil http client")
+	}
+	return newWaffo(instanceID, config, client)
+}
+
 type waffoTestKeyPair struct {
-	priv      *rsa.PrivateKey
-	pkcs8PEM  string
-	pkcs1PEM  string
-	pkcs8Raw  string
-	spkiPEM   string
-	pkcs1Pub  string
-	spkiRaw   string
+	priv     *rsa.PrivateKey
+	pkcs8PEM string
+	pkcs1PEM string
+	pkcs8Raw string
+	spkiPEM  string
+	pkcs1Pub string
+	spkiRaw  string
 }
 
 func generateWaffoTestKeyPair(t *testing.T) waffoTestKeyPair {

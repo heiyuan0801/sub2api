@@ -294,3 +294,31 @@ func TestAutoTopUpServiceLifecycleAndSafetyRails(t *testing.T) {
 	require.Equal(t, 0, status.ConsecutiveFailures)
 	require.Equal(t, []string{"pm_mine"}, stripeStub.detachedPMs)
 }
+
+type unavailableAutoTopUpLock struct{}
+
+func (unavailableAutoTopUpLock) TryAcquire(context.Context, int64, string, time.Duration) (bool, error) {
+	return false, context.DeadlineExceeded
+}
+
+func (unavailableAutoTopUpLock) Release(context.Context, int64, string) error {
+	panic("unacquired lock must not be released")
+}
+
+func TestAutoTopUpLockDoesNotFallBackOnCoordinationFailure(t *testing.T) {
+	svc := &AutoTopUpService{chargeLock: unavailableAutoTopUpLock{}}
+	ctx := context.Background()
+	_, acquired := svc.acquireUserLock(ctx, 7)
+	require.False(t, acquired)
+
+	// Only installations without a configured distributed lock use the local mutex.
+	svc.chargeLock = nil
+	release, acquired := svc.acquireUserLock(ctx, 7)
+	require.True(t, acquired)
+	_, acquired = svc.acquireUserLock(ctx, 7)
+	require.False(t, acquired)
+	release()
+	release, acquired = svc.acquireUserLock(ctx, 7)
+	require.True(t, acquired)
+	release()
+}

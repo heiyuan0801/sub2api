@@ -571,11 +571,17 @@ func (w *compressResponseWriter) startCompression() error {
 
 	switch w.encoding {
 	case encodingBrotli:
-		bw := brotliWriterPool.Get().(*brotli.Writer)
+		bw, ok := brotliWriterPool.Get().(*brotli.Writer)
+		if !ok || bw == nil {
+			return io.ErrUnexpectedEOF
+		}
 		bw.Reset(w.ResponseWriter)
 		w.compressor = bw
 	case encodingGzip:
-		gw := gzipWriterPool.Get().(*gzip.Writer)
+		gw, ok := gzipWriterPool.Get().(*gzip.Writer)
+		if !ok || gw == nil {
+			return io.ErrUnexpectedEOF
+		}
 		gw.Reset(w.ResponseWriter)
 		w.compressor = gw
 	default:

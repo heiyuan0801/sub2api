@@ -481,7 +481,7 @@ func TestResendBroadcastService_SyncContactsPreservesUnsubscribedAndRetries429(t
 		{ID: 3, Email: "already@example.com", Username: "AlreadyInSeg", Status: StatusActive},
 		{ID: 4, Email: "NewUser@Example.com", Username: "Jane Doe", Status: StatusActive},
 		{ID: 5, Email: "newuser@example.com", Username: "Jane Duplicate", Status: StatusActive}, // deduplicated
-		{ID: 6, Email: "not-valid-email", Username: "Bad", Status: StatusActive},              // skipped_invalid
+		{ID: 6, Email: "not-valid-email", Username: "Bad", Status: StatusActive},                // skipped_invalid
 		{ID: 7, Email: "fail@example.com", Username: "fail@example.com", Status: StatusActive},
 	}
 

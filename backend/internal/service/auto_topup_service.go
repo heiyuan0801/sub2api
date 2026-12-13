@@ -19,7 +19,6 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/payment"
 	"github.com/Wei-Shaw/sub2api/internal/payment/provider"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
-	"github.com/redis/go-redis/v9"
 )
 
 const (
@@ -80,15 +79,22 @@ type stripeAutoTopUpClient interface {
 
 type stripeAutoTopUpProviderFactory func(ctx context.Context, preferredInstanceID string) (stripeAutoTopUpClient, string, string, error)
 
+// AutoTopUpLock serializes charges for one user across gateway instances.
+// Release must be atomic and conditional on the lock still belonging to owner.
+type AutoTopUpLock interface {
+	TryAcquire(ctx context.Context, userID int64, owner string, ttl time.Duration) (bool, error)
+	Release(ctx context.Context, userID int64, owner string) error
+}
+
 // AutoTopUpService manages per-user Stripe off-session auto top-up configuration and charging.
 type AutoTopUpService struct {
 	entClient      *dbent.Client
 	paymentService *PaymentService
 	loadBalancer   payment.LoadBalancer
 	userRepo       UserRepository
-	redisClient    *redis.Client
+	chargeLock     AutoTopUpLock
 	workers        *usageNotificationWorker
-	localLocks     sync.Map // map[int64]*sync.Mutex fallback when Redis is unavailable
+	localLocks     sync.Map // map[int64]*sync.Mutex only when no distributed lock is configured
 
 	// Overridable in unit tests.
 	nowFn           func() time.Time
@@ -101,14 +107,14 @@ func NewAutoTopUpService(
 	paymentService *PaymentService,
 	loadBalancer payment.LoadBalancer,
 	userRepo UserRepository,
-	redisClient *redis.Client,
+	chargeLock AutoTopUpLock,
 ) *AutoTopUpService {
 	s := &AutoTopUpService{
 		entClient:      entClient,
 		paymentService: paymentService,
 		loadBalancer:   loadBalancer,
 		userRepo:       userRepo,
-		redisClient:    redisClient,
+		chargeLock:     chargeLock,
 		workers:        newUsageNotificationWorker(),
 		nowFn:          time.Now,
 	}
@@ -490,7 +496,7 @@ func (s *AutoTopUpService) tryExecuteAutoTopUp(ctx context.Context, userID int64
 		return nil
 	}
 
-	// Acquire distributed Redis lock (or local per-user mutex fallback) to prevent concurrent double charges.
+	// Skip on contention or coordination errors to prevent concurrent double charges.
 	unlock, acquired := s.acquireUserLock(ctx, userID)
 	if !acquired {
 		return nil
@@ -718,22 +724,14 @@ func isAutoTopUpOrder(o *dbent.PaymentOrder) bool {
 	}
 }
 
-var autoTopUpUnlockScript = redis.NewScript(`
-if redis.call("GET", KEYS[1]) == ARGV[1] then
-	return redis.call("DEL", KEYS[1])
-end
-return 0
-`)
-
 func (s *AutoTopUpService) acquireUserLock(ctx context.Context, userID int64) (func(), bool) {
-	if s.redisClient != nil {
-		key := fmt.Sprintf("autotopup:lock:user:%d", userID)
+	if lock := s.chargeLock; lock != nil {
 		tokenBytes := make([]byte, 16)
 		_, _ = rand.Read(tokenBytes)
 		token := hex.EncodeToString(tokenBytes)
-		ok, err := s.redisClient.SetNX(ctx, key, token, autoTopUpLockTTL).Result()
+		ok, err := lock.TryAcquire(ctx, userID, token, autoTopUpLockTTL)
 		if err != nil {
-			slog.Warn("auto top-up redis lock error; skipping trigger to stay safe", "user_id", userID, "error", err)
+			slog.Warn("auto top-up lock error; skipping charge", "user_id", userID, "error", err)
 			return func() {}, false
 		}
 		if !ok {
@@ -742,13 +740,15 @@ func (s *AutoTopUpService) acquireUserLock(ctx context.Context, userID int64) (f
 		return func() {
 			unlockCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 			defer cancel()
-			_ = autoTopUpUnlockScript.Run(unlockCtx, s.redisClient, []string{key}, token).Err()
+			if err := lock.Release(unlockCtx, userID, token); err != nil {
+				slog.Warn("auto top-up lock release failed", "user_id", userID, "error", err)
+			}
 		}, true
 	}
 
 	val, _ := s.localLocks.LoadOrStore(userID, &sync.Mutex{})
-	mu := val.(*sync.Mutex)
-	if !mu.TryLock() {
+	mu, ok := val.(*sync.Mutex)
+	if !ok || mu == nil || !mu.TryLock() {
 		return func() {}, false
 	}
 	return mu.Unlock, true
