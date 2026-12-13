@@ -9,6 +9,7 @@ import Toast from '@/components/common/Toast.vue'
 import NavigationProgress from '@/components/common/NavigationProgress.vue'
 import { resolveRouteDocumentTitle } from '@/router/title'
 import { useAppStore } from '@/stores/app'
+import { useHeyKefu } from '@/composables/useHeyKefu'
 import { useAuthStore } from '@/stores/auth'
 import { useSubscriptionStore } from '@/stores/subscriptions'
 import { useAnnouncementStore } from '@/stores/announcements'
@@ -55,6 +56,7 @@ const adminComplianceStore = useAdminComplianceStore()
 const adminSettingsStore = useAdminSettingsStore()
 const themeStore = useThemeStore()
 themeStore.init()
+useHeyKefu()
 
 let previousHeadPath = ''
 

@@ -165,6 +165,10 @@ type SystemSettings struct {
 	ContactInfo                 string           `json:"contact_info"`
 	SupportEmail                string           `json:"support_email"`
 	SupportDiscordURL           string           `json:"support_discord_url"`
+	HeyKefuEnabled              bool             `json:"heykefu_enabled"`
+	HeyKefuWidgetKey            string           `json:"heykefu_widget_key"`
+	HeyKefuIdentifyEnabled      bool             `json:"heykefu_identify_enabled"`
+	HeyKefuSecretConfigured     bool             `json:"heykefu_secret_configured"`
 	StatusPageURL               string           `json:"status_page_url"`
 	ReceiptMerchantName         string           `json:"receipt_merchant_name"`
 	ReceiptMerchantAddress      string           `json:"receipt_merchant_address"`
@@ -424,6 +428,9 @@ type PublicSettings struct {
 	ContactInfo                         string                   `json:"contact_info"`
 	SupportEmail                        string                   `json:"support_email"`
 	SupportDiscordURL                   string                   `json:"support_discord_url"`
+	HeyKefuEnabled                      bool                     `json:"heykefu_enabled"`
+	HeyKefuWidgetKey                    string                   `json:"heykefu_widget_key"`
+	HeyKefuIdentifyEnabled              bool                     `json:"heykefu_identify_enabled"`
 	StatusPageURL                       string                   `json:"status_page_url"`
 	DocURL                              string                   `json:"doc_url"`
 	HomeContent                         string                   `json:"home_content"`

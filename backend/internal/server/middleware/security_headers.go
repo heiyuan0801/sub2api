@@ -105,10 +105,14 @@ func GetNonceFromContext(c *gin.Context) string {
 	return ""
 }
 
+// CSPExtras is the site's current set of optional resource permissions.
+type CSPExtras struct {
+	FrameOrigins   []string
+	HeyKefuEnabled bool
+}
+
 // SecurityHeaders sets baseline security headers for all responses.
-// getFrameSrcOrigins is an optional function that returns extra origins to inject into frame-src;
-// pass nil to disable dynamic frame-src injection.
-func SecurityHeaders(cfg config.CSPConfig, getFrameSrcOrigins func() []string) gin.HandlerFunc {
+func SecurityHeaders(cfg config.CSPConfig, getExtras func() *CSPExtras) gin.HandlerFunc {
 	policy := strings.TrimSpace(cfg.Policy)
 	if policy == "" {
 		policy = config.DefaultCSPPolicy
@@ -117,16 +121,15 @@ func SecurityHeaders(cfg config.CSPConfig, getFrameSrcOrigins func() []string) g
 	// Enhance policy with required directives (nonce placeholder and Cloudflare Insights)
 	policy = enhanceCSPPolicy(policy)
 
-	return func(c *gin.Context) {
-		finalPolicy := policy
-		if getFrameSrcOrigins != nil {
-			for _, origin := range getFrameSrcOrigins() {
-				if origin != "" {
-					finalPolicy = addToDirective(finalPolicy, "frame-src", origin)
-				}
-			}
-		}
+	// Only the known widget script path and its language packs can run.
+	widgetPolicy := addToDirective(policy, "script-src", "https://heykefu.com/widget/")
+	if _, ok := cspDirectiveEnd(policy, "script-src-elem"); ok {
+		widgetPolicy = addToDirective(widgetPolicy, "script-src-elem", "https://heykefu.com/widget/")
+	}
+	widgetPolicy = addToDirective(widgetPolicy, "connect-src", "https://heykefu.com wss://heykefu.com")
+	widgetPolicy = addToDirective(widgetPolicy, "media-src", "https://heykefu.com blob:")
 
+	return func(c *gin.Context) {
 		c.Header("X-Content-Type-Options", "nosniff")
 		c.Header("X-Frame-Options", "DENY")
 		c.Header("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -136,6 +139,19 @@ func SecurityHeaders(cfg config.CSPConfig, getFrameSrcOrigins func() []string) g
 		}
 
 		if cfg.Enabled {
+			finalPolicy := policy
+			if getExtras != nil {
+				if extras := getExtras(); extras != nil {
+					if extras.HeyKefuEnabled {
+						finalPolicy = widgetPolicy
+					}
+					for _, origin := range extras.FrameOrigins {
+						if origin != "" {
+							finalPolicy = addToDirective(finalPolicy, "frame-src", origin)
+						}
+					}
+				}
+			}
 			// Generate nonce for this request
 			nonce, err := GenerateNonce()
 			if err != nil {

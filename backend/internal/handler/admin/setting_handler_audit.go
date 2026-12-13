@@ -363,6 +363,9 @@ func diffSettings(before *service.SystemSettings, after *service.SystemSettings,
 	if before.SupportEmail != after.SupportEmail {
 		changed = append(changed, "support_email")
 	}
+	if before.HeyKefu != after.HeyKefu {
+		changed = append(changed, "heykefu")
+	}
 	if before.SupportDiscordURL != after.SupportDiscordURL {
 		changed = append(changed, "support_discord_url")
 	}

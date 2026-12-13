@@ -19,7 +19,7 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-const frameSrcRefreshTimeout = 5 * time.Second
+const cspRefreshTimeout = 5 * time.Second
 
 // SetupRouter 配置路由器中间件和路由
 func SetupRouter(
@@ -40,22 +40,21 @@ func SetupRouter(
 	redisClient *redis.Client,
 ) *gin.Engine {
 	middleware2.SetIngressRejectRecorder(opsService)
-	// 缓存 iframe 页面的 origin 列表，用于动态注入 CSP frame-src
-	var cachedFrameOrigins atomic.Pointer[[]string]
-	emptyOrigins := []string{}
-	cachedFrameOrigins.Store(&emptyOrigins)
-
-	refreshFrameOrigins := func() {
-		ctx, cancel := context.WithTimeout(context.Background(), frameSrcRefreshTimeout)
+	// Cache frame origins and widget permissions from the same settings snapshot.
+	var cachedCSP atomic.Pointer[middleware2.CSPExtras]
+	refreshCSP := func() {
+		ctx, cancel := context.WithTimeout(context.Background(), cspRefreshTimeout)
 		defer cancel()
-		origins, err := settingService.GetFrameSrcOrigins(ctx)
+		settings, err := settingService.GetPublicSettings(ctx)
 		if err != nil {
-			// 获取失败时保留已有缓存，避免 frame-src 被意外清空
 			return
 		}
-		cachedFrameOrigins.Store(&origins)
+		cachedCSP.Store(&middleware2.CSPExtras{
+			FrameOrigins:   settings.FrameSrcOrigins(),
+			HeyKefuEnabled: settings.HeyKefuEnabled,
+		})
 	}
-	refreshFrameOrigins() // 启动时初始化
+	refreshCSP()
 
 	// 应用中间件
 	r.Use(middleware2.RequestLogger())
@@ -64,12 +63,7 @@ func SetupRouter(
 	r.Use(middleware2.SessionBindingContext(cfg))
 	r.Use(middleware2.Logger())
 	r.Use(middleware2.CORS(cfg.CORS))
-	r.Use(middleware2.SecurityHeaders(cfg.Security.CSP, func() []string {
-		if p := cachedFrameOrigins.Load(); p != nil {
-			return *p
-		}
-		return nil
-	}))
+	r.Use(middleware2.SecurityHeaders(cfg.Security.CSP, cachedCSP.Load))
 	r.Use(middleware2.ServerTiming(cfg.Server.EnableServerTiming))
 	r.Use(middleware2.Compress())
 
@@ -79,7 +73,7 @@ func SetupRouter(
 		if err != nil {                                              //nolint:staticcheck // SA4023: see above
 			log.Printf("Warning: Failed to create frontend server with settings injection: %v, using legacy mode", err)
 			r.Use(web.ServeEmbeddedFrontend())
-			settingService.SetOnUpdateCallback(refreshFrameOrigins)
+			settingService.SetOnUpdateCallback(refreshCSP)
 		} else {
 			var docs web.DocsIndex
 			if handlers.Docs != nil {
@@ -117,7 +111,7 @@ func SetupRouter(
 			settingService.SetOnUpdateCallback(func() {
 				frontendServer.InvalidateCache()
 				seo.Invalidate()
-				refreshFrameOrigins()
+				refreshCSP()
 			})
 			r.Use(frontendServer.Middleware(seo.PageMetadata))
 			methods := []string{http.MethodGet, http.MethodHead}
@@ -127,7 +121,7 @@ func SetupRouter(
 			r.Match(methods, "/llms-full.txt", gin.WrapF(seo.LLMsFullTxt))
 		}
 	} else {
-		settingService.SetOnUpdateCallback(refreshFrameOrigins)
+		settingService.SetOnUpdateCallback(refreshCSP)
 	}
 
 	// 注册路由

@@ -30,6 +30,7 @@ func RegisterUserRoutes(
 		user := authenticated.Group("/user")
 		{
 			user.GET("/profile", h.User.GetProfile)
+			user.GET("/heykefu/identity", h.Auth.GetHeyKefuIdentity)
 			user.GET("/billing-profile", h.User.GetBillingProfile)
 			user.PUT("/billing-profile", h.User.UpdateBillingProfile)
 			if h.GDPR != nil {

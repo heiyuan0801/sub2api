@@ -516,3 +516,21 @@ func BenchmarkSecurityHeadersMiddleware(b *testing.B) {
 		middleware(c)
 	}
 }
+
+func TestHeyKefuCSPFollowsSettings(t *testing.T) {
+	extras := &CSPExtras{FrameOrigins: []string{"https://embed.example.invalid"}}
+	mw := SecurityHeaders(config.CSPConfig{Enabled: true}, func() *CSPExtras { return extras })
+	for _, enabled := range []bool{false, true, false} {
+		extras.HeyKefuEnabled = enabled
+		rec := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(rec)
+		c.Request = httptest.NewRequest(http.MethodGet, "/home", nil)
+		mw(c)
+		policy := rec.Header().Get("Content-Security-Policy")
+		require.True(t, directiveHasValue(policy, "frame-src", "https://embed.example.invalid"))
+		require.Equal(t, enabled, directiveHasValue(policy, "script-src", "https://heykefu.com/widget/"))
+		require.False(t, directiveHasValue(policy, "script-src", "https://heykefu.com"))
+		require.Equal(t, enabled, directiveHasValue(policy, "connect-src", "wss://heykefu.com"))
+		require.Equal(t, enabled, directiveHasValue(policy, "connect-src", "https://heykefu.com"))
+	}
+}

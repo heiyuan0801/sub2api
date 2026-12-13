@@ -277,6 +277,9 @@ export interface PublicSettings {
   contact_info: string
   support_discord_url?: string
   support_email?: string
+  heykefu_enabled?: boolean
+  heykefu_widget_key?: string
+  heykefu_identify_enabled?: boolean
   status_page_url?: string
   receipt_merchant_name?: string
   receipt_merchant_address?: string

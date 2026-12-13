@@ -521,6 +521,10 @@ export interface SystemSettings {
   contact_info: string;
   support_discord_url?: string;
   support_email?: string;
+  heykefu_enabled?: boolean;
+  heykefu_widget_key?: string;
+  heykefu_identify_enabled?: boolean;
+  heykefu_secret_configured?: boolean;
   status_page_url?: string;
   receipt_merchant_name?: string;
   receipt_merchant_address?: string;
@@ -898,6 +902,11 @@ export interface UpdateSettingsRequest {
   contact_info?: string;
   support_discord_url?: string;
   support_email?: string;
+  heykefu_enabled?: boolean;
+  heykefu_widget_key?: string;
+  heykefu_identify_enabled?: boolean;
+  heykefu_secret?: string;
+  heykefu_clear_secret?: boolean;
   status_page_url?: string;
   receipt_merchant_name?: string;
   receipt_merchant_address?: string;

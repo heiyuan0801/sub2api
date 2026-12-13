@@ -167,6 +167,7 @@ type SystemSettings struct {
 	ContactInfo                 string
 	SupportEmail                string
 	SupportDiscordURL           string
+	HeyKefu                     HeyKefuSettings
 	StatusPageURL               string
 	ReceiptMerchantName         string
 	ReceiptMerchantAddress      string
@@ -388,6 +389,9 @@ type PublicSettings struct {
 	ContactInfo                         string
 	SupportEmail                        string
 	SupportDiscordURL                   string
+	HeyKefuEnabled                      bool
+	HeyKefuWidgetKey                    string
+	HeyKefuIdentifyEnabled              bool
 	StatusPageURL                       string
 	DocURL                              string
 	HomeContent                         string

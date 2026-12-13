@@ -387,6 +387,7 @@ func (s *SettingService) parseSettings(settings map[string]string) *SystemSettin
 		ContactInfo:                            settings[SettingKeyContactInfo],
 		SupportEmail:                           strings.TrimSpace(settings[SettingKeySupportEmail]),
 		SupportDiscordURL:                      strings.TrimSpace(settings[SettingKeySupportDiscordURL]),
+		HeyKefu:                                parseHeyKefuSettings(settings),
 		StatusPageURL:                          resolveStatusPageURL(settings),
 		ReceiptMerchantName:                    strings.TrimSpace(settings[SettingKeyReceiptMerchantName]),
 		ReceiptMerchantAddress:                 strings.TrimSpace(settings[SettingKeyReceiptMerchantAddress]),

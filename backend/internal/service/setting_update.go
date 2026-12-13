@@ -388,6 +388,7 @@ func (s *SettingService) buildSystemSettingsUpdates(ctx context.Context, setting
 	updates[SettingKeyContactInfo] = settings.ContactInfo
 	updates[SettingKeySupportEmail] = strings.TrimSpace(settings.SupportEmail)
 	updates[SettingKeySupportDiscordURL] = strings.TrimSpace(settings.SupportDiscordURL)
+	settings.HeyKefu.writeTo(updates)
 	updates[SettingKeyStatusPageURL] = strings.TrimSpace(settings.StatusPageURL)
 	updates[SettingKeyReceiptMerchantName] = strings.TrimSpace(settings.ReceiptMerchantName)
 	updates[SettingKeyReceiptMerchantAddress] = strings.TrimSpace(settings.ReceiptMerchantAddress)

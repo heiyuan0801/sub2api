@@ -6973,6 +6973,17 @@
             </div>
           </div>
 
+          <HeyKefuSettings
+            v-model:enabled="form.heykefu_enabled"
+            v-model:widget-key="form.heykefu_widget_key"
+            v-model:identify-enabled="form.heykefu_identify_enabled"
+            v-model:secret="form.heykefu_secret"
+            v-model:clear-secret="form.heykefu_clear_secret"
+            :secret-configured="form.heykefu_secret_configured"
+            :encryption-ready="form.totp_encryption_key_configured"
+            :error="heyKefuError"
+          />
+
           <!-- Receipt & Brand Support Settings -->
           <div class="card" data-testid="receipt-brand-support-card">
             <div
@@ -9682,6 +9693,7 @@ import {
   type RechargeBonusMode,
   type RechargeBonusTierDraft,
 } from "@/utils/rechargeBonus";
+import HeyKefuSettings from "@/components/admin/settings/HeyKefuSettings.vue";
 import RegistrationEmailBlacklistEditor from "@/components/admin/settings/RegistrationEmailBlacklistEditor.vue";
 import OpenAIFastPolicyUserSelector from "@/views/admin/settings/OpenAIFastPolicyUserSelector.vue";
 import { useClipboard } from "@/composables/useClipboard";
@@ -10376,6 +10388,12 @@ type SettingsForm = Omit<
   resend_broadcast_from_email: string;
   resend_broadcast_from_name: string;
   resend_broadcast_reply_to: string;
+  heykefu_enabled: boolean;
+  heykefu_widget_key: string;
+  heykefu_identify_enabled: boolean;
+  heykefu_secret_configured: boolean;
+  heykefu_secret: string;
+  heykefu_clear_secret: boolean;
   turnstile_secret_key: string;
   tencent_captcha_app_secret_key: string;
   tencent_captcha_cloud_secret_id: string;
@@ -10467,6 +10485,12 @@ const form = reactive<SettingsForm>({
   api_base_url: "",
   contact_info: "",
   support_discord_url: "",
+  heykefu_enabled: false,
+  heykefu_widget_key: "",
+  heykefu_identify_enabled: false,
+  heykefu_secret_configured: false,
+  heykefu_secret: "",
+  heykefu_clear_secret: false,
   support_email: "",
   status_page_url: "",
   receipt_merchant_name: "",
@@ -11779,6 +11803,34 @@ function clearTrialCreditAllowedGroups() {
   form.trial_credit_allowed_group_ids = [];
 }
 
+const savedHeyKefuKey = ref("");
+function resetHeyKefuSecret() {
+  savedHeyKefuKey.value = form.heykefu_widget_key;
+  form.heykefu_secret = "";
+  form.heykefu_clear_secret = false;
+}
+
+const heyKefuError = computed(() => {
+  const key = form.heykefu_widget_key.trim();
+  const secret = form.heykefu_secret.trim();
+  if ((key || form.heykefu_enabled || form.heykefu_identify_enabled || secret) && !/^wk_[a-zA-Z0-9_-]{8,96}$/.test(key)) {
+    return t("admin.settings.heykefu.invalidKey");
+  }
+  if (secret) {
+    const bytes = new TextEncoder().encode(secret).length;
+    if (bytes < 8 || bytes > 512 || secret.startsWith("wk_") || /[ \t\r\n<>]/.test(secret)) {
+      return t("admin.settings.heykefu.invalidSecret");
+    }
+  }
+  if (form.heykefu_secret_configured && key !== savedHeyKefuKey.value && !secret && !form.heykefu_clear_secret) {
+    return t("admin.settings.heykefu.keyChanged");
+  }
+  if (form.heykefu_identify_enabled && !secret && (!form.heykefu_secret_configured || form.heykefu_clear_secret)) {
+    return t("admin.settings.heykefu.secretRequired");
+  }
+  return "";
+});
+
 async function loadSettings() {
   loading.value = true;
   loadFailed.value = false;
@@ -11877,6 +11929,7 @@ async function loadSettings() {
     form.resend_broadcast_from_email = settings.resend_broadcast_from_email || "";
     form.resend_broadcast_from_name = settings.resend_broadcast_from_name || "";
     form.resend_broadcast_reply_to = settings.resend_broadcast_reply_to || "";
+    resetHeyKefuSecret();
     form.turnstile_secret_key = "";
     form.tencent_captcha_app_secret_key = "";
     form.tencent_captcha_cloud_secret_id = "";
@@ -12067,6 +12120,12 @@ const siteBillingModeHint = computed(() =>
 async function saveSettings() {
   saving.value = true;
   try {
+    if (heyKefuError.value) {
+      activeTab.value = "general";
+      appStore.showError(heyKefuError.value);
+      return;
+    }
+
     const normalizedTableDefaultPageSize = Math.floor(
       Number(form.table_default_page_size),
     );
@@ -12268,6 +12327,11 @@ async function saveSettings() {
       api_base_url: form.api_base_url,
       contact_info: form.contact_info,
       support_discord_url: (form.support_discord_url || "").trim(),
+      heykefu_enabled: form.heykefu_enabled,
+      heykefu_widget_key: form.heykefu_widget_key.trim(),
+      heykefu_identify_enabled: form.heykefu_identify_enabled,
+      heykefu_secret: form.heykefu_secret.trim() || undefined,
+      heykefu_clear_secret: form.heykefu_clear_secret || undefined,
       support_email: (form.support_email || "").trim(),
       status_page_url: (form.status_page_url || "").trim(),
       receipt_merchant_name: (form.receipt_merchant_name || "").trim(),
@@ -12660,6 +12724,7 @@ async function saveSettings() {
     form.resend_broadcast_from_email = updated.resend_broadcast_from_email || "";
     form.resend_broadcast_from_name = updated.resend_broadcast_from_name || "";
     form.resend_broadcast_reply_to = updated.resend_broadcast_reply_to || "";
+    resetHeyKefuSecret();
     form.turnstile_secret_key = "";
     form.aliyun_captcha_access_key_secret = "";
     form.linuxdo_connect_client_secret = "";

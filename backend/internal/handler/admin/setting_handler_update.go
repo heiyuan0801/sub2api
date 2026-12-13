@@ -171,6 +171,11 @@ type UpdateSettingsRequest struct {
 	ContactInfo                 string                `json:"contact_info"`
 	SupportEmail                *string               `json:"support_email"`
 	SupportDiscordURL           *string               `json:"support_discord_url"`
+	HeyKefuEnabled              *bool                 `json:"heykefu_enabled"`
+	HeyKefuWidgetKey            *string               `json:"heykefu_widget_key"`
+	HeyKefuIdentifyEnabled      *bool                 `json:"heykefu_identify_enabled"`
+	HeyKefuSecret               string                `json:"heykefu_secret"`
+	HeyKefuClearSecret          bool                  `json:"heykefu_clear_secret"`
 	StatusPageURL               *string               `json:"status_page_url"`
 	ReceiptMerchantName         *string               `json:"receipt_merchant_name"`
 	ReceiptMerchantAddress      *string               `json:"receipt_merchant_address"`
@@ -511,6 +516,7 @@ func omittedSettingKeys(sentFields map[string]json.RawMessage) service.OmittedSe
 }
 
 func settingsAuditRequest(req UpdateSettingsRequest) UpdateSettingsRequest {
+	req.HeyKefuSecret = ""
 	req.SMTPPassword = strings.TrimSpace(req.SMTPPassword)
 	req.ResendAPIKey = strings.TrimSpace(req.ResendAPIKey)
 	req.TencentCaptchaAppSecretKey = strings.TrimSpace(req.TencentCaptchaAppSecretKey)
@@ -1397,6 +1403,14 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 			}
 		}
 	}
+	heyKefu, err := h.settingService.PrepareHeyKefu(previousSettings.HeyKefu, service.HeyKefuUpdate{
+		Enabled: req.HeyKefuEnabled, WidgetKey: req.HeyKefuWidgetKey, IdentifyEnabled: req.HeyKefuIdentifyEnabled,
+		Secret: req.HeyKefuSecret, ClearSecret: req.HeyKefuClearSecret,
+	})
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
 	statusPageURL := previousSettings.StatusPageURL
 	if req.StatusPageURL != nil {
 		statusPageURL = strings.TrimSpace(*req.StatusPageURL)
@@ -1900,6 +1914,7 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		ContactInfo:                            req.ContactInfo,
 		SupportEmail:                           supportEmail,
 		SupportDiscordURL:                      supportDiscordURL,
+		HeyKefu:                                heyKefu,
 		StatusPageURL:                          statusPageURL,
 		ReceiptMerchantName:                    receiptMerchantName,
 		ReceiptMerchantAddress:                 receiptMerchantAddress,
@@ -2589,6 +2604,10 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		ContactInfo:                                            updatedSettings.ContactInfo,
 		SupportEmail:                                           updatedSettings.SupportEmail,
 		SupportDiscordURL:                                      updatedSettings.SupportDiscordURL,
+		HeyKefuEnabled:                                         updatedSettings.HeyKefu.Enabled,
+		HeyKefuWidgetKey:                                       updatedSettings.HeyKefu.WidgetKey,
+		HeyKefuIdentifyEnabled:                                 updatedSettings.HeyKefu.IdentifyEnabled,
+		HeyKefuSecretConfigured:                                updatedSettings.HeyKefu.SecretConfigured(),
 		StatusPageURL:                                          updatedSettings.StatusPageURL,
 		ReceiptMerchantName:                                    updatedSettings.ReceiptMerchantName,
 		ReceiptMerchantAddress:                                 updatedSettings.ReceiptMerchantAddress,

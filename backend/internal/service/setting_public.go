@@ -211,6 +211,9 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 		SettingKeyContactInfo,
 		SettingKeySupportEmail,
 		SettingKeySupportDiscordURL,
+		SettingKeyHeyKefuEnabled,
+		SettingKeyHeyKefuWidgetKey,
+		SettingKeyHeyKefuIdentifyEnabled,
 		SettingKeyStatusPageURL,
 		SettingKeyDocURL,
 		SettingKeyHomeContent,
@@ -286,6 +289,10 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 		return nil, fmt.Errorf("get public settings: %w", err)
 	}
 
+	heyKefu := parseHeyKefuSettings(settings)
+	if !heyKefu.Enabled || !heyKefuWidgetKey.MatchString(heyKefu.WidgetKey) {
+		heyKefu = HeyKefuSettings{}
+	}
 	linuxDoEnabled := false
 	if raw, ok := settings[SettingKeyLinuxDoConnectEnabled]; ok {
 		linuxDoEnabled = raw == "true"
@@ -369,6 +376,9 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 		ContactInfo:                         settings[SettingKeyContactInfo],
 		SupportEmail:                        strings.TrimSpace(settings[SettingKeySupportEmail]),
 		SupportDiscordURL:                   strings.TrimSpace(settings[SettingKeySupportDiscordURL]),
+		HeyKefuEnabled:                      heyKefu.Enabled,
+		HeyKefuWidgetKey:                    heyKefu.WidgetKey,
+		HeyKefuIdentifyEnabled:              heyKefu.IdentifyEnabled,
 		StatusPageURL:                       resolveStatusPageURL(settings),
 		DocURL:                              settings[SettingKeyDocURL],
 		HomeContent:                         settings[SettingKeyHomeContent],
@@ -649,6 +659,9 @@ type PublicSettingsInjectionPayload struct {
 	ContactInfo                         string                   `json:"contact_info"`
 	SupportEmail                        string                   `json:"support_email"`
 	SupportDiscordURL                   string                   `json:"support_discord_url"`
+	HeyKefuEnabled                      bool                     `json:"heykefu_enabled"`
+	HeyKefuWidgetKey                    string                   `json:"heykefu_widget_key"`
+	HeyKefuIdentifyEnabled              bool                     `json:"heykefu_identify_enabled"`
 	StatusPageURL                       string                   `json:"status_page_url"`
 	DocURL                              string                   `json:"doc_url"`
 	HomeContent                         string                   `json:"home_content"`
@@ -758,6 +771,9 @@ func (s *SettingService) GetPublicSettingsForInjection(ctx context.Context) (any
 		ContactInfo:                         settings.ContactInfo,
 		SupportEmail:                        settings.SupportEmail,
 		SupportDiscordURL:                   settings.SupportDiscordURL,
+		HeyKefuEnabled:                      settings.HeyKefuEnabled,
+		HeyKefuWidgetKey:                    settings.HeyKefuWidgetKey,
+		HeyKefuIdentifyEnabled:              settings.HeyKefuIdentifyEnabled,
 		StatusPageURL:                       settings.StatusPageURL,
 		DocURL:                              settings.DocURL,
 		HomeContent:                         settings.HomeContent,
@@ -866,14 +882,8 @@ func safeRawJSONArray(raw string) json.RawMessage {
 	return json.RawMessage("[]")
 }
 
-// GetFrameSrcOrigins returns deduplicated http(s) origins from home_content URL,
-// purchase_subscription_url, and all custom_menu_items URLs. Used by the router layer for CSP frame-src injection.
-func (s *SettingService) GetFrameSrcOrigins(ctx context.Context) ([]string, error) {
-	settings, err := s.GetPublicSettings(ctx)
-	if err != nil {
-		return nil, err
-	}
-
+// FrameSrcOrigins returns the unique origins of the site's embedded pages.
+func (settings *PublicSettings) FrameSrcOrigins() []string {
 	seen := make(map[string]struct{})
 	var origins []string
 
@@ -899,7 +909,7 @@ func (s *SettingService) GetFrameSrcOrigins(ctx context.Context) ([]string, erro
 		addOrigin(item)
 	}
 
-	return origins, nil
+	return origins
 }
 
 // extractOriginFromURL returns the scheme+host origin from rawURL.

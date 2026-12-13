@@ -807,6 +807,114 @@ describe("admin SettingsView payment visible method controls", () => {
     wrapper.unmount();
   });
 
+  it("extracts only the HeyKefu public key and allows anonymous chat without encryption", async () => {
+    const wrapper = mountView();
+    await flushPromises();
+    const field = wrapper.get<HTMLTextAreaElement>("#heykefu-widget");
+    const enabled = wrapper.get<HTMLInputElement>('[data-testid="heykefu-enabled"]');
+    expect(enabled.element.checked).toBe(false);
+    expect(wrapper.get<HTMLInputElement>('[data-testid="heykefu-identify"]').element.disabled).toBe(true);
+    await enabled.setValue(true);
+    await field.setValue('<script src="https://heykefu.com/widget/v1.js" data-key="wk_public123" async></script>');
+    expect(field.element.value).toBe("wk_public123");
+    await wrapper.get("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({
+      heykefu_enabled: true,
+      heykefu_widget_key: "wk_public123",
+      heykefu_identify_enabled: false,
+    }));
+    expect(updateSettings.mock.calls[0][0].heykefu_secret).toBeUndefined();
+    expect(updateSettings.mock.calls[0][0].heykefu_secret_configured).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it("rejects unsupported or ambiguous widget markup before saving", async () => {
+    const wrapper = mountView();
+    await flushPromises();
+    const field = wrapper.get("#heykefu-widget");
+    const src = 'src="https://heykefu.com/widget/v1.js"';
+    const data = 'data-key="wk_public123"';
+    for (const input of [
+      "wk_short",
+      '<script src="https://other.example/widget/v1.js" ' + data + '></script>',
+      '<script ' + src + ' ' + data + ' onload="alert(1)"></script>',
+      '<script ' + src + ' ' + data + '>alert(1)</script>',
+      '<script ' + src + ' ' + data + ' ' + data + '></script>',
+      '<script ' + src + ' ' + data + '></script><script></script>',
+    ]) {
+      await field.setValue(input);
+      await wrapper.get("form").trigger("submit.prevent");
+      await flushPromises();
+      expect(showError).toHaveBeenLastCalledWith("admin.settings.heykefu.invalidKey");
+      expect(updateSettings).not.toHaveBeenCalled();
+    }
+    wrapper.unmount();
+  });
+
+  it("requires a separate signing secret and forgets the draft after saving", async () => {
+    const settings = {
+      ...baseSettingsResponse, totp_encryption_key_configured: true,
+      heykefu_enabled: true, heykefu_widget_key: "wk_public123",
+    };
+    getSettings.mockResolvedValueOnce(settings);
+    updateSettings.mockResolvedValueOnce({
+      ...settings, heykefu_identify_enabled: true, heykefu_secret_configured: true,
+    });
+    const wrapper = mountView();
+    await flushPromises();
+    await wrapper.get('[data-testid="heykefu-identify"]').setValue(true);
+    const secret = wrapper.get<HTMLInputElement>("#heykefu-secret");
+    expect(secret.element.type).toBe("password");
+    await wrapper.get("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(showError).toHaveBeenLastCalledWith("admin.settings.heykefu.secretRequired");
+    for (const invalidSecret of ["wk_public123", "short", "invalid secret", "invalid\tsecret", "<script>", "x".repeat(513)]) {
+      await secret.setValue(invalidSecret);
+      await wrapper.get("form").trigger("submit.prevent");
+      await flushPromises();
+      expect(showError).toHaveBeenLastCalledWith("admin.settings.heykefu.invalidSecret");
+    }
+    expect(updateSettings).not.toHaveBeenCalled();
+    await secret.setValue("  test-only-private-key  ");
+    await wrapper.get("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({
+      heykefu_identify_enabled: true,
+      heykefu_secret: "test-only-private-key",
+    }));
+    expect(secret.element.value).toBe("");
+    await wrapper.get("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings).toHaveBeenCalledTimes(2);
+    expect(updateSettings.mock.calls[1][0].heykefu_secret).toBeUndefined();
+    expect(updateSettings.mock.calls[1][0].heykefu_clear_secret).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it("requires explicit signing secret replacement or removal when switching widgets", async () => {
+    getSettings.mockResolvedValueOnce({
+      ...baseSettingsResponse, totp_encryption_key_configured: true, heykefu_enabled: true,
+      heykefu_widget_key: "wk_first_widget", heykefu_identify_enabled: true, heykefu_secret_configured: true,
+    });
+    const wrapper = mountView();
+    await flushPromises();
+    await wrapper.get("#heykefu-widget").setValue("wk_second_widget");
+    await wrapper.get("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(showError).toHaveBeenLastCalledWith("admin.settings.heykefu.keyChanged");
+    expect(updateSettings).not.toHaveBeenCalled();
+    await wrapper.get("#heykefu-clear").setValue(true);
+    await wrapper.get("form").trigger("submit.prevent");
+    await flushPromises();
+    expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({
+      heykefu_widget_key: "wk_second_widget",
+      heykefu_identify_enabled: false,
+      heykefu_clear_secret: true,
+    }));
+    wrapper.unmount();
+  });
+
   it("submits the compact home page toggle", async () => {
     const wrapper = mountView();
     await flushPromises();
