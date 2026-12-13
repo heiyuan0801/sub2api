@@ -23,7 +23,7 @@
         </div>
         <ul class="route-targets">
           <li v-for="provider in visibleProviders" :key="provider.name">
-            <RouterLink :to="providerLink(provider.name)">
+            <RouterLink :to="provider.path">
               <PlatformIcon :platform="provider.name as GroupPlatform" size="lg" aria-hidden="true" />
               <span>{{ platformLabel(provider.name) }}</span>
             </RouterLink>
@@ -127,7 +127,7 @@
         </div>
         <ul class="provider-tiles">
           <li v-for="provider in providers" :key="provider.name">
-            <RouterLink :to="providerLink(provider.name)" :title="t('publicSite.models.modelCount', { count: provider.count })">
+            <RouterLink :to="provider.path" :title="t('publicSite.models.modelCount', { count: provider.count })">
               <PlatformIcon :platform="provider.name as GroupPlatform" size="lg" aria-hidden="true" />
               <span>{{ platformLabel(provider.name) }}</span>
             </RouterLink>
@@ -235,7 +235,7 @@ import { gatewayDetailsCopy } from './gatewayDetailsCopy'
 
 const props = defineProps<{
   siteName: string
-  providers: readonly { name: string; count: number }[]
+  providers: readonly { name: string; count: number; path: string }[]
   modelCount: number
   groupCount: number
   showModels: boolean
@@ -253,9 +253,6 @@ const copy = computed(() => gatewayDetailsCopy[isLocaleCode(locale.value) ? loca
 const marketPath = computed(() => localizedPublicPath('/model-plaza', locale.value))
 const docsPath = computed(() => localizedPublicPath('/docs/api', locale.value))
 const visibleProviders = computed(() => props.providers.slice(0, 5))
-const providerLink = (platform: string) => localizedPublicPath(
-  `/model-plaza?${new URLSearchParams({ search: platformLabel(platform) })}`, locale.value
-)
 
 const apiEndpoints = ['/v1/chat/completions', '/v1/responses', '/v1/messages', '/v1/images/generations']
 const integrationNotes = [

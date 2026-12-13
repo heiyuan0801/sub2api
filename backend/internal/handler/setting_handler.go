@@ -45,6 +45,7 @@ func (h *SettingHandler) GetPublicSettings(c *gin.Context) {
 
 	response.Success(c, dto.PublicSettings{
 		RegistrationEnabled:                 settings.RegistrationEnabled,
+		OAuthOnlyRegistration:               settings.OAuthOnlyRegistration,
 		EmailVerifyEnabled:                  settings.EmailVerifyEnabled,
 		ForceEmailOnThirdPartySignup:        settings.ForceEmailOnThirdPartySignup,
 		RegistrationEmailSuffixWhitelist:    settings.RegistrationEmailSuffixWhitelist,
@@ -128,10 +129,16 @@ func (h *SettingHandler) GetPublicSettings(c *gin.Context) {
 
 		AllowUserViewErrorRequests: settings.AllowUserViewErrorRequests,
 
-		JpTokushohoContentMD:   settings.JpTokushohoContentMD,
-		ReceiptMerchantName:    settings.ReceiptMerchantName,
-		ReceiptMerchantAddress: settings.ReceiptMerchantAddress,
-		ReceiptMerchantEmail:   settings.ReceiptMerchantEmail,
+		TrialCreditEnabled:         settings.TrialCreditEnabled,
+		TrialCreditSignupAmount:    settings.TrialCreditSignupAmount,
+		TrialCreditOAuthBindAmount: settings.TrialCreditOAuthBindAmount,
+		TrialCreditOAuthProviders:  settings.TrialCreditOAuthProviders,
+		TrialCreditMaxPerUser:      settings.TrialCreditMaxPerUser,
+		TrialCreditAllowedGroupIDs: settings.TrialCreditAllowedGroupIDs,
+		JpTokushohoContentMD:       settings.JpTokushohoContentMD,
+		ReceiptMerchantName:        settings.ReceiptMerchantName,
+		ReceiptMerchantAddress:     settings.ReceiptMerchantAddress,
+		ReceiptMerchantEmail:       settings.ReceiptMerchantEmail,
 	})
 }
 

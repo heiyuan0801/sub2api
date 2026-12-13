@@ -165,9 +165,12 @@ export default {
   nav: {
     dashboard: '仪表盘',
     announcements: '公告',
+    emailBroadcasts: '邮件广播',
     apiKeys: 'API 密钥',
     playground: '在线调试',
     playgroundDescription: '实时流式测试 AI 模型，查看延迟、速度与节省费用估算',
+    teams: '团队空间',
+    teamsDescription: '共享美元余额，按成员分配密钥额度并查看用量',
     batchImage: '批量生图',
     usage: '使用记录',
     redeem: '兑换',
@@ -264,6 +267,7 @@ export default {
     errors: {
       USER_NOT_ACTIVE: '账号已被禁用',
       EMAIL_BLOCKED: '该邮箱不允许注册，请更换其他邮箱。',
+      OAUTH_ONLY_REGISTRATION: '当前仅允许第三方登录注册，请使用第三方账号创建账户。',
     },
     registrationFailed: '注册失败，请重试。',
     emailDomainRegistrationLimit:

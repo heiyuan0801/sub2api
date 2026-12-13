@@ -98,7 +98,8 @@ function updateDocumentHead() {
     path: page.path,
     type: page.type,
     locale: customHome ? undefined : getLocale(),
-    urlLocale,
+    // A bare WeiLai home URL follows the visitor's saved language.
+    urlLocale: urlLocale ?? (page.key === 'home' && !customHome ? getLocale() : undefined),
     translated: page.key === 'home' ? !customHome : page.translated,
   })
 }

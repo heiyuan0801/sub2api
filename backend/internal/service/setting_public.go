@@ -180,6 +180,7 @@ func (s *SettingService) GetDocsSiteBaseURL(ctx context.Context) string {
 func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings, error) {
 	keys := []string{
 		SettingKeyRegistrationEnabled,
+		SettingKeyOAuthOnlyRegistration,
 		SettingKeyEmailVerifyEnabled,
 		SettingKeyForceEmailOnThirdPartySignup,
 		SettingKeyRegistrationEmailSuffixWhitelist,
@@ -268,6 +269,12 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 		SettingKeyAffiliateEnabled,
 		SettingKeyRiskControlEnabled,
 		SettingKeyAllowUserViewErrorRequests,
+		SettingKeyTrialCreditEnabled,
+		SettingKeyTrialCreditSignupAmount,
+		SettingKeyTrialCreditOAuthBindAmount,
+		SettingKeyTrialCreditOAuthProviders,
+		SettingKeyTrialCreditMaxPerUser,
+		SettingKeyTrialCreditAllowedGroupIDs,
 		SettingKeyJpTokushohoContentMD,
 		SettingKeyReceiptMerchantName,
 		SettingKeyReceiptMerchantAddress,
@@ -331,6 +338,7 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 
 	return &PublicSettings{
 		RegistrationEnabled:                 settings[SettingKeyRegistrationEnabled] == "true",
+		OAuthOnlyRegistration:               settings[SettingKeyOAuthOnlyRegistration] == "true",
 		EmailVerifyEnabled:                  emailVerifyEnabled,
 		ForceEmailOnThirdPartySignup:        settings[SettingKeyForceEmailOnThirdPartySignup] == "true",
 		RegistrationEmailSuffixWhitelist:    registrationEmailSuffixWhitelist,
@@ -412,10 +420,21 @@ func (s *SettingService) GetPublicSettings(ctx context.Context) (*PublicSettings
 
 		AllowUserViewErrorRequests: settings[SettingKeyAllowUserViewErrorRequests] == "true",
 
-		JpTokushohoContentMD:   strings.TrimSpace(settings[SettingKeyJpTokushohoContentMD]),
-		ReceiptMerchantName:    strings.TrimSpace(settings[SettingKeyReceiptMerchantName]),
-		ReceiptMerchantAddress: strings.TrimSpace(settings[SettingKeyReceiptMerchantAddress]),
-		ReceiptMerchantEmail:   strings.TrimSpace(settings[SettingKeyReceiptMerchantEmail]),
+		TrialCreditEnabled:         settings[SettingKeyTrialCreditEnabled] == "true",
+		TrialCreditSignupAmount:    parseTrialCreditAmount(settings[SettingKeyTrialCreditSignupAmount], 0),
+		TrialCreditOAuthBindAmount: parseTrialCreditAmount(settings[SettingKeyTrialCreditOAuthBindAmount], 0),
+		TrialCreditOAuthProviders: func() string {
+			if raw, ok := settings[SettingKeyTrialCreditOAuthProviders]; ok {
+				return NormalizeTrialCreditOAuthProviders(raw)
+			}
+			return "google,github"
+		}(),
+		TrialCreditMaxPerUser:      parseTrialCreditAmount(settings[SettingKeyTrialCreditMaxPerUser], 1),
+		TrialCreditAllowedGroupIDs: ParseTrialCreditAllowedGroupIDs(settings[SettingKeyTrialCreditAllowedGroupIDs]),
+		JpTokushohoContentMD:       strings.TrimSpace(settings[SettingKeyJpTokushohoContentMD]),
+		ReceiptMerchantName:        strings.TrimSpace(settings[SettingKeyReceiptMerchantName]),
+		ReceiptMerchantAddress:     strings.TrimSpace(settings[SettingKeyReceiptMerchantAddress]),
+		ReceiptMerchantEmail:       strings.TrimSpace(settings[SettingKeyReceiptMerchantEmail]),
 	}, nil
 }
 
@@ -600,6 +619,7 @@ func (s *SettingService) IsUserErrorViewAllowed(ctx context.Context) bool {
 // drift automatically (see setting_service_injection_test.go).
 type PublicSettingsInjectionPayload struct {
 	RegistrationEnabled                 bool                     `json:"registration_enabled"`
+	OAuthOnlyRegistration               bool                     `json:"oauth_only_registration"`
 	EmailVerifyEnabled                  bool                     `json:"email_verify_enabled"`
 	RegistrationEmailSuffixWhitelist    []string                 `json:"registration_email_suffix_whitelist"`
 	RegistrationEmailDomainQuotaEnabled bool                     `json:"registration_email_domain_quota_enabled"`
@@ -676,20 +696,26 @@ type PublicSettingsInjectionPayload struct {
 	// monitors; fail-closed (absent/false = hidden). Admin UI always shows it.
 	// ChannelMonitorHideUserRanking hides the user ranking tab and /users payload
 	// from non-admin channel-monitor v2 viewers; default false (visible).
-	ChannelMonitorHideUserRanking bool   `json:"channel_monitor_hide_user_ranking"`
-	ChannelMonitorShowQuota       bool   `json:"channel_monitor_show_quota"`
-	AvailableChannelsEnabled      bool   `json:"available_channels_enabled"`
-	SubscriptionEnabled           bool   `json:"subscription_enabled"`
-	ModelPlazaEnabled             bool   `json:"model_plaza_enabled"`
-	ModelPlazaRequireAuth         bool   `json:"model_plaza_require_auth"`
-	PluginManagementEnabled       bool   `json:"plugin_management_enabled"`
-	AffiliateEnabled              bool   `json:"affiliate_enabled"`
-	RiskControlEnabled            bool   `json:"risk_control_enabled"`
-	AllowUserViewErrorRequests    bool   `json:"allow_user_view_error_requests"`
-	JpTokushohoContentMD          string `json:"jp_tokushoho_content_md"`
-	ReceiptMerchantName           string `json:"receipt_merchant_name"`
-	ReceiptMerchantAddress        string `json:"receipt_merchant_address"`
-	ReceiptMerchantEmail          string `json:"receipt_merchant_email"`
+	ChannelMonitorHideUserRanking bool    `json:"channel_monitor_hide_user_ranking"`
+	ChannelMonitorShowQuota       bool    `json:"channel_monitor_show_quota"`
+	AvailableChannelsEnabled      bool    `json:"available_channels_enabled"`
+	SubscriptionEnabled           bool    `json:"subscription_enabled"`
+	ModelPlazaEnabled             bool    `json:"model_plaza_enabled"`
+	ModelPlazaRequireAuth         bool    `json:"model_plaza_require_auth"`
+	PluginManagementEnabled       bool    `json:"plugin_management_enabled"`
+	AffiliateEnabled              bool    `json:"affiliate_enabled"`
+	RiskControlEnabled            bool    `json:"risk_control_enabled"`
+	AllowUserViewErrorRequests    bool    `json:"allow_user_view_error_requests"`
+	TrialCreditEnabled            bool    `json:"trial_credit_enabled"`
+	TrialCreditSignupAmount       float64 `json:"trial_credit_signup_amount"`
+	TrialCreditOAuthBindAmount    float64 `json:"trial_credit_oauth_bind_amount"`
+	TrialCreditOAuthProviders     string  `json:"trial_credit_oauth_providers"`
+	TrialCreditMaxPerUser         float64 `json:"trial_credit_max_per_user"`
+	TrialCreditAllowedGroupIDs    []int64 `json:"trial_credit_allowed_group_ids"`
+	JpTokushohoContentMD          string  `json:"jp_tokushoho_content_md"`
+	ReceiptMerchantName           string  `json:"receipt_merchant_name"`
+	ReceiptMerchantAddress        string  `json:"receipt_merchant_address"`
+	ReceiptMerchantEmail          string  `json:"receipt_merchant_email"`
 }
 
 // GetPublicSettingsForInjection returns public settings in a format suitable for HTML injection.
@@ -702,6 +728,7 @@ func (s *SettingService) GetPublicSettingsForInjection(ctx context.Context) (any
 
 	return &PublicSettingsInjectionPayload{
 		RegistrationEnabled:                 settings.RegistrationEnabled,
+		OAuthOnlyRegistration:               settings.OAuthOnlyRegistration,
 		EmailVerifyEnabled:                  settings.EmailVerifyEnabled,
 		RegistrationEmailSuffixWhitelist:    settings.RegistrationEmailSuffixWhitelist,
 		RegistrationEmailDomainQuotaEnabled: settings.RegistrationEmailDomainQuotaEnabled,
@@ -778,6 +805,12 @@ func (s *SettingService) GetPublicSettingsForInjection(ctx context.Context) (any
 		AffiliateEnabled:                     settings.AffiliateEnabled,
 		RiskControlEnabled:                   settings.RiskControlEnabled,
 		AllowUserViewErrorRequests:           settings.AllowUserViewErrorRequests,
+		TrialCreditEnabled:                   settings.TrialCreditEnabled,
+		TrialCreditSignupAmount:              settings.TrialCreditSignupAmount,
+		TrialCreditOAuthBindAmount:           settings.TrialCreditOAuthBindAmount,
+		TrialCreditOAuthProviders:            settings.TrialCreditOAuthProviders,
+		TrialCreditMaxPerUser:                settings.TrialCreditMaxPerUser,
+		TrialCreditAllowedGroupIDs:           settings.TrialCreditAllowedGroupIDs,
 		JpTokushohoContentMD:                 settings.JpTokushohoContentMD,
 		ReceiptMerchantName:                  settings.ReceiptMerchantName,
 		ReceiptMerchantAddress:               settings.ReceiptMerchantAddress,

@@ -417,6 +417,8 @@ func writeLLMsFullPrivacyTrust(b *strings.Builder, settings PublicSEOSettings, l
 	b.WriteString("- **PDF Payment Receipts & Japanese 領収書**: Downloadable PDF payment receipts with tax/invoice details for expense reimbursement and accounting.\n")
 	b.WriteString("- **Stripe Auto Top-Up**: Optional threshold-based automatic balance top-up via Stripe to keep production agents online.\n\n")
 
+	b.WriteString("- **Team Workspaces**: Invite members, issue team API keys, and track usage by member.\n")
+	b.WriteString("- **Account data**: Export account data as JSON (`GET /api/v1/user/gdpr/export`) or request account deletion in Profile.\n\n")
 	b.WriteString("### Trust & Support Links\n\n")
 	fmt.Fprintf(b, "- [Privacy & Zero Data Retention](%s)\n", link(seoPrivacyPath))
 	fmt.Fprintf(b, "- [Refund Policy](%s)\n", link(seoRefundPolicyPath))

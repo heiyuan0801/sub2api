@@ -13,6 +13,7 @@ type AdminHandlers struct {
 	Group                  *admin.GroupHandler
 	Account                *admin.AccountHandler
 	Announcement           *admin.AnnouncementHandler
+	EmailBroadcast         *admin.EmailBroadcastHandler
 	DataManagement         *admin.DataManagementHandler
 	Backup                 *admin.BackupHandler
 	OAuth                  *admin.OAuthHandler
@@ -73,6 +74,8 @@ type Handlers struct {
 	PaymentWebhook   *PaymentWebhookHandler
 	Invoice          *InvoiceHandler
 	AutoTopUp        *AutoTopUpHandler
+	Team             *TeamHandler
+	GDPR             *GDPRHandler
 	AvailableChannel *AvailableChannelHandler
 	ModelPlaza       *ModelPlazaHandler
 	AsyncImage       *AsyncImageHandler

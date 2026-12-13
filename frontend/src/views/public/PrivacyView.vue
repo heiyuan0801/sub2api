@@ -119,6 +119,9 @@
             <p class="text-sm leading-6 text-muted-foreground">
               {{ t('publicPortal.privacy.sections.dataRights.body', { siteName }) }}
             </p>
+            <p class="text-sm leading-6 text-muted-foreground">
+              {{ t('publicPortal.privacy.sections.dataRights.gdprSelfService') }}
+            </p>
             <div>
               <Button as-child variant="outline" size="sm">
                 <RouterLink :to="authStore.isAuthenticated ? '/profile' : { path: '/login', query: { redirect: '/profile' } }">

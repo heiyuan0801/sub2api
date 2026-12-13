@@ -77,6 +77,7 @@ func ProvideAuthService(
 	affiliateService *AffiliateService,
 	userPlatformQuotaRepo UserPlatformQuotaRepository,
 	mcpOAuthService *MCPOAuthService,
+	trialCreditService *TrialCreditService,
 ) *AuthService {
 	svc := NewAuthService(
 		entClient,
@@ -97,6 +98,9 @@ func ProvideAuthService(
 	svc.SetAliyunCaptchaService(aliyunCaptchaService)
 	if mcpOAuthService != nil {
 		svc.SetMCPGrantRevoker(mcpOAuthService)
+	}
+	if trialCreditService != nil {
+		svc.SetTrialCreditService(trialCreditService)
 	}
 	return svc
 }
@@ -1003,6 +1007,7 @@ var ProviderSet = wire.NewSet(
 	ProvideOpsCleanupService,
 	ProvideOpsScheduledReportService,
 	NewEmailService,
+	NewResendBroadcastService,
 	NewNotificationEmailService,
 	ProvideEmailQueueService,
 	NewTurnstileService,
@@ -1052,6 +1057,9 @@ var ProviderSet = wire.NewSet(
 	ProvidePaymentConfigService,
 	ProvidePaymentService,
 	ProvideAutoTopUpService,
+	NewTeamService,
+	NewTrialCreditService,
+	NewGDPRService,
 	ProvidePaymentOrderExpiryService,
 	ProvideSupportTicketEmailWorker,
 	ProvideBlogTranslationWorker,

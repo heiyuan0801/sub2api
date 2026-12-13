@@ -225,7 +225,7 @@ func TestPublicSEOPageMetadata(t *testing.T) {
 		{path: "/nonexistent-xyz?utm_source=ad", noIndex: true, status: http.StatusNotFound},
 		{path: "/legal/custom-dpa", noIndex: true, status: 0},
 		{path: "/legal/a/b", noIndex: true, status: http.StatusNotFound},
-		{path: "/teams/invite/tok123", noIndex: true, status: http.StatusNotFound},
+		{path: "/teams/invite/tok123", noIndex: true, status: 0},
 		{path: "/custom/promo-1", noIndex: true, status: 0},
 	}
 	for _, test := range tests {
@@ -342,7 +342,7 @@ func TestPublicSEOKnownSPARoutesReturn200(t *testing.T) {
 		"/forgot-password", "/reset-password", "/key-usage",
 		"/legal/tokushoho", "/legal/custom-policy", "/model-plaza",
 		"/dashboard", "/notifications", "/tickets", "/keys", "/playground",
-		"/batch-image", "/docs/batch-image",
+		"/teams", "/teams/invite/token-abc", "/admin/email-broadcasts", "/batch-image", "/docs/batch-image",
 		"/usage", "/reward-activities", "/redeem", "/affiliate", "/available-channels",
 		"/settings/mcp", "/oauth/mcp/authorize", "/profile", "/subscriptions",
 		"/purchase", "/orders", "/payment/qrcode", "/payment/result",
@@ -1038,8 +1038,8 @@ func TestPublicSEOLLMsFullTxt(t *testing.T) {
 	require.Contains(t, body, "Zero Data Retention")
 	require.Contains(t, body, "領収書")
 	require.Contains(t, body, "Stripe Auto Top-Up")
-	require.NotContains(t, body, "Team Workspaces")
-	require.NotContains(t, body, "/api/v1/user/gdpr/")
+	require.Contains(t, body, "Team Workspaces")
+	require.Contains(t, body, "/api/v1/user/gdpr/export")
 	require.Contains(t, body, "https://api.sub2api.us/privacy")
 	require.Contains(t, body, "https://api.sub2api.us/refund-policy")
 	require.Contains(t, body, "https://api.sub2api.us/terms")

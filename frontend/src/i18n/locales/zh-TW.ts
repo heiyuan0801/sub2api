@@ -53,6 +53,9 @@ export default {
       "registerHeading": "建立您的帳戶",
       "registerSocialSubtitle": "選擇一個社交帳號，或者透過電子郵件註冊。",
       "registerEmailSubtitle": "透過電子郵件建立您的帳戶。",
+      "registerOAuthOnlySubtitle": "請使用已啟用的第三方登入方式註冊帳號。",
+      "registerOAuthOnlyNotice": "目前已開啟僅允許第三方登入註冊，請點擊第三方帳號按鈕建立帳戶。",
+      "registerOAuthOnlyNoProviders": "目前已開啟僅允許第三方登入註冊，但暫未啟用任何第三方登入方式，請聯絡管理員。",
       "registerSubmit": "建立帳戶",
       "forgotHeading": "找回密碼",
       "forgotSubtitle": "請使用已綁定的電子郵件進行密碼找回",
@@ -702,9 +705,12 @@ export default {
   },
   "nav": {
     "dashboard": "儀表板",
+    "emailBroadcasts": "郵件廣播",
     "apiKeys": "API 金鑰",
     "playground": "線上測試場",
     "playgroundDescription": "即時串流測試 AI 模型，檢視延遲、速度與省費估算",
+    "teams": "團隊空間",
+    "teamsDescription": "共享美元餘額，為成員分配金鑰額度並查看用量",
     "usage": "使用記錄",
     "profile": "個人資料",
     "modelPlaza": "模型廣場",
@@ -772,7 +778,7 @@ export default {
     },
     "privacy": {
       "title": "隱私與零資料留存政策",
-      "description": "了解我們如何透過嚴格的零資料留存（Zero Data Retention）保護 API 提示詞與回應隱私，並說明如何管理帳戶資料。"
+      "description": "了解我們如何透過嚴格的零資料留存（Zero Data Retention）保護 API 提示詞與回應隱私，並提供 GDPR 自助資料管理。"
     },
     "refundPolicy": {
       "title": "退款政策",
@@ -1208,8 +1214,9 @@ export default {
           "body": "{siteName} 僅使用維持登入工作階段、安全權杖、佈景主題與語言偏好的必要 Cookie 與本地儲存，不使用任何第三方廣告追蹤器。"
         },
         "dataRights": {
-          "title": "6. 帳戶資料管理",
+          "title": "6. 您的資料控制權與 GDPR 自助服務",
           "body": "您可隨時於個人資料頁修改或清除帳單資訊、立即撤銷 API 金鑰，或聯絡 {siteName} 支援團隊諮詢隱私問題。",
+          "gdprSelfService": "您可在個人資料頁匯出 JSON 格式的帳戶資料或永久停用帳戶。訂單與防止重複領取試用額度所需的紀錄仍會保留。",
           "managePrivacyCta": "前往個人資料管理隱私與資料"
         }
       },
@@ -1366,6 +1373,171 @@ export default {
       "webhookTestSuccess": "測試 Webhook 告警傳送成功",
       "webhookTestFailed": "測試 Webhook 告警傳送失敗"
     },
+    "gdpr": {
+      "title": "隱私與資料控制（GDPR）",
+      "description": "下載可攜式 JSON 帳戶資料副本，或申請永久刪除您的帳戶。",
+      "exportTitle": "匯出我的帳戶資料",
+      "exportDescription": "下載包含個人資料、帳單資訊、已綁定身分、遮罩 API 金鑰中繼資料、訂單與團隊成員身分的 JSON 檔案（不含密碼或密鑰）。",
+      "exportButton": "匯出我的資料（JSON）",
+      "exporting": "匯出中...",
+      "exportSuccess": "已下載帳戶資料匯出檔案",
+      "deleteTitle": "刪除帳戶",
+      "deleteDescription": "永久停用帳戶、撤銷 API 金鑰並關閉自動儲值。此操作無法復原。",
+      "deleteButton": "刪除帳戶",
+      "deleteModalTitle": "永久刪除您的帳戶",
+      "deleteWarning": "確認後，帳戶將永久停用，所有 API 金鑰立即失效，自動儲值將關閉。系統會保留訂單和防止重複領取試用額度的紀錄。",
+      "confirmEmailLabel": "請輸入您的帳戶電子郵件以確認",
+      "confirmEmailPlaceholder": "輸入完整的帳戶電子郵件",
+      "passwordLabel": "目前密碼（純 OAuth 帳戶可留空）",
+      "passwordPlaceholder": "輸入目前密碼",
+      "confirmDeleteButton": "確認刪除帳戶",
+      "deleting": "刪除中...",
+      "deleteSuccess": "您的帳戶已刪除",
+      "adminForbidden": "管理員帳戶無法自助刪除。",
+      "teamOwnershipActive": "請先解散或移除您擁有的多人活躍團隊後再刪除帳戶。",
+      "emailMismatch": "輸入的電子郵件與您的帳戶電子郵件不符。"
+    },
+    "trialCredit": {
+      "claimableTitle": "可領取免費試用額度",
+      "claimableDescription": "在下方綁定 {providers} 即可自動領取最高 ${amount} USD 免費試用額度。",
+      "claimedBadge": "已領取試用額度",
+      "claimedDescription": "本帳戶已累計領取 ${amount} USD 試用額度。",
+      "allowedGroupsHint": "體驗金僅限以下分組使用：{groups}。"
+    }
+  },
+  "teams": {
+    "title": "團隊空間",
+    "subtitle": "共享美元餘額，為成員分配金鑰額度並查看用量。",
+    "createTeam": "建立團隊",
+    "createModalTitle": "建立團隊空間",
+    "createSuccess": "團隊空間已建立",
+    "teamName": "團隊名稱",
+    "teamNamePlaceholder": "例如：Acme AI 研發組",
+    "monthlyBudget": "團隊每月參考預算（USD）",
+    "monthlyBudgetHint": "月預算僅供參考，達到預算後仍可呼叫。填 0 表示不設目標。",
+    "unlimited": "不限額",
+    "sharedBalance": "共享餘額池",
+    "membersCount": "{count} 名成員",
+    "empty": {
+      "title": "透過共享 USD 餘額池高效協作",
+      "description": "建立團隊空間，共享餘額，分別查看成員的金鑰用量與節省費用。",
+      "featurePool": "統一 USD 餘額池，直接從團隊擁有者帳戶扣款",
+      "featureCaps": "為成員限制新增金鑰時可分配的額度",
+      "featureUsage": "依成員統計請求數、Token 消耗、實付費用與相對官方節省金額",
+      "cta": "建立第一個團隊"
+    },
+    "roles": {
+      "owner": "擁有者",
+      "admin": "管理員",
+      "member": "成員"
+    },
+    "tabs": {
+      "members": "成員與邀請",
+      "keys": "團隊 API 金鑰",
+      "usage": "用量與省費"
+    },
+    "settings": {
+      "button": "團隊設定",
+      "title": "團隊設定",
+      "saveSuccess": "團隊設定已更新",
+      "dangerTitle": "危險操作區",
+      "dangerDesc": "刪除團隊將立即撤銷該團隊下所有 API 金鑰與待處理邀請，歷史用量紀錄將保留。",
+      "deleteButton": "刪除團隊",
+      "deleteConfirm": "確定要刪除團隊「{name}」嗎？所有團隊 API 金鑰將立即失效。",
+      "deleteSuccess": "團隊已刪除"
+    },
+    "members": {
+      "title": "團隊成員",
+      "member": "成員",
+      "role": "角色",
+      "budgetLimit": "成員金鑰預算（USD）",
+      "joinedAt": "加入時間",
+      "actions": "操作",
+      "editBudget": "編輯成員",
+      "updateSuccess": "成員設定已更新",
+      "remove": "移除",
+      "removeConfirm": "確定將 {name} 移出團隊？其所屬團隊 API 金鑰將被立即撤銷。",
+      "removeSuccess": "成員已移出團隊",
+      "leave": "退出團隊",
+      "leaveConfirm": "確定退出團隊「{name}」？您在此團隊建立的 API 金鑰將立即失效。",
+      "leaveSuccess": "您已退出該團隊",
+      "you": "我"
+    },
+    "invites": {
+      "title": "邀請成員",
+      "email": "成員電子郵件",
+      "emailPlaceholder": "teammate{'@'}company.com",
+      "role": "角色",
+      "budgetLimit": "成員金鑰預算（USD）",
+      "budgetLimitHint": "僅在新增金鑰時檢查可分配額度。調整預算不影響既有金鑰。填 0 表示不限。",
+      "send": "產生邀請連結",
+      "createdSuccess": "邀請已建立，請複製連結分享給成員",
+      "pendingTitle": "待接受邀請",
+      "empty": "尚無待處理的邀請。",
+      "expiresAt": "過期時間：{date}",
+      "copyLink": "複製邀請連結",
+      "linkCopied": "已複製邀請連結",
+      "revoke": "撤銷",
+      "revokedSuccess": "邀請已撤銷"
+    },
+    "keys": {
+      "title": "團隊 API 金鑰",
+      "description": "團隊金鑰使用建立者的共享餘額。分配新額度時會扣除歷史消費及有效金鑰尚未使用的額度。",
+      "create": "建立團隊金鑰",
+      "createModalTitle": "建立團隊 API 金鑰",
+      "name": "金鑰名稱",
+      "namePlaceholder": "例如：Claude Code - 前端開發",
+      "group": "模型群組",
+      "groupPlaceholder": "選擇模型群組（可選）",
+      "member": "歸屬成員",
+      "quota": "金鑰消費上限（USD）",
+      "quotaHint": "有成員預算時，額度須大於 0 且不超過可分配餘額。無成員預算時，填 0 表示不限。",
+      "quotaExceedsMemberCap": "請輸入正數，目前最多可分配 {limit} 美元。",
+      "keyColumn": "API 金鑰",
+      "ownerColumn": "歸屬成員",
+      "spendColumn": "已用 / 上限",
+      "statusColumn": "狀態",
+      "empty": "尚未建立任何團隊 API 金鑰。",
+      "copyKey": "複製金鑰",
+      "copied": "已複製",
+      "revoke": "撤銷",
+      "revokeConfirm": "確定撤銷團隊金鑰「{name}」？使用該金鑰的請求將立即失敗。",
+      "createdSuccess": "團隊 API 金鑰已建立",
+      "revokedSuccess": "團隊 API 金鑰已撤銷"
+    },
+    "usage": {
+      "title": "成員用量與省費明細",
+      "description": "依成員檢視本團隊的 API 消耗、Token 用量以及相對官方定價節省的費用。",
+      "member": "成員",
+      "requests": "請求數",
+      "tokens": "Token 數",
+      "billedCost": "實付費用",
+      "savedCost": "相對官方節省",
+      "budgetUsage": "已消費 / 金鑰預算",
+      "empty": "尚無團隊 API 呼叫紀錄。",
+      "totalBilled": "團隊總消費",
+      "totalSaved": "團隊總節省",
+      "totalRequests": "總請求數"
+    },
+    "invitePage": {
+      "title": "團隊邀請",
+      "subtitle": "確認以下團隊空間資訊，點擊接受即可加入團隊。",
+      "invitedTo": "受邀加入團隊",
+      "roleLabel": "指派角色",
+      "budgetLabel": "成員金鑰預算（USD）",
+      "inviterLabel": "邀請人",
+      "invitedEmailLabel": "受邀電子郵件",
+      "expiresLabel": "有效期限",
+      "acceptButton": "接受並加入團隊",
+      "accepting": "加入中...",
+      "acceptSuccess": "歡迎加入 {name}！",
+      "goToTeams": "前往團隊空間",
+      "invalidTitle": "邀請不可用",
+      "wrongEmailHint": "請確認目前登入帳號的電子郵件與受邀信箱完全一致。",
+      "statusExpired": "此邀請連結已過期。",
+      "statusRevoked": "此邀請連結已被撤銷。",
+      "statusAccepted": "此邀請已被接受。"
+    }
   },
   "admin": {
     "groups": {
@@ -1402,6 +1574,49 @@ export default {
       }
     },
     "settings": {
+      "emailProvider": {
+        "label": "郵件服務商",
+        "smtp": "SMTP",
+        "resend": "Resend (HTTP API)",
+        "smtpHint": "透過標準 SMTP 伺服器發送郵件。",
+        "resendHint": "透過 Resend HTTP API 發送郵件，無需開放 SMTP 連接埠。"
+      },
+      "resend": {
+        "title": "Resend 設定",
+        "description": "設定 Resend HTTP API 以穩定發送交易型電子郵件",
+        "apiKey": "Resend API Key",
+        "apiKeyPlaceholder": "re_xxxxxxxxx",
+        "apiKeyConfiguredPlaceholder": "已設定（留空以保留）",
+        "apiKeyHint": "請在 Resend 主控台建立 API Key：",
+        "apiKeyConfiguredHint": "API Key 已設定。留空以保留目前值，或前往管理：",
+        "apiKeysLink": "Resend API Keys",
+        "fromEmail": "寄件人電子郵件",
+        "fromEmailPlaceholder": "noreply{'@'}mail.yourdomain.com",
+        "fromEmailHint": "請使用已驗證網域的信箱（例如 noreply{'@'}mail.yourdomain.com），或使用 onboarding{'@'}resend.dev 進行沙盒測試。",
+        "fromName": "寄件人名稱",
+        "fromNamePlaceholder": "Sub2API",
+        "fromNameHint": "可選，收件人看到的寄件人顯示名稱。",
+        "replyTo": "回覆信箱（Reply-To）",
+        "replyToPlaceholder": "support{'@'}yourdomain.com",
+        "replyToHint": "可選，用於接收使用者回覆系統郵件的信箱地址。",
+        "connectionSuccess": "Resend API 連線驗證成功",
+        "failedToTest": "Resend API 連線驗證失敗",
+        "broadcastSectionTitle": "群發廣播與子網域隔離（選填）",
+        "broadcastSectionDescription": "建議為客戶廣播設定獨立子網域信箱（例如 news{'@'}news.yourdomain.com），避免行銷退訂或退信影響驗證碼與重設密碼等交易型郵件送達率；留空則沿用上方寄件人信箱。",
+        "openBroadcastsLink": "前往客戶郵件廣播",
+        "broadcastFromEmail": "廣播寄件人信箱",
+        "broadcastFromEmailPlaceholder": "news{'@'}news.yourdomain.com",
+        "broadcastFromEmailHint": "可選獨立子網域地址（例如 news{'@'}news.yourdomain.com），留空時自動回退至上方寄件人信箱。",
+        "broadcastFromName": "廣播寄件人名稱",
+        "broadcastFromNamePlaceholder": "Sub2API 產品動態",
+        "broadcastFromNameHint": "可選廣播顯示名稱，留空時回退至上方寄件人名稱或網站名稱。",
+        "broadcastReplyTo": "廣播回覆信箱（Reply-To）",
+        "broadcastReplyToPlaceholder": "hello{'@'}yourdomain.com",
+        "broadcastReplyToHint": "可選接收廣播回覆的信箱地址，留空時回退至上方回覆信箱。"
+      },
+      "testEmail": {
+        "descriptionResend": "透過 Resend 發送測試郵件以驗證 API Key 與寄件人設定"
+      },
       "payment": {
         "providerWaffo": "Waffo Pancake（MoR）",
         "field_taxCategory": "稅務類別",
@@ -1426,6 +1641,204 @@ export default {
         "waffoRefundDisabledNote": "Waffo Pancake（MoR）退款需於 Waffo 控制台處理，自動退款開關已停用。"
       }
     },
+    "emailBroadcasts": {
+      "title": "郵件群發廣播",
+      "description": "同步 Sub2API 客戶分群，並透過 Resend Broadcasts 發送新模型上線、產品更新與優惠活動通知。",
+      "actions": {
+        "emailSettings": "郵件設定",
+        "openResendDashboard": "開啟 Resend 主控台",
+        "refresh": "重新整理",
+        "newBroadcast": "建立廣播"
+      },
+      "status": {
+        "fromLabel": "廣播寄件人",
+        "replyToLabel": "回覆信箱",
+        "notConfigured": "未設定",
+        "dedicatedDomainBadge": "已啟用獨立廣播寄件網域",
+        "subdomainTipBadge": "建議子網域隔離",
+        "subdomainTipHint": "目前與交易型郵件共用寄件地址。建議於郵件設定中指定獨立子網域（例如 news{'@'}news.yourdomain.com）以保護驗證碼郵件送達率。"
+      },
+      "alerts": {
+        "notConfiguredTitle": "尚未設定 Resend API Key",
+        "notConfiguredDesc": "請先於郵件設定中填寫 Resend API Key 與已驗證的寄件人網域，再進行聯絡人同步或發送廣播。",
+        "goToSettings": "前往郵件設定",
+        "fullAccessTitle": "需要 Resend Full Access API Key",
+        "fullAccessDesc": "Resend 廣播、分群與聯絡人介面需要 Full Access 權限的 API Key（僅傳送權限的金鑰無法存取）。請於 Resend 建立 Full Access 金鑰並在郵件設定中更新。",
+        "openResendApiKeys": "開啟 Resend API Keys"
+      },
+      "tabs": {
+        "broadcasts": "群發廣播",
+        "segmentsSync": "客戶分群與同步"
+      },
+      "table": {
+        "name": "廣播名稱",
+        "subject": "郵件主旨",
+        "segment": "目標分群",
+        "status": "狀態",
+        "time": "排程 / 發送時間",
+        "actions": "操作",
+        "untitled": "未命名廣播",
+        "sentAt": "已發送",
+        "scheduledAt": "已排程",
+        "createdAt": "建立於",
+        "emptyTitle": "尚無郵件廣播",
+        "emptyDesc": "先同步客戶分群，即可建立並發送你的第一封廣播郵件。",
+        "viewDetail": "檢視詳情",
+        "sendNow": "立即發送",
+        "schedule": "排程發送",
+        "delete": "刪除"
+      },
+      "broadcastStatuses": {
+        "draft": "草稿",
+        "queued": "排隊中",
+        "sending": "發送中",
+        "sent": "已發送",
+        "scheduled": "已排程",
+        "cancelled": "已取消"
+      },
+      "composer": {
+        "title": "建立郵件廣播",
+        "starterTemplates": "快速起始範本",
+        "templates": {
+          "model_launch": "新模型上線通知",
+          "product_update": "產品功能更新",
+          "promo_offer": "限時儲值優惠活動"
+        },
+        "nameLabel": "廣播名稱",
+        "namePlaceholder": "例如：Q2 新模型上線通知",
+        "segmentLabel": "目標分群",
+        "segmentPlaceholder": "選擇 Resend 客戶分群",
+        "noSegmentsHint": "目前尚無可用分群。",
+        "manageSegmentsLink": "前往建立或同步分群",
+        "subjectLabel": "郵件主旨",
+        "subjectPlaceholder": "輸入收件匣顯示的郵件主旨",
+        "previewTextLabel": "摘要預覽文字",
+        "previewTextPlaceholder": "收件匣列表顯示的簡短摘要（選填）",
+        "senderOverridesToggle": "自訂寄件人覆寫（選填）",
+        "fromEmailLabel": "寄件人信箱覆寫",
+        "fromNameLabel": "寄件人名稱覆寫",
+        "replyToLabel": "回覆信箱覆寫",
+        "htmlContentLabel": "HTML 郵件內容",
+        "htmlPlaceholder": "貼上或撰寫響應式 HTML 郵件內容...",
+        "viewSplit": "分割檢視",
+        "viewHtml": "HTML 原始碼",
+        "viewPreview": "即時預覽",
+        "mergeTagsLabel": "插入變數",
+        "mergeTagFirstNameTitle": "插入收件人名字及預設回退文字",
+        "mergeTagUnsubscribeTitle": "插入 Resend 一鍵退訂連結變數",
+        "previewHeading": "沙盒即時預覽",
+        "complianceNote": "系統會在每封廣播自動確保包含 List-Unsubscribe 標頭與合規的一鍵退訂頁尾連結。",
+        "testPreviewLabel": "發送測試預覽郵件",
+        "testPreviewPlaceholder": "admin{'@'}yourdomain.com",
+        "sendTestPreview": "發送測試預覽",
+        "sendingTest": "測試發送中...",
+        "scheduleAtLabel": "排程發送時間",
+        "saveDraft": "存為草稿",
+        "scheduleSend": "排程發送",
+        "sendNow": "立即發送",
+        "saving": "儲存中...",
+        "sending": "發送中...",
+        "validationRequired": "請選擇目標分群，並填寫郵件主旨與 HTML 內容。",
+        "validationTestEmail": "請輸入有效的測試預覽收件人信箱。",
+        "validationScheduleTime": "請選擇有效的排程日期與時間。"
+      },
+      "detail": {
+        "title": "廣播詳情",
+        "from": "寄件人",
+        "replyTo": "回覆信箱",
+        "segment": "目標分群",
+        "status": "狀態",
+        "subject": "主旨",
+        "previewText": "摘要預覽",
+        "createdAt": "建立時間",
+        "scheduledAt": "排程時間",
+        "sentAt": "實際發送時間",
+        "htmlPreview": "沙盒 HTML 預覽"
+      },
+      "confirmSend": {
+        "title": "確認立即發送廣播",
+        "message": "確認後將立即向目標分群內所有未退訂聯絡人排程投遞此廣播。",
+        "segmentLabel": "目標分群",
+        "subjectLabel": "郵件主旨",
+        "confirmButton": "確認並立即發送"
+      },
+      "scheduleDialog": {
+        "title": "排程發送草稿廣播",
+        "message": "請選擇 Resend 預定發送此草稿廣播的日期與時間。",
+        "datetimeLabel": "發送時間",
+        "confirmButton": "確認排程發送"
+      },
+      "confirmDeleteBroadcast": {
+        "title": "刪除廣播",
+        "message": "確定要刪除廣播「{name}」嗎？此操作無法復原。"
+      },
+      "segments": {
+        "title": "Resend 客戶分群",
+        "description": "管理儲存於 Resend 帳戶中的受眾分群。",
+        "createPlaceholder": "新分群名稱（例如：活躍開發者）",
+        "createButton": "建立分群",
+        "emptyTitle": "尚無分群",
+        "emptyDesc": "在此建立分群，或於右側同步客戶時直接新建。",
+        "copyId": "複製 ID",
+        "copiedId": "已複製",
+        "createdAt": "建立於",
+        "delete": "刪除分群",
+        "confirmDeleteTitle": "刪除分群",
+        "confirmDeleteMessage": "確定要從 Resend 刪除分群「{name}」嗎？聯絡人仍會保留在 Resend，但會解除與此分群的關聯。"
+      },
+      "sync": {
+        "title": "同步 Sub2API 客戶至分群",
+        "description": "依條件篩選 Sub2API 活躍使用者，一鍵同步至 Resend 分群用於廣播。",
+        "targetSegmentLabel": "目標分群",
+        "modeExisting": "選擇現有分群",
+        "modeCreateNew": "直接新建分群",
+        "newSegmentNamePlaceholder": "例如：付費餘額客戶",
+        "audienceFilterLabel": "受眾篩選條件",
+        "filters": {
+          "all_active": "全部活躍使用者",
+          "positive_balance": "付費 / 正餘額使用者",
+          "group": "指定群組使用者",
+          "recent_active": "近期活躍使用者"
+        },
+        "groupLabel": "目標群組",
+        "groupPlaceholder": "請選擇使用者群組",
+        "daysLabel": "近幾天內活躍",
+        "daysUnit": "天",
+        "limitLabel": "單次同步上限",
+        "limitHint": "每次同步的安全上限（1 至 5,000 位聯絡人）。",
+        "previewButton": "預覽符合條件的使用者",
+        "previewing": "預覽中...",
+        "syncButton": "同步至 Resend 分群",
+        "syncing": "同步中...",
+        "unsubscribeNote": "已在 Resend 退訂的聯絡人狀態會嚴格保留，同步流程絕不會將其重新訂閱。",
+        "previewMatchedCount": "共符合 {count} 位使用者",
+        "previewSampleLabel": "符合範例信箱：",
+        "freeTierWarning": "超過 Resend 免費方案上限（{limit} 位聯絡人）",
+        "resultTitle": "同步結果摘要 — {segment}",
+        "metrics": {
+          "totalMatched": "總符合人數",
+          "created": "新建聯絡人",
+          "linkedExisting": "關聯既有",
+          "preservedUnsubscribed": "保留退訂狀態",
+          "skippedInvalid": "略過無效信箱",
+          "failed": "失敗"
+        },
+        "errorsTitle": "部分同步錯誤（已去識別化）：",
+        "validationTarget": "請選擇現有分群或輸入新分群名稱。",
+        "validationGroup": "請為「指定群組使用者」篩選條件選擇一個群組。"
+      },
+      "toasts": {
+        "loadFailed": "呼叫 Resend 廣播 API 失敗",
+        "broadcastCreatedDraft": "廣播已存為草稿",
+        "broadcastSent": "廣播已送出至傳送佇列",
+        "broadcastScheduled": "廣播已成功排程",
+        "broadcastDeleted": "廣播已刪除",
+        "testSent": "測試預覽已寄送至 {email}（ID: {id}）",
+        "segmentCreated": "已建立分群「{name}」",
+        "segmentDeleted": "分群已刪除",
+        "syncCompleted": "客戶同步完成（新建 {created}，關聯 {linked}）"
+      }
+    }
   },
   "keys": {
     "title": "API 金鑰"

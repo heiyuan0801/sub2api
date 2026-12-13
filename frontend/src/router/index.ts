@@ -384,6 +384,29 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/teams',
+    name: 'Teams',
+    component: () => import('@/views/user/TeamsView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: false,
+      title: 'Teams',
+      titleKey: 'nav.teams',
+      descriptionKey: 'nav.teamsDescription'
+    }
+  },
+  {
+    path: '/teams/invite/:token',
+    name: 'TeamInviteAccept',
+    component: () => import('@/views/user/TeamInviteAcceptView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: false,
+      title: 'Team Invitation',
+      titleKey: 'teams.invitePage.title'
+    }
+  },
+  {
     path: '/batch-image',
     name: 'BatchImageGuide',
     alias: '/docs/batch-image',
@@ -761,6 +784,18 @@ const routes: RouteRecordRaw[] = [
       title: 'Announcements',
       titleKey: 'operations.notifications',
       descriptionKey: 'admin.announcements.description'
+    }
+  },
+  {
+    path: '/admin/email-broadcasts',
+    name: 'AdminEmailBroadcasts',
+    component: () => import('@/views/admin/EmailBroadcastsView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: 'Email Broadcasts',
+      titleKey: 'admin.emailBroadcasts.title',
+      descriptionKey: 'admin.emailBroadcasts.description'
     }
   },
   {

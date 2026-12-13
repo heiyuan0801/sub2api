@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
+	"html"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/pagination"
 	"image"
@@ -231,6 +232,8 @@ type UserIdentitySummary struct {
 
 type UserIdentitySummarySet struct {
 	Email    UserIdentitySummary `json:"email"`
+	Google   UserIdentitySummary `json:"google"`
+	GitHub   UserIdentitySummary `json:"github"`
 	LinuxDo  UserIdentitySummary `json:"linuxdo"`
 	OIDC     UserIdentitySummary `json:"oidc"`
 	WeChat   UserIdentitySummary `json:"wechat"`
@@ -257,10 +260,10 @@ const (
 
 // UpdateProfileRequest 更新用户资料请求
 type UpdateProfileRequest struct {
-	Email                   *string  `json:"email"`
-	Username                *string  `json:"username"`
-	AvatarURL               *string  `json:"avatar_url"`
-	Concurrency             *int     `json:"concurrency"`
+	Email                  *string  `json:"email"`
+	Username               *string  `json:"username"`
+	AvatarURL              *string  `json:"avatar_url"`
+	Concurrency            *int     `json:"concurrency"`
 	BalanceNotifyEnabled    *bool    `json:"balance_notify_enabled"`
 	BalanceNotifyThreshold  *float64 `json:"balance_notify_threshold"`
 	BalanceNotifyWebhookURL *string  `json:"balance_notify_webhook_url"`
@@ -417,6 +420,8 @@ func (s *UserService) GetProfileIdentitySummaries(ctx context.Context, userID in
 
 	summaries := UserIdentitySummarySet{
 		Email:    s.buildEmailIdentitySummary(user, records),
+		Google:   s.buildProviderIdentitySummary("google", user, records),
+		GitHub:   s.buildProviderIdentitySummary("github", user, records),
 		LinuxDo:  s.buildProviderIdentitySummary("linuxdo", user, records),
 		OIDC:     s.buildProviderIdentitySummary("oidc", user, records),
 		WeChat:   s.buildProviderIdentitySummary("wechat", user, records),
@@ -433,6 +438,8 @@ func (s *UserService) applyExplicitProviderAvailability(ctx context.Context, sum
 	}
 
 	settings, err := s.settingRepo.GetMultiple(ctx, []string{
+		SettingKeyGoogleOAuthEnabled,
+		SettingKeyGitHubOAuthEnabled,
 		SettingKeyLinuxDoConnectEnabled,
 		SettingKeyOIDCConnectEnabled,
 		SettingKeyWeChatConnectEnabled,
@@ -446,6 +453,12 @@ func (s *UserService) applyExplicitProviderAvailability(ctx context.Context, sum
 		return
 	}
 
+	if raw, ok := settings[SettingKeyGoogleOAuthEnabled]; ok && strings.TrimSpace(raw) != "" && raw != "true" {
+		disableIdentityBindAction(&summaries.Google)
+	}
+	if raw, ok := settings[SettingKeyGitHubOAuthEnabled]; ok && strings.TrimSpace(raw) != "" && raw != "true" {
+		disableIdentityBindAction(&summaries.GitHub)
+	}
 	if raw, ok := settings[SettingKeyLinuxDoConnectEnabled]; ok && strings.TrimSpace(raw) != "" && raw != "true" {
 		disableIdentityBindAction(&summaries.LinuxDo)
 	}
@@ -927,7 +940,7 @@ func (s *UserService) canUnbindProvider(provider string, user *User, records []U
 		return true
 	}
 
-	for _, candidate := range []string{"linuxdo", "oidc", "wechat", "dingtalk"} {
+	for _, candidate := range []string{"google", "github", "linuxdo", "oidc", "wechat", "dingtalk"} {
 		if candidate == provider {
 			continue
 		}
@@ -997,6 +1010,10 @@ func buildUserIdentityBindAuthorizeURL(provider, redirectTo string) (string, err
 
 	path := ""
 	switch provider {
+	case "google":
+		path = "/api/v1/auth/oauth/google/bind/start"
+	case "github":
+		path = "/api/v1/auth/oauth/github/bind/start"
 	case "linuxdo":
 		path = "/api/v1/auth/oauth/linuxdo/bind/start"
 	case "oidc":
@@ -1017,6 +1034,10 @@ func buildUserIdentityBindAuthorizeURL(provider, redirectTo string) (string, err
 
 func normalizeUserIdentityProvider(provider string) string {
 	switch strings.ToLower(strings.TrimSpace(provider)) {
+	case "google":
+		return "google"
+	case "github":
+		return "github"
 	case "linuxdo":
 		return "linuxdo"
 	case "oidc":
@@ -1407,12 +1428,7 @@ func saveNotifyVerifyCode(ctx context.Context, cache EmailCache, email, code str
 
 // sendNotifyVerifyEmail builds and sends the verification email.
 func (s *UserService) sendNotifyVerifyEmail(ctx context.Context, emailService *EmailService, userID int64, email, code, locale string) error {
-	siteName := "Sub2API"
-	if s.settingRepo != nil {
-		if name, err := s.settingRepo.GetValue(ctx, SettingKeySiteName); err == nil && name != "" {
-			siteName = name
-		}
-	}
+	brand := loadEmailBrandMeta(ctx, s.settingRepo, "")
 	if emailService.notificationEmailService != nil {
 		if err := emailService.notificationEmailService.Send(ctx, NotificationEmailSendInput{
 			Event:          NotificationEmailEventNotificationEmailVerifyCode,
@@ -1433,8 +1449,8 @@ func (s *UserService) sendNotifyVerifyEmail(ctx context.Context, emailService *E
 			slog.Warn("template notification email verification failed; falling back to built-in body", "recipient_hash", notificationEmailHash(email), "err", err.Error())
 		}
 	}
-	subject := fmt.Sprintf("[%s] 通知邮箱验证码 / Notification Email Verification", siteName)
-	body := buildNotifyVerifyEmailBody(code, siteName)
+	subject := fmt.Sprintf("[%s] Notification Email Verification / 通知邮箱验证码", sanitizeEmailHeader(brand.SiteName))
+	body := buildNotifyVerifyEmailBodyWithBrand(code, brand)
 	return emailService.SendEmail(ctx, email, subject, body)
 }
 
@@ -1526,48 +1542,28 @@ func (s *UserService) ToggleNotifyEmail(ctx context.Context, userID int64, email
 	return s.userRepo.Update(ctx, user, UserUpdateFields{BalanceNotifyExtraEmails: true})
 }
 
-// notifyVerifyEmailTemplate is the HTML template for notify email verification.
-// Format args: siteName, code.
-const notifyVerifyEmailTemplate = `<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif; background-color: #f5f5f5; margin: 0; padding: 20px; }
-        .container { max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-        .header { background: linear-gradient(135deg, #667eea 0%%, #764ba2 100%%); color: white; padding: 30px; text-align: center; }
-        .header h1 { margin: 0; font-size: 24px; }
-        .content { padding: 40px 30px; text-align: center; }
-        .code { font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #333; background-color: #f8f9fa; padding: 20px 30px; border-radius: 8px; display: inline-block; margin: 20px 0; font-family: monospace; }
-        .info { color: #666; font-size: 14px; line-height: 1.6; margin-top: 20px; }
-        .footer { background-color: #f8f9fa; padding: 20px; text-align: center; color: #999; font-size: 12px; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h1>%s</h1>
-        </div>
-        <div class="content">
-            <p style="font-size: 18px; color: #333;">通知邮箱验证码 / Notification Email Verification</p>
-            <div class="code">%s</div>
-            <div class="info">
-                <p>您正在添加额外的通知邮箱，请输入此验证码完成验证。</p>
-                <p>You are adding an extra notification email. Please enter this code to verify.</p>
-                <p>此验证码将在 <strong>15 分钟</strong>后失效。</p>
-                <p>This code will expire in <strong>15 minutes</strong>.</p>
-                <p>如果您没有请求此验证码，请忽略此邮件。</p>
-                <p>If you did not request this code, please ignore this email.</p>
-            </div>
-        </div>
-        <div class="footer">
-            <p>此邮件由系统自动发送，请勿回复。/ This is an automated message, please do not reply.</p>
-        </div>
-    </div>
-</body>
-</html>`
-
 // buildNotifyVerifyEmailBody builds the HTML email body for notify email verification.
 func buildNotifyVerifyEmailBody(code, siteName string) string {
-	return fmt.Sprintf(notifyVerifyEmailTemplate, siteName, code)
+	return buildNotifyVerifyEmailBodyWithBrand(code, EmailBrandMeta{SiteName: siteName})
+}
+
+func buildNotifyVerifyEmailBodyWithBrand(code string, brand EmailBrandMeta) string {
+	normalized := normalizeEmailBrandMeta(brand)
+	escapedSite := html.EscapeString(normalized.SiteName)
+	body := `<p style="margin:0 0 8px 0;">You are adding an extra notification email address. Enter the verification code below to confirm:</p>` +
+		`<p style="margin:0 0 4px 0;color:#71717a;font-size:13px;">您正在添加额外的通知邮箱，请输入以下验证码完成验证：</p>` +
+		emailOTPBoxHTML(html.EscapeString(code)) +
+		`<p style="margin:0 0 8px 0;">This code will expire in <strong style="color:#09090b;">15 minutes</strong>. / 此验证码将在 <strong style="color:#09090b;">15 分钟</strong>后失效。</p>` +
+		`<p style="margin:0;font-size:13px;color:#71717a;">If you did not request this code, you can safely ignore this email. / 如果不是您本人操作，请忽略此邮件。</p>`
+
+	return renderBrandedEmailFrame(brandedEmailFrameOptions{
+		Theme:          emailThemeInfo,
+		BrandMarkHTML:  buildEmailBrandMarkHTML(normalized),
+		SiteNameHTML:   escapedSite,
+		PillText:       "Notifications",
+		Title:          "Verify notification email / 通知邮箱验证",
+		BodyHTML:       body,
+		FooterNoteHTML: "This email was sent automatically by " + escapedSite + ". 此邮件由系统自动发送，请勿回复。",
+		BrandFooter:    buildEmailBrandFooterHTML(normalized),
+	})
 }

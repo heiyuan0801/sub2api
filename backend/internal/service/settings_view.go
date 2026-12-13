@@ -13,6 +13,7 @@ func firstNonEmpty(values ...string) string {
 
 type SystemSettings struct {
 	RegistrationEnabled                 bool
+	OAuthOnlyRegistration               bool
 	EmailVerifyEnabled                  bool
 	RegistrationEmailSuffixWhitelist    []string
 	RegistrationEmailDomainQuotaEnabled bool // 白名单非空时放行非白名单域名限量注册（默认关闭）
@@ -30,6 +31,7 @@ type SystemSettings struct {
 	LoginAgreementUpdatedAt             string
 	LoginAgreementDocuments             []LoginAgreementDocument
 
+	EmailProvider          string
 	SMTPHost               string
 	SMTPPort               int
 	SMTPUsername           string
@@ -38,6 +40,15 @@ type SystemSettings struct {
 	SMTPFrom               string
 	SMTPFromName           string
 	SMTPUseTLS             bool
+	ResendAPIKey             string
+	ResendAPIKeyConfigured   bool
+	ClearResendAPIKey        bool
+	ResendFromEmail          string
+	ResendFromName           string
+	ResendReplyTo            string
+	ResendBroadcastFromEmail string
+	ResendBroadcastFromName  string
+	ResendBroadcastReplyTo   string
 
 	TurnstileEnabled                       bool
 	TurnstileSiteKey                       string
@@ -328,7 +339,15 @@ type SystemSettings struct {
 	// 允许终端用户在用量页查看自己的失败请求
 	AllowUserViewErrorRequests bool
 
-	JpTokushohoContentMD string
+	// Admin-configurable trial credits & JP Tokushoho legal disclosure
+	TrialCreditEnabled              bool
+	TrialCreditSignupAmount         float64
+	TrialCreditRequireEmailVerified bool
+	TrialCreditOAuthBindAmount      float64
+	TrialCreditOAuthProviders       string
+	TrialCreditMaxPerUser           float64
+	TrialCreditAllowedGroupIDs      []int64
+	JpTokushohoContentMD            string
 }
 
 type DefaultSubscriptionSetting struct {
@@ -338,6 +357,7 @@ type DefaultSubscriptionSetting struct {
 
 type PublicSettings struct {
 	RegistrationEnabled                 bool
+	OAuthOnlyRegistration               bool
 	EmailVerifyEnabled                  bool
 	ForceEmailOnThirdPartySignup        bool
 	RegistrationEmailSuffixWhitelist    []string
@@ -435,10 +455,17 @@ type PublicSettings struct {
 	// 允许终端用户在用量页查看自己的失败请求
 	AllowUserViewErrorRequests bool `json:"allow_user_view_error_requests"`
 
-	JpTokushohoContentMD   string `json:"jp_tokushoho_content_md"`
-	ReceiptMerchantName    string `json:"receipt_merchant_name"`
-	ReceiptMerchantAddress string `json:"receipt_merchant_address"`
-	ReceiptMerchantEmail   string `json:"receipt_merchant_email"`
+	// Trial credits & JP Tokushoho legal disclosure (public view)
+	TrialCreditEnabled         bool    `json:"trial_credit_enabled"`
+	TrialCreditSignupAmount    float64 `json:"trial_credit_signup_amount"`
+	TrialCreditOAuthBindAmount float64 `json:"trial_credit_oauth_bind_amount"`
+	TrialCreditOAuthProviders  string  `json:"trial_credit_oauth_providers"`
+	TrialCreditMaxPerUser      float64 `json:"trial_credit_max_per_user"`
+	TrialCreditAllowedGroupIDs []int64 `json:"trial_credit_allowed_group_ids"`
+	JpTokushohoContentMD       string  `json:"jp_tokushoho_content_md"`
+	ReceiptMerchantName        string  `json:"receipt_merchant_name"`
+	ReceiptMerchantAddress     string  `json:"receipt_merchant_address"`
+	ReceiptMerchantEmail       string  `json:"receipt_merchant_email"`
 }
 
 type LoginAgreementDocument struct {

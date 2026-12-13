@@ -36,7 +36,11 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/securitysecret"
 	"github.com/Wei-Shaw/sub2api/ent/setting"
 	"github.com/Wei-Shaw/sub2api/ent/subscriptionplan"
+	"github.com/Wei-Shaw/sub2api/ent/team"
+	"github.com/Wei-Shaw/sub2api/ent/teaminvite"
+	"github.com/Wei-Shaw/sub2api/ent/teammember"
 	"github.com/Wei-Shaw/sub2api/ent/tlsfingerprintprofile"
+	"github.com/Wei-Shaw/sub2api/ent/trialcreditgrant"
 	"github.com/Wei-Shaw/sub2api/ent/usagecleanuptask"
 	"github.com/Wei-Shaw/sub2api/ent/usagelog"
 	"github.com/Wei-Shaw/sub2api/ent/user"
@@ -1990,6 +1994,192 @@ func init() {
 	tlsfingerprintprofileDescEnableGrease := tlsfingerprintprofileFields[2].Descriptor()
 	// tlsfingerprintprofile.DefaultEnableGrease holds the default value on creation for the enable_grease field.
 	tlsfingerprintprofile.DefaultEnableGrease = tlsfingerprintprofileDescEnableGrease.Default.(bool)
+	teamFields := schema.Team{}.Fields()
+	_ = teamFields
+	// teamDescName is the schema descriptor for name field.
+	teamDescName := teamFields[0].Descriptor()
+	// team.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	team.NameValidator = func() func(string) error {
+		validators := teamDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// teamDescMonthlyBudget is the schema descriptor for monthly_budget field.
+	teamDescMonthlyBudget := teamFields[2].Descriptor()
+	// team.DefaultMonthlyBudget holds the default value on creation for the monthly_budget field.
+	team.DefaultMonthlyBudget = teamDescMonthlyBudget.Default.(float64)
+	// teamDescStatus is the schema descriptor for status field.
+	teamDescStatus := teamFields[3].Descriptor()
+	// team.DefaultStatus holds the default value on creation for the status field.
+	team.DefaultStatus = teamDescStatus.Default.(string)
+	// team.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	team.StatusValidator = teamDescStatus.Validators[0].(func(string) error)
+	// teamDescCreatedAt is the schema descriptor for created_at field.
+	teamDescCreatedAt := teamFields[4].Descriptor()
+	// team.DefaultCreatedAt holds the default value on creation for the created_at field.
+	team.DefaultCreatedAt = teamDescCreatedAt.Default.(func() time.Time)
+	// teamDescUpdatedAt is the schema descriptor for updated_at field.
+	teamDescUpdatedAt := teamFields[5].Descriptor()
+	// team.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	team.DefaultUpdatedAt = teamDescUpdatedAt.Default.(func() time.Time)
+	// team.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	team.UpdateDefaultUpdatedAt = teamDescUpdatedAt.UpdateDefault.(func() time.Time)
+	teaminviteFields := schema.TeamInvite{}.Fields()
+	_ = teaminviteFields
+	// teaminviteDescEmail is the schema descriptor for email field.
+	teaminviteDescEmail := teaminviteFields[2].Descriptor()
+	// teaminvite.EmailValidator is a validator for the "email" field. It is called by the builders before save.
+	teaminvite.EmailValidator = func() func(string) error {
+		validators := teaminviteDescEmail.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(email string) error {
+			for _, fn := range fns {
+				if err := fn(email); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// teaminviteDescRole is the schema descriptor for role field.
+	teaminviteDescRole := teaminviteFields[3].Descriptor()
+	// teaminvite.DefaultRole holds the default value on creation for the role field.
+	teaminvite.DefaultRole = teaminviteDescRole.Default.(string)
+	// teaminvite.RoleValidator is a validator for the "role" field. It is called by the builders before save.
+	teaminvite.RoleValidator = teaminviteDescRole.Validators[0].(func(string) error)
+	// teaminviteDescBudgetLimit is the schema descriptor for budget_limit field.
+	teaminviteDescBudgetLimit := teaminviteFields[4].Descriptor()
+	// teaminvite.DefaultBudgetLimit holds the default value on creation for the budget_limit field.
+	teaminvite.DefaultBudgetLimit = teaminviteDescBudgetLimit.Default.(float64)
+	// teaminviteDescToken is the schema descriptor for token field.
+	teaminviteDescToken := teaminviteFields[5].Descriptor()
+	// teaminvite.TokenValidator is a validator for the "token" field. It is called by the builders before save.
+	teaminvite.TokenValidator = teaminviteDescToken.Validators[0].(func(string) error)
+	// teaminviteDescStatus is the schema descriptor for status field.
+	teaminviteDescStatus := teaminviteFields[6].Descriptor()
+	// teaminvite.DefaultStatus holds the default value on creation for the status field.
+	teaminvite.DefaultStatus = teaminviteDescStatus.Default.(string)
+	// teaminvite.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	teaminvite.StatusValidator = teaminviteDescStatus.Validators[0].(func(string) error)
+	// teaminviteDescCreatedAt is the schema descriptor for created_at field.
+	teaminviteDescCreatedAt := teaminviteFields[8].Descriptor()
+	// teaminvite.DefaultCreatedAt holds the default value on creation for the created_at field.
+	teaminvite.DefaultCreatedAt = teaminviteDescCreatedAt.Default.(func() time.Time)
+	// teaminviteDescUpdatedAt is the schema descriptor for updated_at field.
+	teaminviteDescUpdatedAt := teaminviteFields[9].Descriptor()
+	// teaminvite.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	teaminvite.DefaultUpdatedAt = teaminviteDescUpdatedAt.Default.(func() time.Time)
+	// teaminvite.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	teaminvite.UpdateDefaultUpdatedAt = teaminviteDescUpdatedAt.UpdateDefault.(func() time.Time)
+	teammemberFields := schema.TeamMember{}.Fields()
+	_ = teammemberFields
+	// teammemberDescRole is the schema descriptor for role field.
+	teammemberDescRole := teammemberFields[2].Descriptor()
+	// teammember.DefaultRole holds the default value on creation for the role field.
+	teammember.DefaultRole = teammemberDescRole.Default.(string)
+	// teammember.RoleValidator is a validator for the "role" field. It is called by the builders before save.
+	teammember.RoleValidator = teammemberDescRole.Validators[0].(func(string) error)
+	// teammemberDescBudgetLimit is the schema descriptor for budget_limit field.
+	teammemberDescBudgetLimit := teammemberFields[3].Descriptor()
+	// teammember.DefaultBudgetLimit holds the default value on creation for the budget_limit field.
+	teammember.DefaultBudgetLimit = teammemberDescBudgetLimit.Default.(float64)
+	// teammemberDescStatus is the schema descriptor for status field.
+	teammemberDescStatus := teammemberFields[4].Descriptor()
+	// teammember.DefaultStatus holds the default value on creation for the status field.
+	teammember.DefaultStatus = teammemberDescStatus.Default.(string)
+	// teammember.StatusValidator is a validator for the "status" field. It is called by the builders before save.
+	teammember.StatusValidator = teammemberDescStatus.Validators[0].(func(string) error)
+	// teammemberDescJoinedAt is the schema descriptor for joined_at field.
+	teammemberDescJoinedAt := teammemberFields[5].Descriptor()
+	// teammember.DefaultJoinedAt holds the default value on creation for the joined_at field.
+	teammember.DefaultJoinedAt = teammemberDescJoinedAt.Default.(func() time.Time)
+	// teammemberDescCreatedAt is the schema descriptor for created_at field.
+	teammemberDescCreatedAt := teammemberFields[6].Descriptor()
+	// teammember.DefaultCreatedAt holds the default value on creation for the created_at field.
+	teammember.DefaultCreatedAt = teammemberDescCreatedAt.Default.(func() time.Time)
+	// teammemberDescUpdatedAt is the schema descriptor for updated_at field.
+	teammemberDescUpdatedAt := teammemberFields[7].Descriptor()
+	// teammember.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	teammember.DefaultUpdatedAt = teammemberDescUpdatedAt.Default.(func() time.Time)
+	// teammember.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	teammember.UpdateDefaultUpdatedAt = teammemberDescUpdatedAt.UpdateDefault.(func() time.Time)
+	trialcreditgrantFields := schema.TrialCreditGrant{}.Fields()
+	_ = trialcreditgrantFields
+	// trialcreditgrantDescGrantType is the schema descriptor for grant_type field.
+	trialcreditgrantDescGrantType := trialcreditgrantFields[1].Descriptor()
+	// trialcreditgrant.GrantTypeValidator is a validator for the "grant_type" field. It is called by the builders before save.
+	trialcreditgrant.GrantTypeValidator = func() func(string) error {
+		validators := trialcreditgrantDescGrantType.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(grant_type string) error {
+			for _, fn := range fns {
+				if err := fn(grant_type); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// trialcreditgrantDescProvider is the schema descriptor for provider field.
+	trialcreditgrantDescProvider := trialcreditgrantFields[2].Descriptor()
+	// trialcreditgrant.ProviderValidator is a validator for the "provider" field. It is called by the builders before save.
+	trialcreditgrant.ProviderValidator = func() func(string) error {
+		validators := trialcreditgrantDescProvider.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(provider string) error {
+			for _, fn := range fns {
+				if err := fn(provider); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// trialcreditgrantDescProviderSubject is the schema descriptor for provider_subject field.
+	trialcreditgrantDescProviderSubject := trialcreditgrantFields[3].Descriptor()
+	// trialcreditgrant.ProviderSubjectValidator is a validator for the "provider_subject" field. It is called by the builders before save.
+	trialcreditgrant.ProviderSubjectValidator = func() func(string) error {
+		validators := trialcreditgrantDescProviderSubject.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(provider_subject string) error {
+			for _, fn := range fns {
+				if err := fn(provider_subject); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// trialcreditgrantDescAmount is the schema descriptor for amount field.
+	trialcreditgrantDescAmount := trialcreditgrantFields[4].Descriptor()
+	// trialcreditgrant.DefaultAmount holds the default value on creation for the amount field.
+	trialcreditgrant.DefaultAmount = trialcreditgrantDescAmount.Default.(float64)
+	// trialcreditgrantDescCreatedAt is the schema descriptor for created_at field.
+	trialcreditgrantDescCreatedAt := trialcreditgrantFields[5].Descriptor()
+	// trialcreditgrant.DefaultCreatedAt holds the default value on creation for the created_at field.
+	trialcreditgrant.DefaultCreatedAt = trialcreditgrantDescCreatedAt.Default.(func() time.Time)
 	usagecleanuptaskMixin := schema.UsageCleanupTask{}.Mixin()
 	usagecleanuptaskMixinFields0 := usagecleanuptaskMixin[0].Fields()
 	_ = usagecleanuptaskMixinFields0

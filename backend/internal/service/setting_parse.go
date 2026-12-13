@@ -56,6 +56,7 @@ func (s *SettingService) InitializeDefaultSettings(ctx context.Context) error {
 	// 初始化默认设置
 	defaults := map[string]string{
 		SettingKeyRegistrationEnabled:                       "true",
+		SettingKeyOAuthOnlyRegistration:                     "false",
 		SettingKeyEmailVerifyEnabled:                        "false",
 		SettingKeyRegistrationEmailSuffixWhitelist:          "[]",
 		SettingKeyRegistrationEmailDomainQuotaEnabled:       "false",
@@ -167,6 +168,7 @@ func (s *SettingService) InitializeDefaultSettings(ctx context.Context) error {
 		SettingKeyAuthSourceDefaultDingTalkGrantOnSignup:    "false",
 		SettingKeyAuthSourceDefaultDingTalkGrantOnFirstBind: "false",
 		SettingKeyForceEmailOnThirdPartySignup:              "false",
+		SettingKeyEmailProvider:                             EmailProviderSMTP,
 		SettingKeySMTPPort:                                  "587",
 		SettingKeySMTPUseTLS:                                "false",
 		// Model fallback defaults
@@ -271,7 +273,15 @@ func (s *SettingService) InitializeDefaultSettings(ctx context.Context) error {
 
 		SettingKeyAllowUserViewErrorRequests: "false",
 
-		SettingKeyJpTokushohoContentMD: "",
+		// Trial credits & JP Tokushoho legal disclosure defaults
+		SettingKeyTrialCreditEnabled:              "false",
+		SettingKeyTrialCreditSignupAmount:         "0",
+		SettingKeyTrialCreditRequireEmailVerified: "true",
+		SettingKeyTrialCreditOAuthBindAmount:      "0",
+		SettingKeyTrialCreditOAuthProviders:       "google,github",
+		SettingKeyTrialCreditMaxPerUser:           "1",
+		SettingKeyTrialCreditAllowedGroupIDs:      "[]",
+		SettingKeyJpTokushohoContentMD:            "",
 	}
 
 	return s.settingRepo.SetMultiple(ctx, defaults)
@@ -322,6 +332,7 @@ func (s *SettingService) parseSettings(settings map[string]string) *SystemSettin
 	}
 	result := &SystemSettings{
 		RegistrationEnabled:                    settings[SettingKeyRegistrationEnabled] == "true",
+		OAuthOnlyRegistration:                  settings[SettingKeyOAuthOnlyRegistration] == "true",
 		EmailVerifyEnabled:                     emailVerifyEnabled,
 		RegistrationEmailSuffixWhitelist:       ParseRegistrationEmailSuffixWhitelist(settings[SettingKeyRegistrationEmailSuffixWhitelist]),
 		RegistrationEmailDomainQuotaEnabled:    settings[SettingKeyRegistrationEmailDomainQuotaEnabled] == "true",
@@ -338,12 +349,20 @@ func (s *SettingService) parseSettings(settings map[string]string) *SystemSettin
 		LoginAgreementMode:                     normalizeLoginAgreementMode(settings[SettingKeyLoginAgreementMode]),
 		LoginAgreementUpdatedAt:                loginAgreementUpdatedAt,
 		LoginAgreementDocuments:                loginAgreementDocuments,
+		EmailProvider:                          normalizeStoredEmailProvider(settings[SettingKeyEmailProvider]),
 		SMTPHost:                               settings[SettingKeySMTPHost],
 		SMTPUsername:                           settings[SettingKeySMTPUsername],
 		SMTPFrom:                               settings[SettingKeySMTPFrom],
 		SMTPFromName:                           settings[SettingKeySMTPFromName],
 		SMTPUseTLS:                             settings[SettingKeySMTPUseTLS] == "true",
 		SMTPPasswordConfigured:                 settings[SettingKeySMTPPassword] != "",
+		ResendAPIKeyConfigured:                 strings.TrimSpace(settings[SettingKeyResendAPIKey]) != "",
+		ResendFromEmail:                        strings.TrimSpace(settings[SettingKeyResendFromEmail]),
+		ResendFromName:                         strings.TrimSpace(settings[SettingKeyResendFromName]),
+		ResendReplyTo:                          strings.TrimSpace(settings[SettingKeyResendReplyTo]),
+		ResendBroadcastFromEmail:               strings.TrimSpace(settings[SettingKeyResendBroadcastFromEmail]),
+		ResendBroadcastFromName:                strings.TrimSpace(settings[SettingKeyResendBroadcastFromName]),
+		ResendBroadcastReplyTo:                 strings.TrimSpace(settings[SettingKeyResendBroadcastReplyTo]),
 		TurnstileEnabled:                       settings[SettingKeyTurnstileEnabled] == "true",
 		TurnstileSiteKey:                       settings[SettingKeyTurnstileSiteKey],
 		TurnstileSecretKeyConfigured:           settings[SettingKeyTurnstileSecretKey] != "",
@@ -437,6 +456,7 @@ func (s *SettingService) parseSettings(settings map[string]string) *SystemSettin
 
 	// 敏感信息直接返回，方便测试连接时使用
 	result.SMTPPassword = settings[SettingKeySMTPPassword]
+	result.ResendAPIKey = strings.TrimSpace(settings[SettingKeyResendAPIKey])
 	result.TurnstileSecretKey = settings[SettingKeyTurnstileSecretKey]
 	result.TencentCaptchaAppSecretKey = settings[SettingKeyTencentCaptchaAppSecretKey]
 	result.TencentCaptchaCloudSecretID = settings[SettingKeyTencentCaptchaCloudSecretID]
@@ -1003,6 +1023,21 @@ func (s *SettingService) parseSettings(settings map[string]string) *SystemSettin
 
 	result.AllowUserViewErrorRequests = settings[SettingKeyAllowUserViewErrorRequests] == "true" // default false
 
+	result.TrialCreditEnabled = settings[SettingKeyTrialCreditEnabled] == "true"
+	result.TrialCreditSignupAmount = parseTrialCreditAmount(settings[SettingKeyTrialCreditSignupAmount], 0)
+	result.TrialCreditRequireEmailVerified = !isFalseSettingValue(settings[SettingKeyTrialCreditRequireEmailVerified])
+	result.TrialCreditOAuthBindAmount = parseTrialCreditAmount(settings[SettingKeyTrialCreditOAuthBindAmount], 0)
+	if rawProviders, ok := settings[SettingKeyTrialCreditOAuthProviders]; ok {
+		result.TrialCreditOAuthProviders = NormalizeTrialCreditOAuthProviders(rawProviders)
+	} else {
+		result.TrialCreditOAuthProviders = "google,github"
+	}
+	if rawMax, ok := settings[SettingKeyTrialCreditMaxPerUser]; ok && strings.TrimSpace(rawMax) != "" {
+		result.TrialCreditMaxPerUser = parseTrialCreditAmount(rawMax, 1.0)
+	} else {
+		result.TrialCreditMaxPerUser = 1.0
+	}
+	result.TrialCreditAllowedGroupIDs = ParseTrialCreditAllowedGroupIDs(settings[SettingKeyTrialCreditAllowedGroupIDs])
 	result.JpTokushohoContentMD = strings.TrimSpace(settings[SettingKeyJpTokushohoContentMD])
 
 	// Publish Grok default model_mapping options for accounts with empty mapping.
@@ -1365,6 +1400,114 @@ func normalizeTablePreferences(defaultPageSize int, options []int) (int, []int) 
 	}
 
 	return defaultPageSize, normalizedOptions
+}
+
+const (
+	trialCreditAmountMin = 0.0
+	trialCreditAmountMax = 100.0
+)
+
+func clampTrialCreditAmount(v float64) float64 {
+	if math.IsNaN(v) || math.IsInf(v, 0) || v < trialCreditAmountMin {
+		return trialCreditAmountMin
+	}
+	if v > trialCreditAmountMax {
+		return trialCreditAmountMax
+	}
+	return math.Round(v*1e8) / 1e8
+}
+
+func parseTrialCreditAmount(raw string, fallback float64) float64 {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return clampTrialCreditAmount(fallback)
+	}
+	v, err := strconv.ParseFloat(trimmed, 64)
+	if err != nil {
+		return clampTrialCreditAmount(fallback)
+	}
+	return clampTrialCreditAmount(v)
+}
+
+// ParseTrialCreditOAuthProviders parses a CSV string of allowed OAuth providers for trial credits.
+// Only "google" and "github" are recognized; duplicates and unknown values are dropped.
+func ParseTrialCreditOAuthProviders(raw string) []string {
+	parts := strings.Split(raw, ",")
+	seen := make(map[string]struct{}, 2)
+	result := make([]string, 0, 2)
+	for _, p := range parts {
+		norm := strings.ToLower(strings.TrimSpace(p))
+		if norm != "google" && norm != "github" {
+			continue
+		}
+		if _, ok := seen[norm]; ok {
+			continue
+		}
+		seen[norm] = struct{}{}
+		result = append(result, norm)
+	}
+	return result
+}
+
+// NormalizeTrialCreditOAuthProviders returns a normalized CSV of allowed trial-credit OAuth providers.
+func NormalizeTrialCreditOAuthProviders(raw string) string {
+	return strings.Join(ParseTrialCreditOAuthProviders(raw), ",")
+}
+
+// NormalizeTrialCreditAllowedGroupIDs deduplicates, filters out non-positive IDs, and sorts ascending.
+// Always returns a non-nil slice so JSON marshals as [] rather than null.
+func NormalizeTrialCreditAllowedGroupIDs(ids []int64) []int64 {
+	if len(ids) == 0 {
+		return []int64{}
+	}
+	seen := make(map[int64]struct{}, len(ids))
+	result := make([]int64, 0, len(ids))
+	for _, id := range ids {
+		if id <= 0 {
+			continue
+		}
+		if _, exists := seen[id]; exists {
+			continue
+		}
+		seen[id] = struct{}{}
+		result = append(result, id)
+	}
+	sort.Slice(result, func(i, j int) bool { return result[i] < result[j] })
+	return result
+}
+
+// ParseTrialCreditAllowedGroupIDs parses a JSON array (or legacy CSV) of positive group IDs.
+func ParseTrialCreditAllowedGroupIDs(raw string) []int64 {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || trimmed == "[]" {
+		return []int64{}
+	}
+	var parsed []int64
+	if err := json.Unmarshal([]byte(trimmed), &parsed); err == nil {
+		return NormalizeTrialCreditAllowedGroupIDs(parsed)
+	}
+	// Fallback: accept comma-separated IDs if manually edited in DB.
+	parts := strings.Split(trimmed, ",")
+	fallback := make([]int64, 0, len(parts))
+	for _, part := range parts {
+		if id, err := strconv.ParseInt(strings.TrimSpace(part), 10, 64); err == nil && id > 0 {
+			fallback = append(fallback, id)
+		}
+	}
+	return NormalizeTrialCreditAllowedGroupIDs(fallback)
+}
+
+// MarshalTrialCreditAllowedGroupIDs serializes normalized allowed group IDs as a compact JSON array.
+func MarshalTrialCreditAllowedGroupIDs(ids []int64) string {
+	normalized := NormalizeTrialCreditAllowedGroupIDs(ids)
+	if len(normalized) == 0 {
+		return "[]"
+	}
+	b, err := json.Marshal(normalized)
+	if err != nil {
+		return "[]"
+	}
+	return string(b)
 }
 
 func resolveStatusPageURL(settings map[string]string) string {

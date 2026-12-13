@@ -134,6 +134,7 @@ func (h *SettingHandler) GetSettings(c *gin.Context) {
 
 	payload := dto.SystemSettings{
 		RegistrationEnabled:                                    settings.RegistrationEnabled,
+		OAuthOnlyRegistration:                                  settings.OAuthOnlyRegistration,
 		EmailVerifyEnabled:                                     settings.EmailVerifyEnabled,
 		RegistrationEmailSuffixWhitelist:                       settings.RegistrationEmailSuffixWhitelist,
 		RegistrationEmailDomainQuotaEnabled:                    settings.RegistrationEmailDomainQuotaEnabled,
@@ -154,6 +155,7 @@ func (h *SettingHandler) GetSettings(c *gin.Context) {
 		LoginAgreementMode:                                     settings.LoginAgreementMode,
 		LoginAgreementUpdatedAt:                                settings.LoginAgreementUpdatedAt,
 		LoginAgreementDocuments:                                loginAgreementDocumentsToDTO(settings.LoginAgreementDocuments),
+		EmailProvider:                                          settings.EmailProvider,
 		SMTPHost:                                               settings.SMTPHost,
 		SMTPPort:                                               settings.SMTPPort,
 		SMTPUsername:                                           settings.SMTPUsername,
@@ -161,6 +163,13 @@ func (h *SettingHandler) GetSettings(c *gin.Context) {
 		SMTPFrom:                                               settings.SMTPFrom,
 		SMTPFromName:                                           settings.SMTPFromName,
 		SMTPUseTLS:                                             settings.SMTPUseTLS,
+		ResendAPIKeyConfigured:                                 settings.ResendAPIKeyConfigured,
+		ResendFromEmail:                                        settings.ResendFromEmail,
+		ResendFromName:                                         settings.ResendFromName,
+		ResendReplyTo:                                          settings.ResendReplyTo,
+		ResendBroadcastFromEmail:                               settings.ResendBroadcastFromEmail,
+		ResendBroadcastFromName:                                settings.ResendBroadcastFromName,
+		ResendBroadcastReplyTo:                                 settings.ResendBroadcastReplyTo,
 		TurnstileEnabled:                                       settings.TurnstileEnabled,
 		TurnstileSiteKey:                                       settings.TurnstileSiteKey,
 		TurnstileSecretKeyConfigured:                           settings.TurnstileSecretKeyConfigured,
@@ -407,9 +416,16 @@ func (h *SettingHandler) GetSettings(c *gin.Context) {
 
 		AffiliateEnabled: settings.AffiliateEnabled,
 
-		AccountSchedulingThresholds: settings.AccountSchedulingThresholds,
-		AllowUserViewErrorRequests:  settings.AllowUserViewErrorRequests,
-		JpTokushohoContentMD:        settings.JpTokushohoContentMD,
+		AccountSchedulingThresholds:     settings.AccountSchedulingThresholds,
+		AllowUserViewErrorRequests:      settings.AllowUserViewErrorRequests,
+		TrialCreditEnabled:              settings.TrialCreditEnabled,
+		TrialCreditSignupAmount:         settings.TrialCreditSignupAmount,
+		TrialCreditRequireEmailVerified: settings.TrialCreditRequireEmailVerified,
+		TrialCreditOAuthBindAmount:      settings.TrialCreditOAuthBindAmount,
+		TrialCreditOAuthProviders:       settings.TrialCreditOAuthProviders,
+		TrialCreditMaxPerUser:           settings.TrialCreditMaxPerUser,
+		TrialCreditAllowedGroupIDs:      service.NormalizeTrialCreditAllowedGroupIDs(settings.TrialCreditAllowedGroupIDs),
+		JpTokushohoContentMD:            settings.JpTokushohoContentMD,
 	}
 
 	// OpenAI fast policy (stored under a dedicated setting key)

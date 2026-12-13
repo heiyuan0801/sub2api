@@ -57,7 +57,7 @@
       </div>
       <div v-if="isLanding && showModels && providers?.length" class="public-footer-column">
         <h2>{{ t('publicSite.market.providers') }}</h2>
-        <RouterLink v-for="provider in providers" :key="provider.name" :to="providerLink(provider.name)">{{ platformLabel(provider.name) }}</RouterLink>
+        <RouterLink v-for="provider in providers" :key="provider.name" :to="provider.path">{{ platformLabel(provider.name) }}</RouterLink>
       </div>
       <div v-if="showContact" class="public-footer-column public-footer-contact">
         <h2>{{ t('publicSite.footer.contact') }}</h2>
@@ -92,7 +92,7 @@ import { Activity } from '@lucide/vue'
 import { landingCopy } from './home/landingCopy'
 
 const { t, locale } = useI18n()
-const props = defineProps<{ variant?: 'landing'; providers?: { name: string }[] }>()
+const props = defineProps<{ variant?: 'landing'; providers?: { name: string; path: string }[] }>()
 const appStore = useAppStore()
 const authStore = useAuthStore()
 const settings = computed(() => appStore.cachedPublicSettings)
@@ -128,7 +128,6 @@ const footerColumns = computed(() =>
 )
 const dashboardTarget = computed(() => authStore.isAuthenticated ? (authStore.isAdmin ? '/admin/dashboard' : '/dashboard') : '/login')
 const currentYear = new Date().getFullYear()
-const providerLink = (name: string) => localizedPublicPath(`/model-plaza?${new URLSearchParams({ search: platformLabel(name) })}`, locale.value)
 </script>
 
 <style scoped>

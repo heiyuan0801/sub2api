@@ -368,8 +368,9 @@ export default {
         body: '{siteName} uses only strictly necessary cookies and local storage entries for authentication sessions, security tokens, theme preference, and language selection. We do not use third-party advertising trackers or cross-site behavioral cookies.',
       },
       dataRights: {
-        title: '6. Your account data',
+        title: '6. Your Controls & GDPR Self-Service Rights',
         body: 'You may update or clear your billing profile at any time in Profile settings, revoke API keys immediately, or contact {siteName} support for privacy inquiries.',
+        gdprSelfService: 'You can export your account data as JSON or permanently close your account from your profile. We retain orders and records used to prevent repeat trial claims.',
         managePrivacyCta: 'Open Privacy & Data Controls in Profile',
       },
     },

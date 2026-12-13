@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { PublicSettings } from '@/types'
 import RegisterView from '@/views/auth/RegisterView.vue'
 
 const {
@@ -16,7 +17,7 @@ const {
   pushMock: vi.fn(),
   verifyActionMock: vi.fn(),
   appStoreMock: {
-    cachedPublicSettings: null as { promo_code_enabled?: boolean } | null,
+    cachedPublicSettings: null as Partial<PublicSettings> | null,
     showError: (...args: unknown[]) => showErrorMock(...args),
     showSuccess: vi.fn(),
     showWarning: vi.fn()
@@ -84,8 +85,9 @@ function mountRegister() {
           methods: { verifyAction: verifyActionMock, reset: vi.fn() }
         },
         LoginAgreementPrompt: true,
-        EmailOAuthButtons: true,
+        EmailOAuthButtons: { template: '<div data-testid="email-oauth-buttons" />' },
         LinuxDoOAuthSection: true,
+        DingTalkOAuthSection: true,
         WechatOAuthSection: true,
         OidcOAuthSection: true,
         RouterLink: true,
@@ -351,5 +353,115 @@ describe('RegisterView', () => {
       expect.objectContaining({ email: 'user@allowed.com' })
     )
     expect(showErrorMock).not.toHaveBeenCalled()
+  })
+
+  it('shows subtle trial credit incentive badge when trial credits are enabled in public settings', async () => {
+    getPublicSettingsMock.mockResolvedValueOnce({
+      ...publicSettings,
+      trial_credit_enabled: true,
+      trial_credit_signup_amount: 0.5,
+      trial_credit_oauth_bind_amount: 1.0,
+      trial_credit_oauth_providers: 'google,github',
+      google_oauth_enabled: true,
+    })
+
+    const wrapper = mountRegister()
+    await flushPromises()
+
+    const badge = wrapper.get('[data-testid="register-trial-credit-badge"]')
+    expect(badge.text()).toContain('$1.50')
+    expect(badge.text()).toContain('free trial credit')
+    wrapper.unmount()
+
+    // Hidden when disabled
+    getPublicSettingsMock.mockResolvedValueOnce({
+      ...publicSettings,
+      trial_credit_enabled: false,
+      trial_credit_signup_amount: 1.0,
+    })
+    const disabledWrapper = mountRegister()
+    await flushPromises()
+    expect(disabledWrapper.find('[data-testid="register-trial-credit-badge"]').exists()).toBe(false)
+    disabledWrapper.unmount()
+  })
+
+  it('excludes the bind bonus when no enabled provider can award it', async () => {
+    getPublicSettingsMock.mockResolvedValueOnce({
+      ...publicSettings,
+      google_oauth_enabled: true,
+      trial_credit_enabled: true,
+      trial_credit_signup_amount: 0.5,
+      trial_credit_oauth_bind_amount: 1,
+      trial_credit_oauth_providers: 'github'
+    })
+    const wrapper = mountRegister()
+    await flushPromises()
+    expect(wrapper.get('[data-testid="register-trial-credit-badge"]').text()).toContain('$0.50')
+    wrapper.unmount()
+  })
+
+  it('limits trial credit to the injected per-user cap and hides it if the API explicitly sets zero', async () => {
+    const trialSettings = {
+      github_oauth_enabled: true,
+      trial_credit_enabled: true,
+      trial_credit_signup_amount: 0.5,
+      trial_credit_oauth_bind_amount: 1
+    }
+    appStoreMock.cachedPublicSettings = { ...trialSettings, trial_credit_max_per_user: 0.75 }
+    getPublicSettingsMock.mockResolvedValueOnce({
+      ...publicSettings,
+      ...trialSettings,
+      trial_credit_max_per_user: 0
+    })
+    const wrapper = mountRegister()
+    const badge = '[data-testid="register-trial-credit-badge"]'
+    expect(wrapper.get(badge).text()).toContain('$0.75')
+    await flushPromises()
+    expect(wrapper.find(badge).exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('hides the email registration form and shows OAuth-only notice when oauth_only_registration is enabled', async () => {
+    getPublicSettingsMock.mockResolvedValueOnce({
+      ...publicSettings,
+      oauth_only_registration: true,
+      google_oauth_enabled: true,
+      promo_code_enabled: true
+    })
+
+    const wrapper = mountRegister()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="oauth-only-registration-panel"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="oauth-only-no-providers"]').exists()).toBe(false)
+    expect(wrapper.find('form').exists()).toBe(false)
+    expect(wrapper.find('#email').exists()).toBe(false)
+    expect(wrapper.find('#password').exists()).toBe(false)
+    expect(wrapper.find('#promo_code').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="email-oauth-buttons"]').exists()).toBe(true)
+  })
+
+  it('shows a no-providers warning when oauth_only_registration is enabled without any OAuth provider', async () => {
+    getPublicSettingsMock.mockResolvedValueOnce({
+      ...publicSettings,
+      oauth_only_registration: true
+    })
+
+    const wrapper = mountRegister()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="oauth-only-registration-panel"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="oauth-only-no-providers"]').exists()).toBe(true)
+    expect(wrapper.find('form').exists()).toBe(false)
+  })
+
+  it('does not flash the email registration form when cachedPublicSettings already sets oauth_only_registration', () => {
+    appStoreMock.cachedPublicSettings = { oauth_only_registration: true }
+    getPublicSettingsMock.mockReturnValueOnce(new Promise(() => {}))
+
+    const wrapper = mountRegister()
+
+    expect(wrapper.find('[data-testid="oauth-only-registration-panel"]').exists()).toBe(true)
+    expect(wrapper.find('form').exists()).toBe(false)
   })
 })

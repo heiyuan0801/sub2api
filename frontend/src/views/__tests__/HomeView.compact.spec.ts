@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount, RouterLinkStub } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { ref } from 'vue'
+import { createPinia } from 'pinia'
 
+import { getModelPlaza, type ModelPlazaGroup } from '@/api/modelPlaza'
 import HomeView from '../HomeView.vue'
 
-const { appStore, authStore } = vi.hoisted(() => ({
+const { appStore, authStore, language } = vi.hoisted(() => ({
+  language: { value: 'en' },
   appStore: {
     cachedPublicSettings: {} as Record<string, unknown>,
     siteName: 'Fallback site',
@@ -38,7 +41,7 @@ vi.mock('vue-i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-i18n')>()
   return {
     ...actual,
-    useI18n: () => ({ t: (key: string) => key, locale: ref('en') }),
+    useI18n: () => ({ t: (key: string) => key, n: String, locale: ref(language.value) }),
   }
 })
 
@@ -51,8 +54,10 @@ function mountHome(settings: Record<string, unknown> = {}) {
 
   return mount(HomeView, {
     global: {
+      plugins: [createPinia()],
       stubs: {
         RouterLink: RouterLinkStub,
+        AnnouncementBell: true,
         LocaleSwitcher: { template: '<div data-testid="locale-switcher" />' },
         Icon: { template: '<span data-testid="icon" />' },
       },
@@ -73,6 +78,8 @@ function modelPlazaDestination(wrapper: ReturnType<typeof mountHome>) {
 
 describe('HomeView compact mode', () => {
   beforeEach(() => {
+    language.value = 'en'
+    vi.mocked(getModelPlaza).mockClear()
     authStore.isAuthenticated = false
     authStore.isAdmin = false
     authStore.user = null
@@ -179,6 +186,7 @@ describe('HomeView compact mode', () => {
     })
 
     expect(modelPlazaDestination(wrapper)).toBe('/model-plaza')
+    wrapper.unmount()
   })
 
   it('hides the model plaza link when the feature is disabled', () => {
@@ -189,5 +197,59 @@ describe('HomeView compact mode', () => {
     })
 
     expect(modelPlazaDestination(wrapper)).toBeUndefined()
+  })
+
+  it('uses a single catalog request for savings and the localized, encoded model detail link', async () => {
+    language.value = 'zh'
+    const name = 'vendor/model +v2#fast?'
+    vi.mocked(getModelPlaza).mockResolvedValueOnce({
+      description: '',
+      latest_models: [{ name, platform: 'openai', first_listed_at: '2026-12-12T20:00:00Z' }],
+      groups: [{
+        id: 4, name: 'Public', platform: 'openai', subscription_type: 'standard', rate_multiplier: 0.42,
+        is_exclusive: false, models: [{ platform: 'openai', name, pricing: null, official_pricing: null }],
+      } as ModelPlazaGroup],
+    })
+    const wrapper = mountHome({ model_plaza_enabled: true })
+    await flushPromises()
+    const link = wrapper.findAllComponents(RouterLinkStub).find(link => link.classes('featured-model-announcement'))
+    expect(link?.props('to')).toBe('/models/vendor%2Fmodel%20%2Bv2%23fast%3F?lang=zh')
+    const targets = wrapper.findAllComponents(RouterLinkStub).map(routerLink => routerLink.props('to'))
+    expect(targets).toContain('/pricing/openai?lang=zh')
+    expect(targets).not.toContain('/model-plaza?search=OpenAI&lang=zh')
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="calculator-rate-pill"]').text()).toContain('0.42x'))
+    expect(getModelPlaza).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
+
+  it('waits for visibility and shares a single refresh when a logged-in catalog becomes visible', async () => {
+    authStore.isAuthenticated = true
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    const wrapper = mountHome({ model_plaza_enabled: true, model_plaza_require_auth: true })
+    try {
+      await flushPromises()
+      expect(getModelPlaza).not.toHaveBeenCalled()
+      visibility.mockReturnValue('visible')
+      document.dispatchEvent(new Event('visibilitychange'))
+      await flushPromises()
+      expect(getModelPlaza).toHaveBeenCalledOnce()
+      expect(wrapper.find('#savings-calculator').exists()).toBe(false)
+    } finally {
+      visibility.mockRestore()
+      wrapper.unmount()
+    }
+  })
+
+  it.each([
+    { model_plaza_enabled: false },
+    { model_plaza_enabled: true, model_plaza_require_auth: true },
+    { model_plaza_enabled: true, compact_home_enabled: true },
+    { model_plaza_enabled: true, home_content: 'custom' },
+  ])('does not fetch calculator data on restricted or alternate homes %o', async settings => {
+    const wrapper = mountHome(settings)
+    await flushPromises()
+    expect(getModelPlaza).not.toHaveBeenCalled()
+    expect(wrapper.find('#savings-calculator').exists()).toBe(false)
+    wrapper.unmount()
   })
 })

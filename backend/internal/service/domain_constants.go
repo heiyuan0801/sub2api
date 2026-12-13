@@ -242,6 +242,7 @@ const DingTalkConnectSyntheticEmailDomain = "@dingtalk-connect.invalid"
 const (
 	// 注册设置
 	SettingKeyRegistrationEnabled              = "registration_enabled"                // 是否开放注册
+	SettingKeyOAuthOnlyRegistration            = "oauth_only_registration"             // 是否仅允许第三方登录注册
 	SettingKeyEmailVerifyEnabled               = "email_verify_enabled"                // 是否开启邮件验证
 	SettingKeyRegistrationEmailSuffixWhitelist = "registration_email_suffix_whitelist" // 注册邮箱后缀白名单（JSON 数组）
 	// 白名单非空时，是否放行非白名单域名按主域名限量注册（每域名 1 个账户）。
@@ -269,13 +270,23 @@ const (
 	SettingKeyLoginAgreementDocuments             = "login_agreement_documents"        // 条款文档列表（JSON，Markdown 内容）
 
 	// 邮件服务设置
-	SettingKeySMTPHost     = "smtp_host"      // SMTP服务器地址
-	SettingKeySMTPPort     = "smtp_port"      // SMTP端口
-	SettingKeySMTPUsername = "smtp_username"  // SMTP用户名
-	SettingKeySMTPPassword = "smtp_password"  // SMTP密码（加密存储）
-	SettingKeySMTPFrom     = "smtp_from"      // 发件人地址
-	SettingKeySMTPFromName = "smtp_from_name" // 发件人名称
-	SettingKeySMTPUseTLS   = "smtp_use_tls"   // 是否使用TLS
+	EmailProviderSMTP         = "smtp"
+	EmailProviderResend       = "resend"
+	SettingKeyEmailProvider   = "email_provider"    // 邮件服务提供商（"smtp" | "resend"，默认 "smtp"）
+	SettingKeySMTPHost        = "smtp_host"         // SMTP服务器地址
+	SettingKeySMTPPort        = "smtp_port"         // SMTP端口
+	SettingKeySMTPUsername    = "smtp_username"     // SMTP用户名
+	SettingKeySMTPPassword    = "smtp_password"     // SMTP密码（加密存储）
+	SettingKeySMTPFrom        = "smtp_from"         // 发件人地址
+	SettingKeySMTPFromName    = "smtp_from_name"    // 发件人名称
+	SettingKeySMTPUseTLS      = "smtp_use_tls"      // 是否使用TLS
+	SettingKeyResendAPIKey             = "resend_api_key"              // Resend API Key（敏感凭据，不回显）
+	SettingKeyResendFromEmail          = "resend_from_email"           // Resend 发件人邮箱
+	SettingKeyResendFromName           = "resend_from_name"            // Resend 发件人名称（可选）
+	SettingKeyResendReplyTo            = "resend_reply_to"             // Resend Reply-To 邮箱（可选）
+	SettingKeyResendBroadcastFromEmail = "resend_broadcast_from_email" // Resend 广播专用发件人邮箱（可选，子域名隔离）
+	SettingKeyResendBroadcastFromName  = "resend_broadcast_from_name"  // Resend 广播专用发件人名称（可选）
+	SettingKeyResendBroadcastReplyTo   = "resend_broadcast_reply_to"   // Resend 广播专用 Reply-To 邮箱（可选）
 
 	// Cloudflare Turnstile 设置
 	SettingKeyTurnstileEnabled   = "turnstile_enabled"    // 是否启用 Turnstile 验证
@@ -398,14 +409,14 @@ const (
 	SettingKeyGoogleOAuthFrontendRedirectURL = "google_oauth_frontend_redirect_url"
 
 	// OEM设置
-	SettingKeySiteName                    = "site_name"           // 网站名称
-	SettingKeySiteLogo                    = "site_logo"           // 网站Logo (base64)
-	SettingKeySiteSubtitle                = "site_subtitle"       // 网站副标题
-	SettingKeyAPIBaseURL                  = "api_base_url"        // API端点地址（用于客户端配置和导入）
-	SettingKeyContactInfo                 = "contact_info"        // 客服联系方式
-	SettingKeySupportEmail                = "support_email"       // 海外客服邮箱
-	SettingKeySupportDiscordURL           = "support_discord_url" // Discord 社区/支持链接
-	SettingKeyStatusPageURL               = "status_page_url"     // 外部服务状态监控页 URL（留空回退内置 /status）
+	SettingKeySiteName                    = "site_name"                     // 网站名称
+	SettingKeySiteLogo                    = "site_logo"                     // 网站Logo (base64)
+	SettingKeySiteSubtitle                = "site_subtitle"                 // 网站副标题
+	SettingKeyAPIBaseURL                  = "api_base_url"                  // API端点地址（用于客户端配置和导入）
+	SettingKeyContactInfo                 = "contact_info"                  // 客服联系方式
+	SettingKeySupportEmail                = "support_email"                 // 海外客服邮箱
+	SettingKeySupportDiscordURL           = "support_discord_url"           // Discord 社区/支持链接
+	SettingKeyStatusPageURL               = "status_page_url"               // 外部服务状态监控页 URL（留空回退内置 /status）
 	DefaultStatusPageURL                  = "https://status.weilai.chat/status/weilai"
 	SettingKeyReceiptMerchantName         = "receipt_merchant_name"         // 收据卖方名称（为空则回退 site_name）
 	SettingKeyReceiptMerchantAddress      = "receipt_merchant_address"      // 收据卖方地址
@@ -797,4 +808,14 @@ const AdminAPIKeyPrefix = "admin-"
 // their own failed requests on the usage page. Default false (opt-in).
 const SettingKeyAllowUserViewErrorRequests = "allow_user_view_error_requests"
 
-const SettingKeyJpTokushohoContentMD = "jp_tokushoho_content_md"
+// Admin-configurable trial credits (anti-abuse) and JP Tokushoho legal disclosure.
+const (
+	SettingKeyTrialCreditEnabled              = "trial_credit_enabled"
+	SettingKeyTrialCreditSignupAmount         = "trial_credit_signup_amount"
+	SettingKeyTrialCreditRequireEmailVerified = "trial_credit_require_email_verified"
+	SettingKeyTrialCreditOAuthBindAmount      = "trial_credit_oauth_bind_amount"
+	SettingKeyTrialCreditOAuthProviders       = "trial_credit_oauth_providers"
+	SettingKeyTrialCreditMaxPerUser           = "trial_credit_max_per_user"
+	SettingKeyTrialCreditAllowedGroupIDs      = "trial_credit_allowed_group_ids"
+	SettingKeyJpTokushohoContentMD            = "jp_tokushoho_content_md"
+)

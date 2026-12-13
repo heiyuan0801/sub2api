@@ -67,6 +67,8 @@ func TestAPIContracts(t *testing.T) {
 					"balance_notify_extra_emails": null,
 					"balance_notify_webhook_url": "",
 					"total_recharged": 0,
+					"google_bound": false,
+					"github_bound": false,
 					"linuxdo_bound": false,
 					"oidc_bound": false,
 					"wechat_bound": false,
@@ -83,6 +85,22 @@ func TestAPIContracts(t *testing.T) {
 							"subject_hint": "a***e@example.com",
 							"note_key": "profile.authBindings.notes.emailManagedFromProfile",
 							"note": "Primary account email is managed from the profile form."
+						},
+						"google": {
+							"provider": "google",
+							"bound": false,
+							"bound_count": 0,
+							"can_bind": true,
+							"can_unbind": false,
+							"bind_start_path": "/api/v1/auth/oauth/google/bind/start?intent=bind_current_user&redirect=%2Fsettings%2Fprofile"
+						},
+						"github": {
+							"provider": "github",
+							"bound": false,
+							"bound_count": 0,
+							"can_bind": true,
+							"can_unbind": false,
+							"bind_start_path": "/api/v1/auth/oauth/github/bind/start?intent=bind_current_user&redirect=%2Fsettings%2Fprofile"
 						},
 						"linuxdo": {
 							"provider": "linuxdo",
@@ -130,6 +148,22 @@ func TestAPIContracts(t *testing.T) {
 							"note_key": "profile.authBindings.notes.emailManagedFromProfile",
 							"note": "Primary account email is managed from the profile form."
 						},
+						"google": {
+							"provider": "google",
+							"bound": false,
+							"bound_count": 0,
+							"can_bind": true,
+							"can_unbind": false,
+							"bind_start_path": "/api/v1/auth/oauth/google/bind/start?intent=bind_current_user&redirect=%2Fsettings%2Fprofile"
+						},
+						"github": {
+							"provider": "github",
+							"bound": false,
+							"bound_count": 0,
+							"can_bind": true,
+							"can_unbind": false,
+							"bind_start_path": "/api/v1/auth/oauth/github/bind/start?intent=bind_current_user&redirect=%2Fsettings%2Fprofile"
+						},
 						"linuxdo": {
 							"provider": "linuxdo",
 							"bound": false,
@@ -175,6 +209,22 @@ func TestAPIContracts(t *testing.T) {
 							"subject_hint": "a***e@example.com",
 							"note_key": "profile.authBindings.notes.emailManagedFromProfile",
 							"note": "Primary account email is managed from the profile form."
+						},
+						"google": {
+							"provider": "google",
+							"bound": false,
+							"bound_count": 0,
+							"can_bind": true,
+							"can_unbind": false,
+							"bind_start_path": "/api/v1/auth/oauth/google/bind/start?intent=bind_current_user&redirect=%2Fsettings%2Fprofile"
+						},
+						"github": {
+							"provider": "github",
+							"bound": false,
+							"bound_count": 0,
+							"can_bind": true,
+							"can_unbind": false,
+							"bind_start_path": "/api/v1/auth/oauth/github/bind/start?intent=bind_current_user&redirect=%2Fsettings%2Fprofile"
 						},
 						"linuxdo": {
 							"provider": "linuxdo",
@@ -726,6 +776,7 @@ func TestAPIContracts(t *testing.T) {
 				"message": "success",
 				"data": {
 					"registration_enabled": true,
+					"oauth_only_registration": false,
 					"email_verify_enabled": false,
 					"registration_email_suffix_whitelist": [],
 					"registration_email_domain_quota_enabled": false,
@@ -750,6 +801,7 @@ func TestAPIContracts(t *testing.T) {
 							{"id": "supported-regions", "title": "支持的国家和地区", "content_md": ""},
 							{"id": "service-specific-terms", "title": "服务特定条款", "content_md": ""}
 						],
+						"email_provider": "smtp",
 						"smtp_host": "smtp.example.com",
 						"smtp_port": 587,
 						"smtp_username": "user",
@@ -757,6 +809,13 @@ func TestAPIContracts(t *testing.T) {
 					"smtp_from_email": "no-reply@example.com",
 					"smtp_from_name": "Sub2API",
 					"smtp_use_tls": true,
+					"resend_api_key_configured": false,
+					"resend_from_email": "",
+					"resend_from_name": "",
+					"resend_reply_to": "",
+					"resend_broadcast_from_email": "",
+					"resend_broadcast_from_name": "",
+					"resend_broadcast_reply_to": "",
 					"turnstile_enabled": true,
 					"turnstile_site_key": "site-key",
 					"turnstile_secret_key_configured": true,
@@ -1047,6 +1106,13 @@ func TestAPIContracts(t *testing.T) {
 					"wechat_connect_frontend_redirect_url": "/auth/wechat/callback",
 					"wechat_connect_scopes": "snsapi_login",
 					"allow_user_view_error_requests": false,
+					"trial_credit_enabled": false,
+					"trial_credit_signup_amount": 0,
+					"trial_credit_require_email_verified": true,
+					"trial_credit_oauth_bind_amount": 0,
+					"trial_credit_oauth_providers": "google,github",
+					"trial_credit_max_per_user": 1,
+					"trial_credit_allowed_group_ids": [],
 					"jp_tokushoho_content_md": ""
 				}
 			}`,
@@ -1093,6 +1159,7 @@ func TestAPIContracts(t *testing.T) {
 				"message": "success",
 				"data": {
 					"registration_enabled": true,
+					"oauth_only_registration": false,
 					"email_verify_enabled": false,
 					"registration_email_suffix_whitelist": [],
 					"registration_email_domain_quota_enabled": false,
@@ -1118,6 +1185,7 @@ func TestAPIContracts(t *testing.T) {
 							{"id": "supported-regions", "title": "支持的国家和地区", "content_md": ""},
 							{"id": "service-specific-terms", "title": "服务特定条款", "content_md": ""}
 						],
+						"email_provider": "smtp",
 						"smtp_host": "",
 						"smtp_port": 587,
 						"smtp_username": "",
@@ -1125,6 +1193,13 @@ func TestAPIContracts(t *testing.T) {
 					"smtp_from_email": "",
 					"smtp_from_name": "",
 					"smtp_use_tls": false,
+					"resend_api_key_configured": false,
+					"resend_from_email": "",
+					"resend_from_name": "",
+					"resend_reply_to": "",
+					"resend_broadcast_from_email": "",
+					"resend_broadcast_from_name": "",
+					"resend_broadcast_reply_to": "",
 					"turnstile_enabled": false,
 					"turnstile_site_key": "",
 					"turnstile_secret_key_configured": false,
@@ -1414,6 +1489,13 @@ func TestAPIContracts(t *testing.T) {
 					"auth_source_default_dingtalk_grant_on_first_bind": false,
 					"force_email_on_third_party_signup": false,
 					"allow_user_view_error_requests": false,
+					"trial_credit_enabled": false,
+					"trial_credit_signup_amount": 0,
+					"trial_credit_require_email_verified": true,
+					"trial_credit_oauth_bind_amount": 0,
+					"trial_credit_oauth_providers": "google,github",
+					"trial_credit_max_per_user": 1,
+					"trial_credit_allowed_group_ids": [],
 					"jp_tokushoho_content_md": ""
 				}
 			}`,

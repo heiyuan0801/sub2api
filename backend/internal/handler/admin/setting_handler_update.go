@@ -25,6 +25,7 @@ import (
 type UpdateSettingsRequest struct {
 	// 注册设置
 	RegistrationEnabled                 bool                         `json:"registration_enabled"`
+	OAuthOnlyRegistration               *bool                        `json:"oauth_only_registration"` // 是否仅允许第三方登录注册（省略=保持现值）
 	EmailVerifyEnabled                  bool                         `json:"email_verify_enabled"`
 	RegistrationEmailSuffixWhitelist    []string                     `json:"registration_email_suffix_whitelist"`
 	RegistrationEmailDomainQuotaEnabled *bool                        `json:"registration_email_domain_quota_enabled"` // 非白名单域名限量注册开关（省略=保持现值）
@@ -43,13 +44,22 @@ type UpdateSettingsRequest struct {
 	LoginAgreementDocuments             []dto.LoginAgreementDocument `json:"login_agreement_documents"`
 
 	// 邮件服务设置
-	SMTPHost     string `json:"smtp_host"`
-	SMTPPort     int    `json:"smtp_port"`
-	SMTPUsername string `json:"smtp_username"`
-	SMTPPassword string `json:"smtp_password"`
-	SMTPFrom     string `json:"smtp_from_email"`
-	SMTPFromName string `json:"smtp_from_name"`
-	SMTPUseTLS   bool   `json:"smtp_use_tls"`
+	EmailProvider     string `json:"email_provider"`
+	SMTPHost          string `json:"smtp_host"`
+	SMTPPort          int    `json:"smtp_port"`
+	SMTPUsername      string `json:"smtp_username"`
+	SMTPPassword      string `json:"smtp_password"`
+	SMTPFrom          string `json:"smtp_from_email"`
+	SMTPFromName      string `json:"smtp_from_name"`
+	SMTPUseTLS        bool   `json:"smtp_use_tls"`
+	ResendAPIKey             string `json:"resend_api_key"`
+	ClearResendAPIKey        *bool  `json:"clear_resend_api_key"`
+	ResendFromEmail          string `json:"resend_from_email"`
+	ResendFromName           string `json:"resend_from_name"`
+	ResendReplyTo            string `json:"resend_reply_to"`
+	ResendBroadcastFromEmail string `json:"resend_broadcast_from_email"`
+	ResendBroadcastFromName  string `json:"resend_broadcast_from_name"`
+	ResendBroadcastReplyTo   string `json:"resend_broadcast_reply_to"`
 
 	// Cloudflare Turnstile 设置
 	TurnstileEnabled   bool   `json:"turnstile_enabled"`
@@ -401,7 +411,14 @@ type UpdateSettingsRequest struct {
 
 	AllowUserViewErrorRequests *bool `json:"allow_user_view_error_requests"`
 
-	JpTokushohoContentMD *string `json:"jp_tokushoho_content_md"`
+	TrialCreditEnabled              *bool    `json:"trial_credit_enabled"`
+	TrialCreditSignupAmount         *float64 `json:"trial_credit_signup_amount"`
+	TrialCreditRequireEmailVerified *bool    `json:"trial_credit_require_email_verified"`
+	TrialCreditOAuthBindAmount      *float64 `json:"trial_credit_oauth_bind_amount"`
+	TrialCreditOAuthProviders       *string  `json:"trial_credit_oauth_providers"`
+	TrialCreditMaxPerUser           *float64 `json:"trial_credit_max_per_user"`
+	TrialCreditAllowedGroupIDs      *[]int64 `json:"trial_credit_allowed_group_ids"`
+	JpTokushohoContentMD            *string  `json:"jp_tokushoho_content_md"`
 }
 
 // UpdateSettings 更新系统设置
@@ -494,6 +511,8 @@ func omittedSettingKeys(sentFields map[string]json.RawMessage) service.OmittedSe
 }
 
 func settingsAuditRequest(req UpdateSettingsRequest) UpdateSettingsRequest {
+	req.SMTPPassword = strings.TrimSpace(req.SMTPPassword)
+	req.ResendAPIKey = strings.TrimSpace(req.ResendAPIKey)
 	req.TencentCaptchaAppSecretKey = strings.TrimSpace(req.TencentCaptchaAppSecretKey)
 	req.TencentCaptchaCloudSecretID = strings.TrimSpace(req.TencentCaptchaCloudSecretID)
 	req.TencentCaptchaCloudSecretKey = strings.TrimSpace(req.TencentCaptchaCloudSecretKey)
@@ -543,6 +562,10 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 	registrationEmailDomainQuotaEnabled := previousSettings.RegistrationEmailDomainQuotaEnabled
 	if req.RegistrationEmailDomainQuotaEnabled != nil {
 		registrationEmailDomainQuotaEnabled = *req.RegistrationEmailDomainQuotaEnabled
+	}
+	oauthOnlyRegistration := previousSettings.OAuthOnlyRegistration
+	if req.OAuthOnlyRegistration != nil {
+		oauthOnlyRegistration = *req.OAuthOnlyRegistration
 	}
 	if passkeyEnabled {
 		configured, _, _ := h.settingService.PasskeyConfiguration()
@@ -656,6 +679,83 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		req.SMTPFrom = previousSettings.SMTPFrom
 		req.SMTPFromName = previousSettings.SMTPFromName
 		req.SMTPUseTLS = previousSettings.SMTPUseTLS
+	}
+
+	// 邮件服务提供商与 Resend 配置校验
+	emailProvider := previousSettings.EmailProvider
+	if emailProvider == "" {
+		emailProvider = service.EmailProviderSMTP
+	}
+	if _, sent := sentFields["email_provider"]; sent {
+		normalizedProvider, err := service.NormalizeEmailProvider(req.EmailProvider)
+		if err != nil {
+			response.BadRequest(c, err.Error())
+			return
+		}
+		emailProvider = normalizedProvider
+	}
+	if strings.ContainsAny(req.ResendAPIKey, "\r\n") {
+		response.BadRequest(c, "Resend API key must not contain line breaks")
+		return
+	}
+	req.ResendAPIKey = strings.TrimSpace(req.ResendAPIKey)
+	clearResendAPIKey := req.ClearResendAPIKey != nil && *req.ClearResendAPIKey && req.ResendAPIKey == ""
+	if clearResendAPIKey {
+		delete(omitted, service.SettingKeyResendAPIKey)
+	}
+	resendFromEmail := previousSettings.ResendFromEmail
+	if _, sent := sentFields["resend_from_email"]; sent {
+		validatedFromEmail, err := service.ValidateOptionalEmailAddress(req.ResendFromEmail, "Resend from email")
+		if err != nil {
+			response.BadRequest(c, err.Error())
+			return
+		}
+		resendFromEmail = validatedFromEmail
+	}
+	resendFromName := previousSettings.ResendFromName
+	if _, sent := sentFields["resend_from_name"]; sent {
+		validatedFromName, err := service.ValidateOptionalEmailDisplayName(req.ResendFromName, "Resend from name")
+		if err != nil {
+			response.BadRequest(c, err.Error())
+			return
+		}
+		resendFromName = validatedFromName
+	}
+	resendReplyTo := previousSettings.ResendReplyTo
+	if _, sent := sentFields["resend_reply_to"]; sent {
+		validatedReplyTo, err := service.ValidateOptionalEmailAddress(req.ResendReplyTo, "Resend reply-to email")
+		if err != nil {
+			response.BadRequest(c, err.Error())
+			return
+		}
+		resendReplyTo = validatedReplyTo
+	}
+	resendBroadcastFromEmail := previousSettings.ResendBroadcastFromEmail
+	if _, sent := sentFields["resend_broadcast_from_email"]; sent {
+		validatedBroadcastFromEmail, err := service.ValidateOptionalEmailAddress(req.ResendBroadcastFromEmail, "Resend broadcast from email")
+		if err != nil {
+			response.BadRequest(c, err.Error())
+			return
+		}
+		resendBroadcastFromEmail = validatedBroadcastFromEmail
+	}
+	resendBroadcastFromName := previousSettings.ResendBroadcastFromName
+	if _, sent := sentFields["resend_broadcast_from_name"]; sent {
+		validatedBroadcastFromName, err := service.ValidateOptionalEmailDisplayName(req.ResendBroadcastFromName, "Resend broadcast from name")
+		if err != nil {
+			response.BadRequest(c, err.Error())
+			return
+		}
+		resendBroadcastFromName = validatedBroadcastFromName
+	}
+	resendBroadcastReplyTo := previousSettings.ResendBroadcastReplyTo
+	if _, sent := sentFields["resend_broadcast_reply_to"]; sent {
+		validatedBroadcastReplyTo, err := service.ValidateOptionalEmailAddress(req.ResendBroadcastReplyTo, "Resend broadcast reply-to email")
+		if err != nil {
+			response.BadRequest(c, err.Error())
+			return
+		}
+		resendBroadcastReplyTo = validatedBroadcastReplyTo
 	}
 
 	turnstileEnabled := req.TurnstileEnabled
@@ -1334,6 +1434,70 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		receiptFooterNote = strings.TrimSpace(*req.ReceiptFooterNote)
 	}
 
+	// Trial credits & JP Tokushoho disclosure validation
+	trialCreditEnabled := previousSettings.TrialCreditEnabled
+	if req.TrialCreditEnabled != nil {
+		trialCreditEnabled = *req.TrialCreditEnabled
+	}
+	trialCreditSignupAmount := previousSettings.TrialCreditSignupAmount
+	if req.TrialCreditSignupAmount != nil {
+		if !(*req.TrialCreditSignupAmount >= 0 && *req.TrialCreditSignupAmount <= 100) {
+			response.BadRequest(c, "trial_credit_signup_amount must be between 0 and 100")
+			return
+		}
+		trialCreditSignupAmount = *req.TrialCreditSignupAmount
+	}
+	trialCreditRequireEmailVerified := previousSettings.TrialCreditRequireEmailVerified
+	if req.TrialCreditRequireEmailVerified != nil {
+		trialCreditRequireEmailVerified = *req.TrialCreditRequireEmailVerified
+	}
+	trialCreditOAuthBindAmount := previousSettings.TrialCreditOAuthBindAmount
+	if req.TrialCreditOAuthBindAmount != nil {
+		if !(*req.TrialCreditOAuthBindAmount >= 0 && *req.TrialCreditOAuthBindAmount <= 100) {
+			response.BadRequest(c, "trial_credit_oauth_bind_amount must be between 0 and 100")
+			return
+		}
+		trialCreditOAuthBindAmount = *req.TrialCreditOAuthBindAmount
+	}
+	trialCreditOAuthProviders := previousSettings.TrialCreditOAuthProviders
+	if req.TrialCreditOAuthProviders != nil {
+		rawProviders := strings.TrimSpace(*req.TrialCreditOAuthProviders)
+		if rawProviders != "" {
+			for _, item := range strings.Split(rawProviders, ",") {
+				norm := strings.ToLower(strings.TrimSpace(item))
+				if norm == "" {
+					continue
+				}
+				if norm != "google" && norm != "github" {
+					response.BadRequest(c, "trial_credit_oauth_providers may only contain google and github")
+					return
+				}
+			}
+		}
+		trialCreditOAuthProviders = service.NormalizeTrialCreditOAuthProviders(rawProviders)
+	}
+	trialCreditMaxPerUser := previousSettings.TrialCreditMaxPerUser
+	if req.TrialCreditMaxPerUser != nil {
+		if !(*req.TrialCreditMaxPerUser >= 0 && *req.TrialCreditMaxPerUser <= 100) {
+			response.BadRequest(c, "trial_credit_max_per_user must be between 0 and 100")
+			return
+		}
+		trialCreditMaxPerUser = *req.TrialCreditMaxPerUser
+	}
+	trialCreditAllowedGroupIDs := service.NormalizeTrialCreditAllowedGroupIDs(previousSettings.TrialCreditAllowedGroupIDs)
+	if req.TrialCreditAllowedGroupIDs != nil {
+		if len(*req.TrialCreditAllowedGroupIDs) > 100 {
+			response.BadRequest(c, "trial_credit_allowed_group_ids may contain at most 100 groups")
+			return
+		}
+		for _, id := range *req.TrialCreditAllowedGroupIDs {
+			if id <= 0 {
+				response.BadRequest(c, "trial_credit_allowed_group_ids must contain positive group IDs")
+				return
+			}
+		}
+		trialCreditAllowedGroupIDs = service.NormalizeTrialCreditAllowedGroupIDs(*req.TrialCreditAllowedGroupIDs)
+	}
 	jpTokushohoContentMD := previousSettings.JpTokushohoContentMD
 	if req.JpTokushohoContentMD != nil {
 		trimmed := strings.TrimSpace(*req.JpTokushohoContentMD)
@@ -1606,6 +1770,7 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		AccountSchedulingThresholds: req.AccountSchedulingThresholds,
 
 		RegistrationEnabled:                 req.RegistrationEnabled,
+		OAuthOnlyRegistration:               oauthOnlyRegistration,
 		EmailVerifyEnabled:                  req.EmailVerifyEnabled,
 		RegistrationEmailSuffixWhitelist:    req.RegistrationEmailSuffixWhitelist,
 		RegistrationEmailDomainQuotaEnabled: registrationEmailDomainQuotaEnabled,
@@ -1622,6 +1787,7 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		LoginAgreementMode:                  loginAgreementMode,
 		LoginAgreementUpdatedAt:             loginAgreementUpdatedAt,
 		LoginAgreementDocuments:             loginAgreementDocuments,
+		EmailProvider:                       emailProvider,
 		SMTPHost:                            req.SMTPHost,
 		SMTPPort:                            req.SMTPPort,
 		SMTPUsername:                        req.SMTPUsername,
@@ -1629,6 +1795,14 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		SMTPFrom:                            req.SMTPFrom,
 		SMTPFromName:                        req.SMTPFromName,
 		SMTPUseTLS:                          req.SMTPUseTLS,
+		ResendAPIKey:                        req.ResendAPIKey,
+		ClearResendAPIKey:                   clearResendAPIKey,
+		ResendFromEmail:                     resendFromEmail,
+		ResendFromName:                      resendFromName,
+		ResendReplyTo:                       resendReplyTo,
+		ResendBroadcastFromEmail:            resendBroadcastFromEmail,
+		ResendBroadcastFromName:             resendBroadcastFromName,
+		ResendBroadcastReplyTo:              resendBroadcastReplyTo,
 		TurnstileEnabled:                    req.TurnstileEnabled,
 		TurnstileSiteKey:                    req.TurnstileSiteKey,
 		TurnstileSecretKey:                  req.TurnstileSecretKey,
@@ -1768,7 +1942,14 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 			}
 			return previousSettings.AllowUserViewErrorRequests
 		}(),
-		JpTokushohoContentMD: jpTokushohoContentMD,
+		TrialCreditEnabled:              trialCreditEnabled,
+		TrialCreditSignupAmount:         trialCreditSignupAmount,
+		TrialCreditRequireEmailVerified: trialCreditRequireEmailVerified,
+		TrialCreditOAuthBindAmount:      trialCreditOAuthBindAmount,
+		TrialCreditOAuthProviders:       trialCreditOAuthProviders,
+		TrialCreditMaxPerUser:           trialCreditMaxPerUser,
+		TrialCreditAllowedGroupIDs:      trialCreditAllowedGroupIDs,
+		JpTokushohoContentMD:            jpTokushohoContentMD,
 		OpsMonitoringEnabled: func() bool {
 			if req.OpsMonitoringEnabled != nil {
 				return *req.OpsMonitoringEnabled
@@ -2280,6 +2461,7 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 
 	payload := dto.SystemSettings{
 		RegistrationEnabled:                                    updatedSettings.RegistrationEnabled,
+		OAuthOnlyRegistration:                                  updatedSettings.OAuthOnlyRegistration,
 		EmailVerifyEnabled:                                     updatedSettings.EmailVerifyEnabled,
 		RegistrationEmailSuffixWhitelist:                       updatedSettings.RegistrationEmailSuffixWhitelist,
 		RegistrationEmailDomainQuotaEnabled:                    updatedSettings.RegistrationEmailDomainQuotaEnabled,
@@ -2300,6 +2482,7 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		LoginAgreementMode:                                     updatedSettings.LoginAgreementMode,
 		LoginAgreementUpdatedAt:                                updatedSettings.LoginAgreementUpdatedAt,
 		LoginAgreementDocuments:                                loginAgreementDocumentsToDTO(updatedSettings.LoginAgreementDocuments),
+		EmailProvider:                                          updatedSettings.EmailProvider,
 		SMTPHost:                                               updatedSettings.SMTPHost,
 		SMTPPort:                                               updatedSettings.SMTPPort,
 		SMTPUsername:                                           updatedSettings.SMTPUsername,
@@ -2307,6 +2490,13 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		SMTPFrom:                                               updatedSettings.SMTPFrom,
 		SMTPFromName:                                           updatedSettings.SMTPFromName,
 		SMTPUseTLS:                                             updatedSettings.SMTPUseTLS,
+		ResendAPIKeyConfigured:                                 updatedSettings.ResendAPIKeyConfigured,
+		ResendFromEmail:                                        updatedSettings.ResendFromEmail,
+		ResendFromName:                                         updatedSettings.ResendFromName,
+		ResendReplyTo:                                          updatedSettings.ResendReplyTo,
+		ResendBroadcastFromEmail:                               updatedSettings.ResendBroadcastFromEmail,
+		ResendBroadcastFromName:                                updatedSettings.ResendBroadcastFromName,
+		ResendBroadcastReplyTo:                                 updatedSettings.ResendBroadcastReplyTo,
 		TurnstileEnabled:                                       updatedSettings.TurnstileEnabled,
 		TurnstileSiteKey:                                       updatedSettings.TurnstileSiteKey,
 		TurnstileSecretKeyConfigured:                           updatedSettings.TurnstileSecretKeyConfigured,
@@ -2551,9 +2741,16 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		CyberSessionBlockEnabled:    updatedSettings.CyberSessionBlockEnabled,
 		CyberPolicyUserAllowlist:    updatedSettings.CyberPolicyUserAllowlist,
 		CyberSessionBlockTTLSeconds: updatedSettings.CyberSessionBlockTTLSeconds,
-		AccountSchedulingThresholds: updatedSettings.AccountSchedulingThresholds,
-		AllowUserViewErrorRequests:  updatedSettings.AllowUserViewErrorRequests,
-		JpTokushohoContentMD:        updatedSettings.JpTokushohoContentMD,
+		AccountSchedulingThresholds:     updatedSettings.AccountSchedulingThresholds,
+		AllowUserViewErrorRequests:      updatedSettings.AllowUserViewErrorRequests,
+		TrialCreditEnabled:              updatedSettings.TrialCreditEnabled,
+		TrialCreditSignupAmount:         updatedSettings.TrialCreditSignupAmount,
+		TrialCreditRequireEmailVerified: updatedSettings.TrialCreditRequireEmailVerified,
+		TrialCreditOAuthBindAmount:      updatedSettings.TrialCreditOAuthBindAmount,
+		TrialCreditOAuthProviders:       updatedSettings.TrialCreditOAuthProviders,
+		TrialCreditMaxPerUser:           updatedSettings.TrialCreditMaxPerUser,
+		TrialCreditAllowedGroupIDs:      service.NormalizeTrialCreditAllowedGroupIDs(updatedSettings.TrialCreditAllowedGroupIDs),
+		JpTokushohoContentMD:            updatedSettings.JpTokushohoContentMD,
 	}
 	if fastPolicy, err := h.settingService.GetOpenAIFastPolicySettings(c.Request.Context()); err != nil {
 		slog.Error("openai_fast_policy_settings_get_failed", "error", err)

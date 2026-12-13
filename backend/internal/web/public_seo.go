@@ -74,6 +74,8 @@ var knownSPARoutes = map[string]struct{}{
 	"/key-usage":                      {},
 	seoTokushohoPath:                  {},
 	seoMarketPath:                     {},
+	"/teams":                          {},
+	"/admin/email-broadcasts":         {},
 	"/dashboard":                      {},
 	"/notifications":                  {},
 	"/tickets":                        {},
@@ -151,6 +153,7 @@ func isKnownSPARoute(path string) bool {
 		return true
 	}
 	return isSingleSegmentPath(path, "/legal/") ||
+		isSingleSegmentPath(path, "/teams/invite/") ||
 		isSingleSegmentPath(path, "/custom/")
 }
 

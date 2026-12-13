@@ -1,5 +1,11 @@
 <template>
-  <header class="public-header" :class="{ 'landing-header': isLanding }" @keydown.esc="closeMobileNavigation">
+  <header
+    class="public-header"
+    :class="{ 'landing-header': isLanding }"
+    @keydown.esc="closeMobileNavigation"
+    @pointerover="prefetchLink"
+    @focusin="prefetchLink"
+  >
     <div ref="headerRow" class="public-header-inner">
       <RouterLink :to="localizedPublicPath('/home', locale)" class="public-brand" :aria-label="t('publicSite.nav.homeLabel', { siteName })">
         <img :src="siteLogo || '/logo.svg'" alt="" />
@@ -121,6 +127,7 @@ import { onClickOutside, useResizeObserver } from '@vueuse/core'
 import ADropdown from '@arco-design/web-vue/es/dropdown'
 import '@arco-design/web-vue/es/dropdown/style/css.js'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { prefetchPath } from '@/composables/useRoutePrefetch'
 const ADoption = ADropdown.Option
 import { useI18n } from 'vue-i18n'
 import { localizedPublicPath, type LocaleCode } from '@/i18n/localeConfig'
@@ -247,6 +254,13 @@ function fitNavigation() {
   if (!fits()) header.toggleAttribute('data-hide-search', true)
   compact.value = !fits()
   header.toggleAttribute('data-compact', compact.value)
+}
+
+function prefetchLink(event: Event) {
+  const target = event.target instanceof Element ? event.target.closest('a') : null
+  if (target?.origin === window.location.origin && !target.hash) {
+    prefetchPath(target.pathname + target.search)
+  }
 }
 
 function searchModels() {

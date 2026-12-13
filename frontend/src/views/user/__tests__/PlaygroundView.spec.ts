@@ -4,10 +4,31 @@ import PlaygroundView from '../PlaygroundView.vue'
 import type { ApiKey } from '@/types'
 import type { ModelPlazaResponse } from '@/api/modelPlaza'
 
-const { listKeys, getModelPlazaMock, copyToClipboardMock } = vi.hoisted(() => ({
+const { listKeys, getModelPlazaMock, copyToClipboardMock, apiClientGetMock, authUserState } = vi.hoisted(() => ({
   listKeys: vi.fn(),
   getModelPlazaMock: vi.fn(),
   copyToClipboardMock: vi.fn().mockResolvedValue(true),
+  apiClientGetMock: vi.fn(),
+  authUserState: { balance: 10 as number },
+}))
+
+vi.mock('pinia', async (importOriginal) => ({
+  ...await importOriginal<typeof import('pinia')>(),
+  getActivePinia: () => ({}),
+}))
+
+vi.mock('@/stores/auth', () => ({
+  useAuthStore: () => ({
+    get user() {
+      return { id: 1, balance: authUserState.balance }
+    },
+  }),
+}))
+
+vi.mock('@/api/client', () => ({
+  apiClient: {
+    get: apiClientGetMock,
+  },
 }))
 
 vi.mock('vue-i18n', async (importOriginal) => ({
@@ -189,8 +210,10 @@ describe('PlaygroundView', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    authUserState.balance = 10
     listKeys.mockResolvedValue({ items: [makeKey()], total: 1, page: 1, page_size: 100, pages: 1 })
     getModelPlazaMock.mockResolvedValue(plazaFixture)
+    apiClientGetMock.mockResolvedValue({ data: { enabled: false, remaining_claimable: 0 } })
   })
 
   afterEach(() => {
@@ -511,5 +534,121 @@ describe('PlaygroundView', () => {
     expect(chatImgCall).toBeTruthy()
     expect(wrapper.findAll('[data-testid="playground-image-card"]').length).toBe(3)
     wrapper.unmount()
+  })
+
+  it('shows trial credit discovery banner when balance <= 0 and remaining_claimable > 0', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(makeModelsResponse(['gpt-4o'])) as typeof fetch
+    authUserState.balance = 0
+    apiClientGetMock.mockResolvedValueOnce({
+      data: {
+        enabled: true,
+        signup_amount: 0,
+        oauth_bind_amount: 1,
+        oauth_providers: ['google', 'github'],
+        max_per_user: 1,
+        signup_claimed: false,
+        oauth_bind_claimed: false,
+        total_claimed: 0,
+        remaining_claimable: 1,
+      },
+    })
+
+    const wrapper = mount(PlaygroundView, {
+      global: { stubs: { AppLayout: AppLayoutStub, RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+
+    const banner = wrapper.get('[data-testid="playground-trial-credit-banner"]')
+    expect(banner.text()).toContain('$1.00')
+    expect(banner.text()).toContain('Google / GitHub')
+    expect(wrapper.get('[data-testid="playground-trial-profile-link"]').attributes('href')).toBe('/profile')
+    expect(wrapper.get('[data-testid="playground-trial-purchase-link"]').attributes('href')).toBe('/purchase')
+    wrapper.unmount()
+
+    // Hidden when balance > 0
+    authUserState.balance = 5
+    apiClientGetMock.mockResolvedValueOnce({
+      data: {
+        enabled: true,
+        signup_amount: 0,
+        oauth_bind_amount: 1,
+        oauth_providers: ['google'],
+        max_per_user: 1,
+        signup_claimed: false,
+        oauth_bind_claimed: false,
+        total_claimed: 0,
+        remaining_claimable: 1,
+      },
+    })
+    const wrapperFunded = mount(PlaygroundView, {
+      global: { stubs: { AppLayout: AppLayoutStub, RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+    expect(wrapperFunded.find('[data-testid="playground-trial-credit-banner"]').exists()).toBe(false)
+    wrapperFunded.unmount()
+  })
+
+  it('shows active trial credit group restriction notice and warns when selected key is outside allowed groups', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(makeModelsResponse(['gpt-4o'])) as typeof fetch
+    authUserState.balance = 5
+
+    // Selected key is in group 2, and group 2 IS allowed -> emerald info notice without mismatch buttons
+    apiClientGetMock.mockResolvedValueOnce({
+      data: {
+        enabled: true,
+        signup_amount: 5,
+        oauth_bind_amount: 0,
+        oauth_providers: [],
+        max_per_user: 5,
+        signup_claimed: true,
+        oauth_bind_claimed: false,
+        total_claimed: 5,
+        remaining_claimable: 0,
+        remaining_trial_balance: 5,
+        allowed_group_ids: [2],
+        allowed_groups: [{ id: 2, name: 'OpenAI Discount', platform: 'openai' }],
+      },
+    })
+
+    const wrapperAllowed = mount(PlaygroundView, {
+      global: { stubs: { AppLayout: AppLayoutStub, RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+
+    const allowedNotice = wrapperAllowed.get('[data-testid="playground-trial-group-notice"]')
+    expect(allowedNotice.text()).toContain('$5.00')
+    expect(allowedNotice.text()).toContain('OpenAI Discount')
+    expect(allowedNotice.find('a[href="/keys"]').exists()).toBe(false)
+    wrapperAllowed.unmount()
+
+    // Selected key is in group 2, but only group 99 is allowed -> amber warning with switch/top-up links
+    apiClientGetMock.mockResolvedValueOnce({
+      data: {
+        enabled: true,
+        signup_amount: 5,
+        oauth_bind_amount: 0,
+        oauth_providers: [],
+        max_per_user: 5,
+        signup_claimed: true,
+        oauth_bind_claimed: false,
+        total_claimed: 5,
+        remaining_claimable: 0,
+        remaining_trial_balance: 5,
+        allowed_group_ids: [99],
+        allowed_groups: [{ id: 99, name: 'Trial Sandbox', platform: 'openai' }],
+      },
+    })
+
+    const wrapperMismatch = mount(PlaygroundView, {
+      global: { stubs: { AppLayout: AppLayoutStub, RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+
+    const mismatchNotice = wrapperMismatch.get('[data-testid="playground-trial-group-notice"]')
+    expect(mismatchNotice.text()).toContain('$5.00')
+    expect(mismatchNotice.text()).toContain('Trial Sandbox')
+    expect(mismatchNotice.find('a[href="/keys"]').exists()).toBe(true)
+    expect(mismatchNotice.find('a[href="/purchase"]').exists()).toBe(true)
+    wrapperMismatch.unmount()
   })
 })

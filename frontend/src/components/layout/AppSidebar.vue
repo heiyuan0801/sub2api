@@ -408,6 +408,7 @@ import {
   KeyRound,
   Layers,
   LifeBuoy,
+  Mail,
   Network,
   Newspaper,
   Package,
@@ -572,6 +573,7 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
   items.push(
     { path: '/keys', label: t('nav.apiKeys'), icon: KeyRound, group: 'workspace' },
     { path: '/playground', label: t('nav.playground'), icon: Terminal, group: 'workspace' },
+    { path: '/teams', label: t('nav.teams'), icon: Users, group: 'workspace' },
     { path: '/usage', label: t('nav.usage'), icon: FileText, hideInSimpleMode: true, group: 'workspace' },
     { path: '/batch-image', label: t('nav.batchImage'), icon: Image, hideInSimpleMode: true, featureFlag: flagBatchImageAccess, group: 'workspace' },
     { path: '/available-channels', label: t('nav.availableChannels'), icon: Radio, hideInSimpleMode: true, featureFlag: flagAvailableChannels, group: 'services' },
@@ -724,6 +726,7 @@ const adminNavGroups = computed((): NavSection[] => {
       ],
     },
     { path: '/admin/announcements', label: t('operations.notifications'), icon: Bell },
+    { path: '/admin/email-broadcasts', label: t('nav.emailBroadcasts'), icon: Mail },
     { path: '/admin/tickets', label: t('nav.ticketManagement'), icon: LifeBuoy },
     { path: '/admin/docs', label: t('docs.adminTitle'), icon: BookOpen, hideInSimpleMode: true },
     { path: '/admin/blog', label: t('blog.adminTitle'), icon: Newspaper, hideInSimpleMode: true },

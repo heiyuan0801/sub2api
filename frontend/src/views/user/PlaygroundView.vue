@@ -25,6 +25,78 @@
         </RouterLink>
       </div>
 
+      <!-- Free Trial Credit Discovery Banner (when balance <= 0 and claimable trial credit remains) -->
+      <div
+        v-if="showTrialCreditBanner"
+        data-testid="playground-trial-credit-banner"
+        class="card flex flex-col items-start justify-between gap-4 border-emerald-500/30 bg-emerald-50/70 p-4 sm:flex-row sm:items-center dark:border-emerald-500/25 dark:bg-emerald-500/10"
+      >
+        <div class="space-y-1">
+          <p class="text-sm font-semibold text-emerald-950 dark:text-emerald-100">
+            {{ trialBannerHeadline }}
+          </p>
+          <p class="text-xs leading-5 text-emerald-800 dark:text-emerald-200">
+            {{ copy.trialBannerSubtitle }}
+          </p>
+          <p
+            v-if="trialAllowedGroupsLabel"
+            class="text-xs leading-5 text-emerald-700/90 dark:text-emerald-300/85"
+            data-testid="playground-trial-allowed-groups-hint"
+          >
+            {{ copy.trialAllowedGroupsHint.replace('{groups}', trialAllowedGroupsLabel) }}
+          </p>
+        </div>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+          <RouterLink
+            to="/profile"
+            data-testid="playground-trial-profile-link"
+            class="btn btn-primary px-3 py-1.5 text-xs"
+          >
+            {{ copy.trialLinkProfileCta }}
+          </RouterLink>
+          <RouterLink
+            to="/purchase"
+            data-testid="playground-trial-purchase-link"
+            class="btn btn-secondary px-3 py-1.5 text-xs"
+          >
+            {{ copy.trialTopUpCta }}
+          </RouterLink>
+        </div>
+      </div>
+
+      <!-- Active Trial Credit Group Restriction Notice -->
+      <div
+        v-if="showPlaygroundTrialGroupNotice"
+        data-testid="playground-trial-group-notice"
+        :class="[
+          'card flex flex-col items-start justify-between gap-3 px-4 py-3 text-xs sm:flex-row sm:items-center',
+          selectedKeyOutsideTrialGroups
+            ? 'border-amber-500/35 bg-amber-50/75 text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100'
+            : 'border-emerald-500/30 bg-emerald-50/70 text-emerald-950 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-100',
+        ]"
+      >
+        <p class="leading-5 font-medium">
+          {{ playgroundTrialGroupNoticeText }}
+        </p>
+        <div
+          v-if="selectedKeyOutsideTrialGroups"
+          class="flex shrink-0 flex-wrap items-center gap-2"
+        >
+          <RouterLink
+            to="/keys"
+            class="btn btn-secondary px-2.5 py-1 text-xs"
+          >
+            {{ copy.goToKeys }}
+          </RouterLink>
+          <RouterLink
+            to="/purchase"
+            class="btn btn-primary px-2.5 py-1 text-xs"
+          >
+            {{ copy.trialTopUpCta }}
+          </RouterLink>
+        </div>
+      </div>
+
       <!-- Studio Top Toolbar -->
       <div class="card p-3.5 sm:p-4">
         <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
@@ -792,6 +864,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { getActivePinia } from 'pinia'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
@@ -839,9 +912,11 @@ import {
   resolveEffectiveProtocol,
 } from '@/components/playground/playgroundUtils'
 import { keysAPI } from '@/api'
+import { apiClient } from '@/api/client'
 import { getModelPlaza, type ModelPlazaGroup } from '@/api/modelPlaza'
 import { buildGatewayUrl } from '@/api/url'
 import { useAppStore } from '@/stores/app'
+import { useAuthStore } from '@/stores/auth'
 import { useOptionalPublicCacheStore } from '@/stores/publicCache'
 import type { ApiKey } from '@/types'
 import { BILLING_MODE_IMAGE, BILLING_MODE_TOKEN } from '@/constants/channel'
@@ -850,6 +925,21 @@ import { maskApiKey } from '@/utils/maskApiKey'
 import { sanitizeUrl } from '@/utils/url'
 import { normalizeGatewayRoot } from '@/features/overseas/growthCopy'
 import { formatTemplatePercent, getWave2Copy } from '@/features/overseas/playgroundCopy'
+
+interface TrialCreditStatus {
+  enabled: boolean
+  signup_amount: number
+  oauth_bind_amount: number
+  oauth_providers: string[] | string
+  max_per_user: number
+  signup_claimed: boolean
+  oauth_bind_claimed: boolean
+  total_claimed: number
+  remaining_claimable: number
+  remaining_trial_balance?: number
+  allowed_group_ids?: number[]
+  allowed_groups?: Array<{ id: number; name: string; platform: string }>
+}
 
 interface PlazaPricingLookup {
   name: string
@@ -870,6 +960,7 @@ const i18n = useI18n()
 const copy = computed(() => getWave2Copy(i18n.locale).playground)
 const studioCopy = computed(() => copy.value.studio)
 const appStore = useAppStore()
+const authStore = getActivePinia() ? useAuthStore() : null
 const publicCache = useOptionalPublicCacheStore()
 
 // Core studio state
@@ -882,6 +973,7 @@ const chatLightboxSrc = ref<string | null>(null)
 // Keys & Models
 const apiKeys = ref<ApiKey[]>([])
 const plazaGroups = ref<ModelPlazaGroup[]>(publicCache?.peekModelPlaza(i18n.locale.value)?.groups ?? [])
+const trialCreditStatus = ref<TrialCreditStatus | null>(null)
 
 const selectedKeyId = ref<number | ''>('')
 const selectedModelId = ref('')
@@ -944,6 +1036,88 @@ const lastAssistantIndex = computed(() => {
     if (chatMessages.value[i].role === 'assistant') return i
   }
   return -1
+})
+
+// Trial credit banner (preserved intact)
+const showTrialCreditBanner = computed(() => {
+  const statusData = trialCreditStatus.value
+  if (!statusData?.enabled || !(statusData.remaining_claimable > 0)) return false
+  const balance = authStore?.user?.balance
+  if (typeof balance !== 'number') return false
+  return balance <= 0
+})
+
+function formatTrialProviders(raw: string[] | string | undefined): string {
+  const list = Array.isArray(raw)
+    ? raw
+    : typeof raw === 'string'
+      ? raw.split(',')
+      : []
+  const names = list
+    .map(item => item.trim().toLowerCase())
+    .filter(Boolean)
+    .map(item => (item === 'google' ? 'Google' : item === 'github' ? 'GitHub' : item))
+  const unique = [...new Set(names)]
+  if (unique.length === 0) return ''
+  if (unique.length === 1) return unique[0]
+  return unique.join(' / ')
+}
+
+const trialBannerHeadline = computed(() => {
+  const statusData = trialCreditStatus.value
+  if (!statusData) return ''
+  const amount = statusData.remaining_claimable.toFixed(2)
+  const providers = formatTrialProviders(statusData.oauth_providers)
+  if (!statusData.oauth_bind_claimed && statusData.oauth_bind_amount > 0 && providers) {
+    return copy.value.trialBannerTitleTemplate
+      .replace('{amount}', amount)
+      .replace('{providers}', providers)
+  }
+  return copy.value.trialBannerGenericTemplate.replace('{amount}', amount)
+})
+
+const trialAllowedGroupsLabel = computed(() => {
+  const groups = trialCreditStatus.value?.allowed_groups || []
+  return groups
+    .map(item => item.name?.trim())
+    .filter((name): name is string => Boolean(name))
+    .join(', ')
+})
+
+const remainingTrialCredit = computed(() => {
+  const raw = trialCreditStatus.value?.remaining_trial_balance ?? 0
+  if (!Number.isFinite(raw) || raw <= 0) return 0
+  const balance = authStore?.user?.balance
+  if (typeof balance === 'number' && Number.isFinite(balance)) {
+    if (balance <= 0) return 0
+    return Math.min(raw, balance)
+  }
+  return raw
+})
+
+const showPlaygroundTrialGroupNotice = computed(
+  () => remainingTrialCredit.value > 0 && trialAllowedGroupsLabel.value.length > 0,
+)
+
+const selectedKeyOutsideTrialGroups = computed(() => {
+  if (!showPlaygroundTrialGroupNotice.value) return false
+  const key = selectedKey.value
+  if (!key) return false
+  const allowedIds = new Set(trialCreditStatus.value?.allowed_group_ids ?? [])
+  if (allowedIds.size === 0) return false
+  if (key.is_aggregate && key.aggregate_group_ids?.length) {
+    return !key.aggregate_group_ids.some(gid => allowedIds.has(gid))
+  }
+  return key.group_id == null || !allowedIds.has(key.group_id)
+})
+
+const playgroundTrialGroupNoticeText = computed(() => {
+  const template = selectedKeyOutsideTrialGroups.value
+    ? copy.value.trialActiveGroupMismatchTemplate
+    : copy.value.trialActiveGroupInfoTemplate
+  return template
+    .replace('{amount}', remainingTrialCredit.value.toFixed(2))
+    .replace('{groups}', trialAllowedGroupsLabel.value)
 })
 
 function formatPricePerM(perToken: number | null): string | null {
@@ -2018,13 +2192,17 @@ onMounted(async () => {
           },
         })
       : getModelPlaza()
-    const [keysResult, plazaResult] = await Promise.allSettled([
+    const [keysResult, plazaResult, trialResult] = await Promise.allSettled([
       keysAPI.list(1, 100),
       plazaPromise,
+      apiClient.get<TrialCreditStatus>('/user/trial-credit-status'),
     ])
     if (plazaController.signal.aborted) return
     if (plazaResult.status === 'fulfilled') {
       plazaGroups.value = plazaResult.value.groups ?? []
+    }
+    if (trialResult.status === 'fulfilled' && trialResult.value?.data) {
+      trialCreditStatus.value = trialResult.value.data
     }
     if (keysResult.status === 'fulfilled') {
       apiKeys.value = keysResult.value.items ?? []

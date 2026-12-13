@@ -20,6 +20,13 @@
         :show-divider="false"
         @start="handleOAuthStart"
       />
+      <DingTalkOAuthSection
+        v-if="dingtalkOAuthEnabled"
+        :disabled="registrationActionDisabled"
+        :aff-code="formData.aff_code"
+        :show-divider="false"
+        @start="handleOAuthStart"
+      />
       <WechatOAuthSection
         v-if="wechatOAuthEnabled"
         :disabled="registrationActionDisabled"
@@ -48,6 +55,16 @@
         </p>
       </div>
 
+      <!-- Trial Credit Incentive Badge (when enabled in public settings) -->
+      <div
+        v-if="registrationEnabled && trialCreditBadgeText"
+        data-testid="register-trial-credit-badge"
+        class="flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-50/75 px-3.5 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200"
+      >
+        <Icon name="gift" size="sm" class="shrink-0 text-emerald-600 dark:text-emerald-400" />
+        <span>{{ trialCreditBadgeText }}</span>
+      </div>
+
       <!-- Registration Disabled Message -->
       <div
         v-if="!registrationEnabled && settingsLoaded"
@@ -61,6 +78,133 @@
             {{ t('auth.registrationDisabled') }}
           </p>
         </div>
+      </div>
+
+      <!-- Third-Party OAuth Only Registration Panel -->
+      <div
+        v-else-if="oauthOnlyRegistration"
+        data-testid="oauth-only-registration-panel"
+        class="space-y-5"
+      >
+        <div
+          v-if="showOAuthLogin"
+          class="rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-800/50 dark:bg-blue-900/20"
+        >
+          <div class="flex items-start gap-3">
+            <div class="flex-shrink-0">
+              <Icon name="infoCircle" size="md" class="text-blue-500" />
+            </div>
+            <p class="text-sm text-blue-700 dark:text-blue-300">
+              {{ t('publicSite.auth.registerOAuthOnlyNotice') }}
+            </p>
+          </div>
+        </div>
+        <div
+          v-else
+          data-testid="oauth-only-no-providers"
+          class="rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800/50 dark:bg-amber-900/20"
+        >
+          <div class="flex items-start gap-3">
+            <div class="flex-shrink-0">
+              <Icon name="exclamationCircle" size="md" class="text-amber-500" />
+            </div>
+            <p class="text-sm text-amber-700 dark:text-amber-400">
+              {{ t('publicSite.auth.registerOAuthOnlyNoProviders') }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Affiliate Invitation Code Input (Optional) -->
+        <div v-if="affiliateEnabled && !invitationCodeEnabled" data-testid="affiliate-invitation-field">
+          <label for="affiliate_code" class="input-label">
+            {{ t('auth.invitationCodeLabel') }}
+            <span class="ml-1 text-xs font-normal text-gray-400 dark:text-dark-500">({{ t('common.optional') }})</span>
+          </label>
+          <div class="relative">
+            <UiInput
+              id="affiliate_code"
+              v-model="formData.aff_code"
+              type="text"
+              :disabled="registrationActionDisabled"
+              class="input"
+              :placeholder="t('auth.invitationCodePlaceholder')"
+            />
+          </div>
+        </div>
+
+        <!-- Promo Code Input (Optional) -->
+        <div v-if="promoCodeEnabled">
+          <label for="promo_code" class="input-label">
+            {{ t('auth.promoCodeLabel') }}
+            <span class="ml-1 text-xs font-normal text-gray-400 dark:text-dark-500">({{ t('common.optional') }})</span>
+          </label>
+          <div class="relative">
+            <UiInput
+              id="promo_code"
+              v-model="formData.promo_code"
+              type="text"
+              :disabled="registrationActionDisabled"
+              class="input pr-10"
+              :class="{
+                'border-green-500 focus:border-green-500 focus:ring-green-500': promoValidation.valid,
+                'border-red-500 focus:border-red-500 focus:ring-red-500': promoValidation.invalid
+              }"
+              :placeholder="t('auth.promoCodePlaceholder')"
+              @input="handlePromoCodeInput"
+            />
+            <div v-if="promoValidating" class="absolute inset-y-0 right-0 flex items-center pr-3.5">
+              <svg class="h-4 w-4 animate-spin text-gray-400" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+            </div>
+            <div v-else-if="promoValidation.valid" class="absolute inset-y-0 right-0 flex items-center pr-3.5">
+              <Icon name="checkCircle" size="md" class="text-green-500" />
+            </div>
+            <div v-else-if="promoValidation.invalid" class="absolute inset-y-0 right-0 flex items-center pr-3.5">
+              <Icon name="exclamationCircle" size="md" class="text-red-500" />
+            </div>
+          </div>
+          <transition name="fade">
+            <div v-if="promoValidation.valid" class="mt-2 flex items-center gap-2 rounded-lg bg-green-50 px-3 py-2 dark:bg-green-900/20">
+              <Icon name="gift" size="sm" class="text-green-600 dark:text-green-400" />
+              <span class="text-sm text-green-700 dark:text-green-400">
+                {{ t('auth.promoCodeValid', { amount: promoValidation.bonusAmount?.toFixed(2) }) }}
+              </span>
+            </div>
+          </transition>
+        </div>
+
+        <!-- Action Captcha Widget for OAuth Start (Tencent / Aliyun) -->
+        <div v-if="actionCaptchaEnabled" data-testid="registration-turnstile">
+          <TurnstileWidget
+            ref="turnstileRef"
+            :turnstile-enabled="false"
+            :turnstile-site-key="turnstileSiteKey"
+            :tencent-enabled="tencentCaptchaEnabled"
+            :tencent-app-id="tencentCaptchaAppId"
+            :tencent-region="tencentCaptchaRegion"
+            :aliyun-enabled="aliyunCaptchaEnabled"
+            :aliyun-scene-id="aliyunCaptchaSceneId"
+            :aliyun-prefix="aliyunCaptchaPrefix"
+            :aliyun-region="aliyunCaptchaRegion"
+            @verify="onTurnstileVerify"
+            @expire="onTurnstileExpire"
+            @error="onTurnstileError"
+          />
+        </div>
+
+        <LoginAgreementPrompt
+          v-if="loginAgreementEnabled"
+          :accepted="agreementAccepted"
+          :documents="loginAgreementDocuments"
+          :mode="loginAgreementMode"
+          :updated-at="loginAgreementUpdatedAt"
+          :visible="showAgreementModal"
+          @accept="acceptLoginAgreement"
+          @reject="rejectLoginAgreement"
+          @open="showAgreementModal = true"
+        />
       </div>
 
       <!-- Registration Form -->
@@ -357,6 +501,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { AuthLayout } from '@/components/layout'
 import LinuxDoOAuthSection from '@/components/auth/LinuxDoOAuthSection.vue'
+import DingTalkOAuthSection from '@/components/auth/DingTalkOAuthSection.vue'
 import OidcOAuthSection from '@/components/auth/OidcOAuthSection.vue'
 import WechatOAuthSection from '@/components/auth/WechatOAuthSection.vue'
 import EmailOAuthButtons from '@/components/auth/EmailOAuthButtons.vue'
@@ -386,6 +531,7 @@ import {
   resolveAffiliateReferralCode
 } from '@/utils/oauthAffiliate'
 import type { LoginAgreementDocument } from '@/types'
+import { getGrowthCopy } from '@/features/overseas/growthCopy'
 
 const { t, locale } = useI18n()
 const LOGIN_AGREEMENT_STORAGE_KEY = 'sub2api_login_agreement_consent'
@@ -408,6 +554,9 @@ const confirmPassword = ref('')
 
 // Public settings
 const registrationEnabled = ref<boolean>(true)
+const oauthOnlyRegistration = ref<boolean>(
+  appStore.cachedPublicSettings?.oauth_only_registration === true
+)
 const emailVerifyEnabled = ref<boolean>(false)
 // Public settings are injected into the app store before Vue mounts. Use that
 // value for the first render so a disabled promo-code field never flashes
@@ -416,6 +565,7 @@ const emailVerifyEnabled = ref<boolean>(false)
 const promoCodeEnabled = ref<boolean>(
   appStore.cachedPublicSettings?.promo_code_enabled === true
 )
+const trialCreditSettings = ref(appStore.cachedPublicSettings)
 const invitationCodeEnabled = ref<boolean>(false)
 const affiliateEnabled = ref<boolean>(false)
 const turnstileEnabled = ref<boolean>(false)
@@ -429,6 +579,7 @@ const aliyunCaptchaPrefix = ref<string>('')
 const aliyunCaptchaRegion = ref<string>('cn')
 const siteName = ref<string>('Sub2API')
 const linuxdoOAuthEnabled = ref<boolean>(false)
+const dingtalkOAuthEnabled = ref<boolean>(false)
 const wechatOAuthEnabled = ref<boolean>(false)
 const oidcOAuthEnabled = ref<boolean>(false)
 const oidcOAuthProviderName = ref<string>('OIDC')
@@ -518,6 +669,7 @@ const validationToastMessage = computed(() =>
 const showOAuthLogin = computed(
   () =>
     linuxdoOAuthEnabled.value ||
+    dingtalkOAuthEnabled.value ||
     wechatOAuthEnabled.value ||
     oidcOAuthEnabled.value ||
     githubOAuthEnabled.value ||
@@ -534,9 +686,39 @@ const registrationActionDisabled = computed(
 
 const pageCopy = computed(() => ({
   heading: t('publicSite.auth.registerHeading'),
-  subtitle: t(showOAuthLogin.value ? 'publicSite.auth.registerSocialSubtitle' : 'publicSite.auth.registerEmailSubtitle'),
+  subtitle: t(
+    oauthOnlyRegistration.value
+      ? 'publicSite.auth.registerOAuthOnlySubtitle'
+      : showOAuthLogin.value
+        ? 'publicSite.auth.registerSocialSubtitle'
+        : 'publicSite.auth.registerEmailSubtitle'
+  ),
   submit: emailVerifyEnabled.value ? t('auth.continue') : t('publicSite.auth.registerSubmit')
 }))
+
+const trialCreditUpToAmount = computed(() => {
+  const settings = trialCreditSettings.value
+  if (!settings?.trial_credit_enabled) return 0
+  const signup = Math.max(0, Number(settings.trial_credit_signup_amount) || 0)
+  const providers = (settings.trial_credit_oauth_providers ?? 'google,github').split(',')
+  const canEarnBindBonus =
+    (settings.google_oauth_enabled && providers.includes('google')) ||
+    (settings.github_oauth_enabled && providers.includes('github'))
+  const oauth = canEarnBindBonus ? Math.max(0, Number(settings.trial_credit_oauth_bind_amount) || 0) : 0
+  const combined = signup + oauth
+  if (combined <= 0) return 0
+  // Older settings payloads omitted the cap. An explicit zero disables grants.
+  const cap = settings.trial_credit_max_per_user
+  return cap == null ? combined : Math.min(combined, Math.max(0, cap))
+})
+
+const trialCreditBadgeText = computed(() => {
+  if (trialCreditUpToAmount.value <= 0) return ''
+  return getGrowthCopy(locale).registerTrial.badgeTemplate.replace(
+    '{amount}',
+    trialCreditUpToAmount.value.toFixed(2),
+  )
+})
 
 watch(validationToastMessage, (value, previousValue) => {
   if (value && value !== previousValue) {
@@ -560,6 +742,7 @@ onMounted(async () => {
   try {
     const settings = await getPublicSettings()
     registrationEnabled.value = settings.registration_enabled
+    oauthOnlyRegistration.value = settings.oauth_only_registration === true
     emailVerifyEnabled.value = settings.email_verify_enabled
     promoCodeEnabled.value = settings.promo_code_enabled
     invitationCodeEnabled.value = settings.invitation_code_enabled
@@ -575,11 +758,13 @@ onMounted(async () => {
     aliyunCaptchaRegion.value = settings.aliyun_captcha_region || 'cn'
     siteName.value = settings.site_name || 'Sub2API'
     linuxdoOAuthEnabled.value = settings.linuxdo_oauth_enabled
+    dingtalkOAuthEnabled.value = settings.dingtalk_oauth_enabled === true
     wechatOAuthEnabled.value = isWeChatWebOAuthEnabled(settings)
     oidcOAuthEnabled.value = settings.oidc_oauth_enabled
     oidcOAuthProviderName.value = settings.oidc_oauth_provider_name || 'OIDC'
     githubOAuthEnabled.value = settings.github_oauth_enabled
     googleOAuthEnabled.value = settings.google_oauth_enabled
+    trialCreditSettings.value = settings
     registrationEmailSuffixWhitelist.value = normalizeRegistrationEmailSuffixWhitelist(
       settings.registration_email_suffix_whitelist || []
     )
@@ -998,6 +1183,12 @@ async function handleRegister(): Promise<void> {
   // Clear previous error
   errorMessage.value = ''
 
+  if (oauthOnlyRegistration.value) {
+    errorMessage.value = t('auth.errors.OAUTH_ONLY_REGISTRATION')
+    appStore.showError(errorMessage.value)
+    return
+  }
+
   // Validate form
   if (!validateForm()) {
     return
@@ -1114,11 +1305,15 @@ async function handleRegister(): Promise<void> {
 }
 
 function buildRegistrationErrorMessage(error: unknown, fallback: string): string {
-  if (extractApiErrorCode(error) === 'EMAIL_DOMAIN_REGISTRATION_LIMIT') {
+  const code = extractApiErrorCode(error)
+  if (code === 'EMAIL_DOMAIN_REGISTRATION_LIMIT') {
     return t('auth.emailDomainRegistrationLimit')
   }
-  if (extractApiErrorCode(error) === 'EMAIL_BLOCKED') {
+  if (code === 'EMAIL_BLOCKED') {
     return t('auth.errors.EMAIL_BLOCKED')
+  }
+  if (code === 'OAUTH_ONLY_REGISTRATION') {
+    return t('auth.errors.OAUTH_ONLY_REGISTRATION')
   }
   return buildAuthErrorMessage(error, { fallback })
 }

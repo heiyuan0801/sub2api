@@ -368,8 +368,9 @@ export default {
         body: '{siteName} 仅使用维持登录会话、安全令牌、界面主题与语言偏好所需的必要 Cookie 与本地存储，不使用任何第三方广告追踪器或跨站行为追踪 Cookie。',
       },
       dataRights: {
-        title: '6. 账户数据管理',
+        title: '6. 您的数据控制权与 GDPR 自助服务',
         body: '您可随时在个人资料页修改或清空账单信息、立即吊销 API 密钥，或联系 {siteName} 支持团队咨询隐私相关问题。',
+        gdprSelfService: '您可在个人资料页导出 JSON 格式的账户数据或永久注销账户。注销后仍保留订单和防止重复领取试用金所需的记录。',
         managePrivacyCta: '前往个人资料管理隐私与数据',
       },
     },

@@ -165,9 +165,12 @@ export default {
   nav: {
     dashboard: 'Dashboard',
     announcements: 'Announcements',
+    emailBroadcasts: 'Email Broadcasts',
     apiKeys: 'API Keys',
     playground: 'Playground',
     playgroundDescription: 'Test AI models live with streaming telemetry and cost savings preview',
+    teams: 'Teams',
+    teamsDescription: 'Share a USD balance, allocate key quotas and track usage by member',
     batchImage: 'Batch Images',
     usage: 'Usage',
     redeem: 'Redeem',
@@ -264,6 +267,8 @@ export default {
     errors: {
       USER_NOT_ACTIVE: 'Account has been disabled.',
       EMAIL_BLOCKED: 'This email address is not allowed. Please use a different one.',
+      OAUTH_ONLY_REGISTRATION:
+        'Direct email registration is disabled. Please register using a third-party sign-in provider.',
     },
     registrationFailed: 'Registration failed. Please try again.',
     emailDomainRegistrationLimit:

@@ -178,6 +178,12 @@
         :show-model-plaza="showModelPlazaEntry"
         :show-monitor="showMonitor"
       />
+      <GatewaySavingsCalculator
+        v-if="canLoadFeaturedModel && marketGroups.length"
+        :groups="marketGroups"
+        :start-path="startPath"
+        :is-authenticated="isAuthenticated"
+      />
       <GatewayHomeDetails
         :site-name="siteName"
         :providers="providers"
@@ -200,10 +206,12 @@
 <script setup lang="ts">
 import { ArrowRight, Check, Download, Newspaper } from '@lucide/vue'
 
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import { ref, computed, defineAsyncComponent, onMounted, onBeforeUnmount, watch } from 'vue'
 import { getActivePinia } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { localizedPublicPath } from '@/i18n/localeConfig'
+import { providerPricingPath } from '@/utils/providerPricing'
+import { platformLabel } from '@/utils/platformColors'
 import { useAuthStore, useAppStore } from '@/stores'
 import { useThemeStore } from '@/stores/theme'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
@@ -218,6 +226,8 @@ import { sanitizeUrl } from '@/utils/url'
 import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
 import { getModelPlaza, type ModelPlazaResponse, type PlazaModel } from '@/api/modelPlaza'
 import { BILLING_MODE_TOKEN } from '@/constants/channel'
+
+const GatewaySavingsCalculator = defineAsyncComponent(() => import('@/components/public/home/GatewaySavingsCalculator.vue'))
 
 const { t, locale } = useI18n()
 const authStore = useAuthStore()
@@ -267,7 +277,13 @@ const catalogModels = computed(() => {
 const providers = computed(() => {
   const counts = new Map<string, number>()
   for (const model of catalogModels.value) counts.set(model.platform, (counts.get(model.platform) ?? 0) + 1)
-  return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count)
+  return [...counts].map(([name, count]) => ({
+    name,
+    count,
+    path: modelPlazaRequiresAuth.value || appStore.backendModeEnabled
+      ? localizedPublicPath(`/model-plaza?${new URLSearchParams({ search: platformLabel(name) })}`, locale.value)
+      : providerPricingPath(name, locale.value),
+  })).sort((a, b) => b.count - a.count)
 })
 const showMonitor = computed(() => isFeatureFlagEnabled(FeatureFlags.channelMonitor))
 const catalogStats = computed(() => [
@@ -276,7 +292,7 @@ const catalogStats = computed(() => [
   { value: catalogModels.value.length, label: t('publicSite.market.availableModels') },
   { value: providers.value.length, label: t('publicSite.market.providers') },
 ])
-const modelLink = (search: string) => localizedPublicPath(`/model-plaza?${new URLSearchParams({ search })}`, locale.value)
+const modelLink = (name: string) => localizedPublicPath(`/models/${encodeURIComponent(name)}`, locale.value)
 const canLoadFeaturedModel = computed(() =>
   !hasHomeContent.value && !compactHomeEnabled.value && showModelPlazaEntry.value &&
   (!appStore.backendModeEnabled || authStore.isAdmin)

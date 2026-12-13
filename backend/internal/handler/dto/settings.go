@@ -29,6 +29,7 @@ type CustomEndpoint struct {
 // SystemSettings represents the admin settings API response payload.
 type SystemSettings struct {
 	RegistrationEnabled                 bool                     `json:"registration_enabled"`
+	OAuthOnlyRegistration               bool                     `json:"oauth_only_registration"`
 	EmailVerifyEnabled                  bool                     `json:"email_verify_enabled"`
 	RegistrationEmailSuffixWhitelist    []string                 `json:"registration_email_suffix_whitelist"`
 	RegistrationEmailDomainQuotaEnabled bool                     `json:"registration_email_domain_quota_enabled"`
@@ -50,6 +51,7 @@ type SystemSettings struct {
 	LoginAgreementUpdatedAt             string                   `json:"login_agreement_updated_at"`
 	LoginAgreementDocuments             []LoginAgreementDocument `json:"login_agreement_documents"`
 
+	EmailProvider          string `json:"email_provider"`
 	SMTPHost               string `json:"smtp_host"`
 	SMTPPort               int    `json:"smtp_port"`
 	SMTPUsername           string `json:"smtp_username"`
@@ -57,6 +59,13 @@ type SystemSettings struct {
 	SMTPFrom               string `json:"smtp_from_email"`
 	SMTPFromName           string `json:"smtp_from_name"`
 	SMTPUseTLS             bool   `json:"smtp_use_tls"`
+	ResendAPIKeyConfigured   bool   `json:"resend_api_key_configured"`
+	ResendFromEmail          string `json:"resend_from_email"`
+	ResendFromName           string `json:"resend_from_name"`
+	ResendReplyTo            string `json:"resend_reply_to"`
+	ResendBroadcastFromEmail string `json:"resend_broadcast_from_email"`
+	ResendBroadcastFromName  string `json:"resend_broadcast_from_name"`
+	ResendBroadcastReplyTo   string `json:"resend_broadcast_reply_to"`
 
 	TurnstileEnabled                       bool     `json:"turnstile_enabled"`
 	TurnstileSiteKey                       string   `json:"turnstile_site_key"`
@@ -366,7 +375,15 @@ type SystemSettings struct {
 	// 允许终端用户在用量页查看自己的失败请求
 	AllowUserViewErrorRequests bool `json:"allow_user_view_error_requests"`
 
-	JpTokushohoContentMD string `json:"jp_tokushoho_content_md"`
+	// Admin-configurable trial credits & JP Tokushoho legal disclosure
+	TrialCreditEnabled              bool    `json:"trial_credit_enabled"`
+	TrialCreditSignupAmount         float64 `json:"trial_credit_signup_amount"`
+	TrialCreditRequireEmailVerified bool    `json:"trial_credit_require_email_verified"`
+	TrialCreditOAuthBindAmount      float64 `json:"trial_credit_oauth_bind_amount"`
+	TrialCreditOAuthProviders       string  `json:"trial_credit_oauth_providers"`
+	TrialCreditMaxPerUser           float64 `json:"trial_credit_max_per_user"`
+	TrialCreditAllowedGroupIDs      []int64 `json:"trial_credit_allowed_group_ids"`
+	JpTokushohoContentMD            string  `json:"jp_tokushoho_content_md"`
 }
 
 type DefaultSubscriptionSetting struct {
@@ -376,6 +393,7 @@ type DefaultSubscriptionSetting struct {
 
 type PublicSettings struct {
 	RegistrationEnabled                 bool                     `json:"registration_enabled"`
+	OAuthOnlyRegistration               bool                     `json:"oauth_only_registration"`
 	EmailVerifyEnabled                  bool                     `json:"email_verify_enabled"`
 	ForceEmailOnThirdPartySignup        bool                     `json:"force_email_on_third_party_signup"`
 	RegistrationEmailSuffixWhitelist    []string                 `json:"registration_email_suffix_whitelist"`
@@ -465,10 +483,16 @@ type PublicSettings struct {
 
 	AllowUserViewErrorRequests bool `json:"allow_user_view_error_requests"`
 
-	JpTokushohoContentMD   string `json:"jp_tokushoho_content_md"`
-	ReceiptMerchantName    string `json:"receipt_merchant_name"`
-	ReceiptMerchantAddress string `json:"receipt_merchant_address"`
-	ReceiptMerchantEmail   string `json:"receipt_merchant_email"`
+	TrialCreditEnabled         bool    `json:"trial_credit_enabled"`
+	TrialCreditSignupAmount    float64 `json:"trial_credit_signup_amount"`
+	TrialCreditOAuthBindAmount float64 `json:"trial_credit_oauth_bind_amount"`
+	TrialCreditOAuthProviders  string  `json:"trial_credit_oauth_providers"`
+	TrialCreditMaxPerUser      float64 `json:"trial_credit_max_per_user"`
+	TrialCreditAllowedGroupIDs []int64 `json:"trial_credit_allowed_group_ids"`
+	JpTokushohoContentMD       string  `json:"jp_tokushoho_content_md"`
+	ReceiptMerchantName        string  `json:"receipt_merchant_name"`
+	ReceiptMerchantAddress     string  `json:"receipt_merchant_address"`
+	ReceiptMerchantEmail       string  `json:"receipt_merchant_email"`
 }
 
 type LoginAgreementDocument struct {

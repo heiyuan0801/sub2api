@@ -2,6 +2,7 @@ package admin
 
 import (
 	"log/slog"
+	"slices"
 
 	"github.com/Wei-Shaw/sub2api/internal/handler/dto"
 	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
@@ -34,6 +35,9 @@ func diffSettings(before *service.SystemSettings, after *service.SystemSettings,
 	changed := make([]string, 0, 20)
 	if before.RegistrationEnabled != after.RegistrationEnabled {
 		changed = append(changed, "registration_enabled")
+	}
+	if before.OAuthOnlyRegistration != after.OAuthOnlyRegistration {
+		changed = append(changed, "oauth_only_registration")
 	}
 	if before.EmailVerifyEnabled != after.EmailVerifyEnabled {
 		changed = append(changed, "email_verify_enabled")
@@ -80,6 +84,9 @@ func diffSettings(before *service.SystemSettings, after *service.SystemSettings,
 	if !equalLoginAgreementDocuments(before.LoginAgreementDocuments, after.LoginAgreementDocuments) {
 		changed = append(changed, "login_agreement_documents")
 	}
+	if before.EmailProvider != after.EmailProvider {
+		changed = append(changed, "email_provider")
+	}
 	if before.SMTPHost != after.SMTPHost {
 		changed = append(changed, "smtp_host")
 	}
@@ -100,6 +107,27 @@ func diffSettings(before *service.SystemSettings, after *service.SystemSettings,
 	}
 	if before.SMTPUseTLS != after.SMTPUseTLS {
 		changed = append(changed, "smtp_use_tls")
+	}
+	if req.ResendAPIKey != "" || (req.ClearResendAPIKey != nil && *req.ClearResendAPIKey && before.ResendAPIKeyConfigured && !after.ResendAPIKeyConfigured) {
+		changed = append(changed, "resend_api_key")
+	}
+	if before.ResendFromEmail != after.ResendFromEmail {
+		changed = append(changed, "resend_from_email")
+	}
+	if before.ResendFromName != after.ResendFromName {
+		changed = append(changed, "resend_from_name")
+	}
+	if before.ResendReplyTo != after.ResendReplyTo {
+		changed = append(changed, "resend_reply_to")
+	}
+	if before.ResendBroadcastFromEmail != after.ResendBroadcastFromEmail {
+		changed = append(changed, "resend_broadcast_from_email")
+	}
+	if before.ResendBroadcastFromName != after.ResendBroadcastFromName {
+		changed = append(changed, "resend_broadcast_from_name")
+	}
+	if before.ResendBroadcastReplyTo != after.ResendBroadcastReplyTo {
+		changed = append(changed, "resend_broadcast_reply_to")
 	}
 	if before.TurnstileEnabled != after.TurnstileEnabled {
 		changed = append(changed, "turnstile_enabled")
@@ -355,6 +383,27 @@ func diffSettings(before *service.SystemSettings, after *service.SystemSettings,
 	}
 	if before.ReceiptFooterNote != after.ReceiptFooterNote {
 		changed = append(changed, "receipt_footer_note")
+	}
+	if before.TrialCreditEnabled != after.TrialCreditEnabled {
+		changed = append(changed, "trial_credit_enabled")
+	}
+	if before.TrialCreditSignupAmount != after.TrialCreditSignupAmount {
+		changed = append(changed, "trial_credit_signup_amount")
+	}
+	if before.TrialCreditRequireEmailVerified != after.TrialCreditRequireEmailVerified {
+		changed = append(changed, "trial_credit_require_email_verified")
+	}
+	if before.TrialCreditOAuthBindAmount != after.TrialCreditOAuthBindAmount {
+		changed = append(changed, "trial_credit_oauth_bind_amount")
+	}
+	if before.TrialCreditOAuthProviders != after.TrialCreditOAuthProviders {
+		changed = append(changed, "trial_credit_oauth_providers")
+	}
+	if before.TrialCreditMaxPerUser != after.TrialCreditMaxPerUser {
+		changed = append(changed, "trial_credit_max_per_user")
+	}
+	if !slices.Equal(before.TrialCreditAllowedGroupIDs, after.TrialCreditAllowedGroupIDs) {
+		changed = append(changed, "trial_credit_allowed_group_ids")
 	}
 	if before.JpTokushohoContentMD != after.JpTokushohoContentMD {
 		changed = append(changed, "jp_tokushoho_content_md")

@@ -82,6 +82,50 @@ func TestSettingHandler_GetPublicSettings_ExposesForceEmailOnThirdPartySignup(t 
 	require.True(t, resp.Data.ForceEmailOnThirdPartySignup)
 }
 
+func TestSettingHandler_GetPublicSettings_TrialCreditCapMatchesInjection(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	for _, tc := range []struct {
+		name string
+		raw  string
+		want float64
+	}{
+		{"missing uses grant default", "", 1},
+		{"custom", "0.75", 0.75},
+		{"zero disables grants", "0", 0},
+		{"clamped", "101", 100},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			values := map[string]string{
+				service.SettingKeyTrialCreditEnabled: "true",
+				service.SettingKeyResendAPIKey:       "private-test-value",
+			}
+			if tc.raw != "" {
+				values[service.SettingKeyTrialCreditMaxPerUser] = tc.raw
+			}
+			svc := service.NewSettingService(&settingHandlerPublicRepoStub{values: values}, &config.Config{})
+			recorder := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(recorder)
+			c.Request = httptest.NewRequest(http.MethodGet, "/api/v1/settings/public", nil)
+			NewSettingHandler(svc, "test-version").GetPublicSettings(c)
+			require.Equal(t, http.StatusOK, recorder.Code)
+			var resp struct {
+				Data json.RawMessage `json:"data"`
+			}
+			require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &resp))
+			injected, err := svc.GetPublicSettingsForInjection(context.Background())
+			require.NoError(t, err)
+			encoded, err := json.Marshal(injected)
+			require.NoError(t, err)
+			for _, payload := range [][]byte{resp.Data, encoded} {
+				var fields map[string]any
+				require.NoError(t, json.Unmarshal(payload, &fields))
+				require.Equal(t, tc.want, fields["trial_credit_max_per_user"])
+				require.NotContains(t, fields, service.SettingKeyResendAPIKey)
+			}
+		})
+	}
+}
+
 func TestSettingHandler_GetPublicSettings_ExposesTencentCaptchaConfiguration(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 

@@ -10,6 +10,7 @@ import rewards from './rewards'
 import operations from './operations'
 import planOps from './planOps'
 import tickets from './tickets'
+import teams from './teams'
 import cluster from './cluster'
 
 export default {
@@ -26,4 +27,5 @@ export default {
   rewards,
   operations,
   tickets,
+  teams,
 }

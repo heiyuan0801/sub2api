@@ -4,7 +4,7 @@
       <h2 id="gateway-vendors-title">{{ t('publicSite.market.providers') }}</h2>
       <ul>
         <li v-for="provider in providers.slice(0, 8)" :key="provider.name">
-          <RouterLink :to="modelPath(provider.name)">
+          <RouterLink :to="provider.path">
             <PlatformIcon :platform="provider.name as GroupPlatform" size="lg" aria-hidden="true" />
             <span>{{ platformLabel(provider.name) }}</span>
           </RouterLink>
@@ -172,7 +172,7 @@ import { gatewayFeatureCopy } from './gatewayFeatureCopy'
 
 const props = defineProps<{
   siteName: string
-  providers: { name: string; count: number }[]
+  providers: { name: string; count: number; path: string }[]
   groups: ModelPlazaGroup[]
   showModelPlaza: boolean
   showMonitor: boolean
@@ -183,10 +183,6 @@ const copy = computed(() => gatewayFeatureCopy[locale.value] ?? gatewayFeatureCo
 const docsPath = computed(() => localizedPublicPath('/docs/api', locale.value))
 const marketPath = computed(() => localizedPublicPath('/model-plaza', locale.value))
 const quickStartPath = computed(() => localizedPublicPath('/home#quick-start', locale.value))
-
-function modelPath(platform: string) {
-  return localizedPublicPath(`/model-plaza?${new URLSearchParams({ search: platformLabel(platform) })}`, locale.value)
-}
 
 const primaryFeatures = computed(() => [
   { icon: 'cube', title: t('publicHome.services.unifiedApi.title'), description: t('publicHome.services.unifiedApi.description'), to: quickStartPath.value },

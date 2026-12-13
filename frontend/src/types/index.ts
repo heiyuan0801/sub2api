@@ -73,6 +73,27 @@ export interface UserBillingProfile {
   billing_tax_id: string
 }
 
+export interface TrialCreditAllowedGroup {
+  id: number
+  name: string
+  platform: string
+}
+
+export interface TrialCreditStatus {
+  enabled: boolean
+  signup_amount: number
+  oauth_bind_amount: number
+  oauth_providers: string[]
+  max_per_user: number
+  signup_claimed: boolean
+  oauth_bind_claimed: boolean
+  total_claimed: number
+  remaining_claimable: number
+  remaining_trial_balance?: number
+  allowed_group_ids?: number[]
+  allowed_groups?: TrialCreditAllowedGroup[]
+}
+
 export interface User {
   id: number
   username: string
@@ -91,9 +112,12 @@ export interface User {
   auth_bindings?: Partial<Record<UserAuthProvider, boolean | UserAuthBindingStatus>>
   identity_bindings?: Partial<Record<UserAuthProvider, boolean | UserAuthBindingStatus>>
   email_bound?: boolean
+  google_bound?: boolean
+  github_bound?: boolean
   linuxdo_bound?: boolean
   oidc_bound?: boolean
   wechat_bound?: boolean
+  dingtalk_bound?: boolean
   role: 'admin' | 'user' // User role for authorization
   balance: number // User balance for API usage
   frozen_balance?: number // Balance currently held by async batch jobs
@@ -222,6 +246,7 @@ export interface LoginAgreementDocument {
 
 export interface PublicSettings {
   registration_enabled: boolean
+  oauth_only_registration?: boolean
   email_verify_enabled: boolean
   force_email_on_third_party_signup: boolean
   registration_email_suffix_whitelist: string[]
@@ -229,6 +254,7 @@ export interface PublicSettings {
   promo_code_enabled: boolean
   password_reset_enabled: boolean
   invitation_code_enabled: boolean
+  totp_enabled?: boolean
   login_agreement_enabled?: boolean
   login_agreement_mode?: 'modal' | 'checkbox' | string
   login_agreement_updated_at?: string
@@ -256,6 +282,12 @@ export interface PublicSettings {
   receipt_merchant_address?: string
   receipt_merchant_email?: string
   jp_tokushoho_content_md?: string
+  trial_credit_enabled?: boolean
+  trial_credit_signup_amount?: number
+  trial_credit_oauth_bind_amount?: number
+  trial_credit_oauth_providers?: string
+  trial_credit_max_per_user?: number
+  trial_credit_allowed_group_ids?: number[]
   doc_url: string
   home_content: string
   compact_home_enabled: boolean

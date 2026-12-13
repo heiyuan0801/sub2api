@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestAutoTopUpUserRoutesRegisterWithoutConflictAndRequireJWT(t *testing.T) {
+func TestWave3UserRoutesRegisterWithoutConflictAndRequireJWT(t *testing.T) {
 	t.Parallel()
 	gin.SetMode(gin.TestMode)
 
@@ -39,6 +39,7 @@ func TestAutoTopUpUserRoutesRegisterWithoutConflictAndRequireJWT(t *testing.T) {
 		Totp:             &handler.TotpHandler{},
 		Passkey:          &handler.PasskeyHandler{},
 		AutoTopUp:        &handler.AutoTopUpHandler{},
+		Team:             &handler.TeamHandler{},
 	}
 
 	require.NotPanics(t, func() {
@@ -53,6 +54,21 @@ func TestAutoTopUpUserRoutesRegisterWithoutConflictAndRequireJWT(t *testing.T) {
 		{http.MethodPost, "/api/v1/payment/auto-topup/setup-intent"},
 		{http.MethodPut, "/api/v1/payment/auto-topup"},
 		{http.MethodDelete, "/api/v1/payment/auto-topup/payment-method"},
+		{http.MethodGet, "/api/v1/teams"},
+		{http.MethodPost, "/api/v1/teams"},
+		{http.MethodGet, "/api/v1/teams/invites/abc123"},
+		{http.MethodPost, "/api/v1/teams/invites/abc123/accept"},
+		{http.MethodGet, "/api/v1/teams/42"},
+		{http.MethodPut, "/api/v1/teams/42"},
+		{http.MethodDelete, "/api/v1/teams/42"},
+		{http.MethodPost, "/api/v1/teams/42/invites"},
+		{http.MethodDelete, "/api/v1/teams/42/invites/7"},
+		{http.MethodPut, "/api/v1/teams/42/members/8"},
+		{http.MethodDelete, "/api/v1/teams/42/members/8"},
+		{http.MethodGet, "/api/v1/teams/42/keys"},
+		{http.MethodPost, "/api/v1/teams/42/keys"},
+		{http.MethodDelete, "/api/v1/teams/42/keys/9"},
+		{http.MethodGet, "/api/v1/teams/42/usage"},
 	}
 
 	for _, ep := range endpoints {

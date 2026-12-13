@@ -32,6 +32,11 @@ func RegisterUserRoutes(
 			user.GET("/profile", h.User.GetProfile)
 			user.GET("/billing-profile", h.User.GetBillingProfile)
 			user.PUT("/billing-profile", h.User.UpdateBillingProfile)
+			if h.GDPR != nil {
+				user.GET("/trial-credit-status", h.GDPR.GetTrialCreditStatus)
+				user.GET("/gdpr/export", h.GDPR.ExportData)
+				user.POST("/gdpr/delete-account", h.GDPR.DeleteAccount)
+			}
 			if h.MCPOAuth != nil {
 				user.GET("/mcp/config", h.MCPOAuth.ConnectionConfig)
 				user.GET("/mcp/grants", h.MCPOAuth.ListGrants)
@@ -100,6 +105,28 @@ func RegisterUserRoutes(
 				autoTopUp.POST("/setup-intent", h.AutoTopUp.CreateSetupIntent)
 				autoTopUp.PUT("", h.AutoTopUp.UpdateConfig)
 				autoTopUp.DELETE("/payment-method", h.AutoTopUp.RemovePaymentMethod)
+			}
+		}
+
+		// Team Workspaces
+		if h.Team != nil {
+			teams := authenticated.Group("/teams")
+			{
+				teams.GET("", h.Team.ListTeams)
+				teams.POST("", h.Team.CreateTeam)
+				teams.GET("/invites/:token", h.Team.PreviewInvite)
+				teams.POST("/invites/:token/accept", h.Team.AcceptInvite)
+				teams.GET("/:id", h.Team.GetTeam)
+				teams.PUT("/:id", h.Team.UpdateTeam)
+				teams.DELETE("/:id", h.Team.DeleteTeam)
+				teams.POST("/:id/invites", h.Team.CreateInvite)
+				teams.DELETE("/:id/invites/:inviteId", h.Team.RevokeInvite)
+				teams.PUT("/:id/members/:userId", h.Team.UpdateMember)
+				teams.DELETE("/:id/members/:userId", h.Team.RemoveMember)
+				teams.GET("/:id/keys", h.Team.ListKeys)
+				teams.POST("/:id/keys", h.Team.CreateKey)
+				teams.DELETE("/:id/keys/:keyId", h.Team.RevokeKey)
+				teams.GET("/:id/usage", h.Team.GetUsage)
 			}
 		}
 

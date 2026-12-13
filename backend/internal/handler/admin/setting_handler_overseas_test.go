@@ -82,22 +82,68 @@ func TestUpdateSettingsRejectsInvalidDiscordURLAndEmails(t *testing.T) {
 	require.Contains(t, rec.Body.String(), "Receipt merchant email")
 }
 
-func TestUpdateSettingsTokushoho(t *testing.T) {
+func TestUpdateSettingsWave4TrialCreditsAndTokushoho(t *testing.T) {
 	h, repo := newStepUpSwitchTestHandler(t, map[string]string{
 		service.SettingKeySiteName: "Sub2API US",
 	})
 
 	rec := doUpdateSettings(t, h, map[string]any{
-		"jp_tokushoho_content_md": " # 特定商取引法に基づく表記 ",
+		"trial_credit_enabled":                true,
+		"trial_credit_signup_amount":          0.5,
+		"trial_credit_require_email_verified": false,
+		"trial_credit_oauth_bind_amount":      0.25,
+		"trial_credit_oauth_providers":        "Google, github, google",
+		"trial_credit_max_per_user":           1.5,
+		"trial_credit_allowed_group_ids":      []int64{9, 3, 9},
+		"jp_tokushoho_content_md":             " # 特定商取引法に基づく表記 ",
 	}, nil)
 	require.Equal(t, http.StatusOK, rec.Code)
 
+	require.Equal(t, "true", repo.values[service.SettingKeyTrialCreditEnabled])
+	require.Equal(t, "0.5", repo.values[service.SettingKeyTrialCreditSignupAmount])
+	require.Equal(t, "false", repo.values[service.SettingKeyTrialCreditRequireEmailVerified])
+	require.Equal(t, "0.25", repo.values[service.SettingKeyTrialCreditOAuthBindAmount])
+	require.Equal(t, "google,github", repo.values[service.SettingKeyTrialCreditOAuthProviders])
+	require.Equal(t, "1.5", repo.values[service.SettingKeyTrialCreditMaxPerUser])
+	require.Equal(t, "[3,9]", repo.values[service.SettingKeyTrialCreditAllowedGroupIDs])
 	require.Equal(t, "# 特定商取引法に基づく表記", repo.values[service.SettingKeyJpTokushohoContentMD])
 
-	// Partial update omitting the disclosure field must preserve them
+	// Partial update omitting the Wave 4 fields must preserve them
 	rec = doUpdateSettings(t, h, map[string]any{
 		"site_name": "Sub2API Global",
 	}, nil)
 	require.Equal(t, http.StatusOK, rec.Code)
+	require.Equal(t, "true", repo.values[service.SettingKeyTrialCreditEnabled])
+	require.Equal(t, "0.5", repo.values[service.SettingKeyTrialCreditSignupAmount])
+	require.Equal(t, "google,github", repo.values[service.SettingKeyTrialCreditOAuthProviders])
+	require.Equal(t, "[3,9]", repo.values[service.SettingKeyTrialCreditAllowedGroupIDs])
 	require.Equal(t, "# 特定商取引法に基づく表記", repo.values[service.SettingKeyJpTokushohoContentMD])
+
+	// Clearing allowed group IDs resets to []
+	rec = doUpdateSettings(t, h, map[string]any{
+		"trial_credit_allowed_group_ids": []int64{},
+	}, nil)
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Equal(t, "[]", repo.values[service.SettingKeyTrialCreditAllowedGroupIDs])
+
+	// Validation rejections
+	rec = doUpdateSettings(t, h, map[string]any{
+		"trial_credit_signup_amount": -1,
+	}, nil)
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+
+	rec = doUpdateSettings(t, h, map[string]any{
+		"trial_credit_max_per_user": 150,
+	}, nil)
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+
+	rec = doUpdateSettings(t, h, map[string]any{
+		"trial_credit_oauth_providers": "google,facebook",
+	}, nil)
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+
+	rec = doUpdateSettings(t, h, map[string]any{
+		"trial_credit_allowed_group_ids": []int64{0, -1},
+	}, nil)
+	require.Equal(t, http.StatusBadRequest, rec.Code)
 }
