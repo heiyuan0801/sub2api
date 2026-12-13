@@ -49,9 +49,17 @@ func TestClusterConcurrentBillingPostgres(t *testing.T) {
 	require.NoError(t, err)
 	_, err = db.Exec(`CREATE TABLE users(id bigint primary key,balance numeric(20,10),deleted_at timestamptz,updated_at timestamptz);INSERT INTO users VALUES(1,100,NULL,NOW());CREATE TABLE usage_billing_dedup(id bigserial,request_id text,api_key_id bigint,request_fingerprint text,UNIQUE(request_id,api_key_id));CREATE TABLE usage_billing_dedup_archive(request_id text,api_key_id bigint,request_fingerprint text);CREATE TABLE usage_logs(id bigserial,request_id text,api_key_id bigint,actual_cost numeric(20,10));`)
 	require.NoError(t, err)
-	rewardMigration, err := migrations.FS.ReadFile("251_spend_reward_activities.sql")
-	require.NoError(t, err)
-	_, err = db.Exec(string(rewardMigration))
+	for _, filename := range []string{
+		"251_spend_reward_activities.sql",
+		"271_trial_credit_grants.sql",
+		"274_trial_credit_balances.sql",
+	} {
+		migration, err := migrations.FS.ReadFile(filename)
+		require.NoError(t, err)
+		_, err = db.Exec(string(migration))
+		require.NoError(t, err)
+	}
+	_, err = db.Exec(`INSERT INTO user_trial_credit_balances(user_id, remaining_balance) VALUES (1, 5)`)
 	require.NoError(t, err)
 	rewardConfig := service.DefaultRewardActivityConfig()
 	rewardConfig.CheckIn.Enabled = true
@@ -65,7 +73,7 @@ func TestClusterConcurrentBillingPostgres(t *testing.T) {
 		defer repo.Stop()
 	}
 	attempt := uuid.NewString()
-	cmd := service.UsageBillingCommand{RequestID: "concurrent", APIKeyID: 2, UserID: 1, AccountID: 3, BalanceCost: 1.25}
+	cmd := service.UsageBillingCommand{RequestID: "concurrent", APIKeyID: 2, UserID: 1, AccountID: 3, BalanceCost: 1.25, TrialCreditDeductible: true}
 	cmd.Normalize()
 	_, err = db.Exec(`INSERT INTO cluster_request_journal(attempt_id,request_id,node_id,instance_id,user_id,api_key_id,route) VALUES($1,'concurrent','a','a',1,2,'/v1/responses')`, attempt)
 	require.NoError(t, err)
@@ -121,12 +129,15 @@ func TestClusterConcurrentBillingPostgres(t *testing.T) {
 	var balance string
 	require.NoError(t, db.QueryRow(`SELECT balance::text FROM users WHERE id=1`).Scan(&balance))
 	require.Equal(t, "98.7500000000", balance)
+	var remainingTrial float64
+	require.NoError(t, db.QueryRow(`SELECT remaining_balance FROM user_trial_credit_balances WHERE user_id=1`).Scan(&remainingTrial))
+	require.Equal(t, 3.75, remainingTrial)
 	var activitySpend float64
 	require.NoError(t, db.QueryRow(`SELECT amount FROM reward_activity_spend WHERE user_id=1`).Scan(&activitySpend))
 	require.Equal(t, 1.25, activitySpend)
 
 	batch := []*service.UsageBillingCommand{
-		{RequestID: "batch-a", APIKeyID: 2, UserID: 1, BalanceCost: 0.50},
+		{RequestID: "batch-a", APIKeyID: 2, UserID: 1, BalanceCost: 0.50, TrialCreditDeductible: true},
 		{RequestID: "batch-b", APIKeyID: 2, UserID: 1, BalanceCost: 0.75},
 	}
 	outcomes, err := billingRepo.ApplyBatch(ctx, batch)
@@ -140,6 +151,9 @@ func TestClusterConcurrentBillingPostgres(t *testing.T) {
 	require.Equal(t, "97.5000000000", balance)
 	require.NoError(t, db.QueryRow(`SELECT amount FROM reward_activity_spend WHERE user_id=1`).Scan(&activitySpend))
 	require.Equal(t, 2.50, activitySpend)
+	// Only the eligible 0.50 debit in the mixed batch may reduce trial funds.
+	require.NoError(t, db.QueryRow(`SELECT remaining_balance FROM user_trial_credit_balances WHERE user_id=1`).Scan(&remainingTrial))
+	require.Equal(t, 3.25, remainingTrial)
 
 	cmd.BalanceCost = 2
 	cmd.RequestFingerprint = "different"
