@@ -25,6 +25,7 @@ type SupportTicket struct {
 	Subject   string    `json:"subject"`
 	RequestID string    `json:"request_id"`
 	Status    string    `json:"status"`
+	AIState   string    `json:"ai_state"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
@@ -57,6 +58,7 @@ type SupportTicketDetail struct {
 }
 
 type NewSupportTicket struct {
+	UseAI     bool   `json:"use_ai"`
 	Subject   string `json:"subject"`
 	RequestID string `json:"request_id"`
 	NewSupportTicketMessage
@@ -77,6 +79,7 @@ type SupportTicketRepository interface {
 	Get(ctx context.Context, actor SupportTicketActor, id int64) (*SupportTicketDetail, error)
 	Create(ctx context.Context, userID int64, input NewSupportTicket) (*SupportTicketDetail, error)
 	Reply(ctx context.Context, actor SupportTicketActor, id int64, input NewSupportTicketMessage) (*SupportTicketDetail, error)
+	Handoff(ctx context.Context, actor SupportTicketActor, id int64) (*SupportTicketDetail, error)
 	Close(ctx context.Context, actor SupportTicketActor, id int64) (*SupportTicketDetail, error)
 	GetAttachment(ctx context.Context, actor SupportTicketActor, ticketID, attachmentID int64) (*SupportTicketImage, error)
 }

@@ -13,9 +13,15 @@ func registerSupportTicketRoutes(group *gin.RouterGroup, h *handler.SupportTicke
 	tickets.GET("", h.List(staff))
 	if !staff {
 		tickets.POST("", h.Create)
+		tickets.GET("/ai", h.AIAvailability)
+	} else {
+		tickets.GET("/ai", h.AISettings)
+		tickets.PUT("/ai", h.ConfigureAI(false))
+		tickets.POST("/ai/test", h.ConfigureAI(true))
 	}
 	tickets.GET("/:id", h.Detail(staff))
 	tickets.GET("/:id/attachments/:attachmentId", h.Attachment(staff))
 	tickets.POST("/:id/messages", h.Reply(staff))
+	tickets.POST("/:id/handoff", h.Handoff(staff))
 	tickets.POST("/:id/close", h.Close(staff))
 }

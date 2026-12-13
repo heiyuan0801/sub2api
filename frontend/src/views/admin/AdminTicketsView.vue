@@ -15,6 +15,8 @@
       :can-act="detailReady"
       :submitting="replySubmitting"
       :closing="closingTicket"
+      :handing-off="handingOff"
+      @handoff="handleHandoff"
       :detail-error="detailError"
       :reply-success-token="replySuccessToken"
       @filter-change="handleFilterChange"
@@ -24,13 +26,18 @@
       @update:page="handlePageChange"
       @reply="handleReply"
       @close-ticket="handleCloseTicket"
-    />
+    >
+      <template #admin-actions>
+        <TicketAISettingsDialog />
+      </template>
+    </TicketChatWorkspace>
   </AppLayout>
 </template>
 
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { adminTicketsAPI } from '@/api/supportTickets'
+import TicketAISettingsDialog from '@/components/tickets/TicketAISettingsDialog.vue'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import TicketChatWorkspace from '@/components/tickets/TicketChatWorkspace.vue'
 import { useTicketWorkspace } from '@/composables/useTicketWorkspace'
@@ -48,6 +55,8 @@ const {
   detailError,
   replySubmitting,
   closingTicket,
+  handingOff,
+  handleHandoff,
   replySuccessToken,
   loadTickets,
   handleFilterChange,

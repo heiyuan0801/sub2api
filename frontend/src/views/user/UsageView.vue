@@ -266,6 +266,7 @@
           :loading="loading"
           :columns="visibleColumns"
           :server-side-sort="true"
+          show-ticket-link
           :show-account-billing="false"
           :show-upstream-endpoint="false"
           default-sort-key="created_at"

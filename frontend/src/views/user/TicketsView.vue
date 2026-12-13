@@ -15,6 +15,8 @@
       :can-act="detailReady"
       :submitting="replySubmitting"
       :closing="closingTicket"
+      :handing-off="handingOff"
+      @handoff="handleHandoff"
       :detail-error="detailError"
       :reply-success-token="replySuccessToken"
       @filter-change="handleFilterChange"
@@ -97,6 +99,19 @@
           </div>
           <p v-if="createFieldErrors.body" class="text-xs text-destructive" data-testid="ticket-body-error">
             {{ createFieldErrors.body }}
+          </p>
+        </div>
+
+        <div
+          v-if="aiAvailable"
+          class="rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] p-3"
+          data-testid="ticket-ai-option"
+        >
+          <ACheckbox v-model="useAI" :disabled="creating" data-testid="ticket-use-ai">
+            <span class="text-sm font-medium">{{ t('tickets.ai.optIn') }}</span>
+          </ACheckbox>
+          <p class="mt-1 pl-6 text-xs leading-relaxed text-muted-foreground">
+            {{ t('tickets.ai.disclosure') }}
           </p>
         </div>
 
@@ -190,6 +205,8 @@ import { useRoute } from 'vue-router'
 import { useWindowSize } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { ImagePlus } from '@lucide/vue'
+import ACheckbox from '@arco-design/web-vue/es/checkbox'
+import '@arco-design/web-vue/es/checkbox/style/css.js'
 import AAlert from '@arco-design/web-vue/es/alert'
 import AButton from '@arco-design/web-vue/es/button'
 import AInput from '@arco-design/web-vue/es/input'
@@ -241,6 +258,8 @@ const {
   detailError,
   replySubmitting,
   closingTicket,
+  handingOff,
+  handleHandoff,
   replySuccessToken,
   loadTickets,
   handleFilterChange,
@@ -255,6 +274,8 @@ const {
   api: userTicketsAPI,
 })
 
+const aiAvailable = ref(false)
+const useAI = ref(true)
 const createModalVisible = ref(false)
 const creating = ref(false)
 const createError = ref('')
@@ -376,20 +397,13 @@ const submitCreateTicket = async () => {
   try {
     const files = createImageDraft.getFiles()
     const body = createForm.body.trim() ? createForm.body : ''
-    const payload =
-      files.length > 0
-        ? {
-            subject: createForm.subject,
-            body,
-            request_id: createForm.request_id,
-            images: files,
-          }
-        : {
-            subject: createForm.subject,
-            body,
-            request_id: createForm.request_id,
-          }
-    const res = await userTicketsAPI.create(payload)
+    const res = await userTicketsAPI.create({
+      subject: createForm.subject,
+      body,
+      request_id: createForm.request_id,
+      ...(files.length > 0 && { images: files }),
+      ...(aiAvailable.value && useAI.value && { use_ai: true }),
+    })
     createForm.subject = ''
     createForm.request_id = ''
     createForm.body = ''
@@ -422,6 +436,9 @@ const applyQueryPrefill = () => {
 watch(() => route.query.request_id, applyQueryPrefill)
 
 onMounted(() => {
+  void userTicketsAPI.aiAvailability().then(({ enabled }) => {
+    aiAvailable.value = enabled
+  }).catch(() => { /* Keep human support usable if AI settings are unavailable. */ })
   applyQueryPrefill()
   void loadTickets()
 })

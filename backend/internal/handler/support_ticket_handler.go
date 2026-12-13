@@ -15,10 +15,11 @@ import (
 
 type SupportTicketHandler struct {
 	tickets service.SupportTicketRepository
+	ai      *service.SupportTicketAI
 }
 
-func NewSupportTicketHandler(tickets service.SupportTicketRepository) *SupportTicketHandler {
-	return &SupportTicketHandler{tickets: tickets}
+func NewSupportTicketHandler(tickets service.SupportTicketRepository, ai *service.SupportTicketAI) *SupportTicketHandler {
+	return &SupportTicketHandler{tickets: tickets, ai: ai}
 }
 
 func (h *SupportTicketHandler) List(staff bool) gin.HandlerFunc {
@@ -60,6 +61,7 @@ func (h *SupportTicketHandler) Create(c *gin.Context) {
 	case !validTicketText(input.RequestID, 0, 128):
 		response.BadRequest(c, "Request ID must be at most 128 characters")
 	default:
+		input.UseAI = input.UseAI && h.ai.Available(c.Request.Context())
 		detail, err := h.tickets.Create(c.Request.Context(), actor.UserID, input)
 		if !response.ErrorFrom(c, err) {
 			response.Created(c, detail)
@@ -163,4 +165,58 @@ func supportTicketTarget(c *gin.Context, staff bool) (service.SupportTicketActor
 func validTicketText(value string, minimum, maximum int) bool {
 	length := utf8.RuneCountInString(value)
 	return length >= minimum && length <= maximum && utf8.ValidString(value) && !strings.ContainsRune(value, 0)
+}
+
+func (h *SupportTicketHandler) AIAvailability(c *gin.Context) {
+	if _, ok := supportTicketActor(c, false); !ok {
+		return
+	}
+	response.Success(c, gin.H{"enabled": h.ai.Available(c.Request.Context())})
+}
+
+func (h *SupportTicketHandler) AISettings(c *gin.Context) {
+	if _, ok := supportTicketActor(c, true); !ok {
+		return
+	}
+	settings, err := h.ai.Settings(c.Request.Context())
+	if !response.ErrorFrom(c, err) {
+		response.Success(c, settings)
+	}
+}
+
+func (h *SupportTicketHandler) ConfigureAI(test bool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if _, ok := supportTicketActor(c, true); !ok {
+			return
+		}
+		var input service.TicketAISettingsInput
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 16<<10)
+		if err := c.ShouldBindJSON(&input); err != nil {
+			response.BadRequest(c, "Invalid AI settings")
+			return
+		}
+		if test {
+			if !response.ErrorFrom(c, h.ai.Test(c.Request.Context(), input)) {
+				response.Success(c, gin.H{"ok": true})
+			}
+			return
+		}
+		settings, err := h.ai.Save(c.Request.Context(), input)
+		if !response.ErrorFrom(c, err) {
+			response.Success(c, settings)
+		}
+	}
+}
+
+func (h *SupportTicketHandler) Handoff(staff bool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		actor, id, ok := supportTicketTarget(c, staff)
+		if !ok {
+			return
+		}
+		detail, err := h.tickets.Handoff(c.Request.Context(), actor, id)
+		if !response.ErrorFrom(c, err) {
+			response.Success(c, detail)
+		}
+	}
 }

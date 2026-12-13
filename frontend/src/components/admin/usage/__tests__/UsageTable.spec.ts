@@ -774,6 +774,23 @@ describe('admin UsageTable request ID column', () => {
     appStoreMocks.showError.mockReset()
   })
 
+  it('links only the user view to a ticket with this request ID', async () => {
+    const wrapper = mount(UsageTable, {
+      props: {
+        data: [{ ...baseImageRow, request_id: 'client:paid-request' }],
+        columns: [{ key: 'request_id', label: 'Request ID' }],
+      },
+      global: {
+        stubs: { DataTable: DataTableStub, Icon: true, Teleport: true, RouterLink: true },
+      },
+    })
+    expect(wrapper.find('[data-testid="usage-ticket-link"]').exists()).toBe(false)
+    await wrapper.setProps({ showTicketLink: true })
+    expect(wrapper.getComponent({ name: 'RouterLink' }).props('to')).toEqual({
+      path: '/tickets', query: { request_id: 'client:paid-request' },
+    })
+  })
+
   it('renders and copies the request ID', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', { clipboard: { writeText } })

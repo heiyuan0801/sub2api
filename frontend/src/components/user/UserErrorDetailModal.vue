@@ -66,12 +66,21 @@
         <span class="font-medium text-gray-500 dark:text-dark-400">{{ t('usage.errors.detail.responseBody') }}</span>
         <pre class="mt-1 overflow-auto max-h-[40vh] whitespace-pre-wrap break-all rounded-lg bg-gray-50 dark:bg-dark-900 border border-gray-200 dark:border-dark-700 p-3 text-xs text-gray-800 dark:text-dark-200">{{ detail.error_body }}</pre>
       </div>
+      <div class="flex justify-end">
+        <RouterLink
+          v-if="detail.id"
+          :to="{ path: '/tickets', query: { request_id: `error:${detail.id}` } }"
+          class="font-medium text-primary hover:underline"
+          data-testid="error-ticket-link"
+        >{{ t('tickets.askAboutRequest') }}</RouterLink>
+      </div>
     </div>
   </BaseDialog>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import { getMyErrorDetail } from '@/api/usage'

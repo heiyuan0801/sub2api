@@ -57,6 +57,18 @@ describe('supportTickets API contract', () => {
     })
   })
 
+  it('sends AI opt-in on both JSON and multipart creates and uses scoped transfer paths', async () => {
+    apiPost.mockResolvedValue({ data: {} })
+    await userTicketsAPI.create({ subject: 'failure', body: 'error', use_ai: true })
+    expect(apiPost).toHaveBeenCalledWith('/support/tickets', { subject: 'failure', body: 'error', use_ai: true })
+    await userTicketsAPI.create({ subject: 'failure', body: 'error', use_ai: true, images: [new File([PNG_BYTES], 'issue.png')] })
+    expect(apiPost.mock.calls[1][1].get('use_ai')).toBe('true')
+    await userTicketsAPI.handoff(5)
+    expect(apiPost).toHaveBeenCalledWith('/support/tickets/5/handoff', {})
+    await adminTicketsAPI.handoff(5)
+    expect(apiPost).toHaveBeenCalledWith('/admin/support/tickets/5/handoff', {})
+  })
+
   it('sends multipart/form-data without boundary-less Content-Type header when images are attached', async () => {
     apiPost.mockResolvedValue({ data: { ticket: { id: 2 }, messages: [] } })
 

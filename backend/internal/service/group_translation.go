@@ -69,7 +69,7 @@ func NewGroupTranslationService(repo SettingRepository, encryptor SecretEncrypto
 		repo:      repo,
 		encryptor: encryptor,
 		cfg:       cfg,
-		client:    newTranslationHTTPClient(),
+		client:    newPublicChatHTTPClient(),
 	}
 }
 
@@ -90,7 +90,7 @@ func DefaultTranslationLocales() []string {
 
 func defaultTranslationChat(client *http.Client) translationChat {
 	if client == nil {
-		client = newTranslationHTTPClient()
+		client = newPublicChatHTTPClient()
 	}
 	return translationChat{
 		client:   client,
@@ -130,7 +130,7 @@ func (s *GroupTranslationService) ResolveChat(ctx context.Context) (translationC
 	}
 	client := s.client
 	if client == nil {
-		client = newTranslationHTTPClient()
+		client = newPublicChatHTTPClient()
 	}
 	return translationChat{
 		client:   client,

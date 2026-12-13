@@ -18,6 +18,7 @@ export interface TicketWorkspaceAPI {
   list(params?: SupportTicketListParams): Promise<SupportTicketListResponse>
   getById(id: number): Promise<SupportTicketDetailResponse>
   reply(id: number, input: string | TicketReplyPayload): Promise<SupportTicketDetailResponse>
+  handoff(id: number): Promise<SupportTicketDetailResponse>
   close(id: number): Promise<SupportTicketDetailResponse>
 }
 
@@ -40,6 +41,7 @@ function hasDetailChanged(
   if (
     prevTicket.id !== nextTicket.id ||
     prevTicket.status !== nextTicket.status ||
+    prevTicket.ai_state !== nextTicket.ai_state ||
     prevTicket.updated_at !== nextTicket.updated_at ||
     prevTicket.subject !== nextTicket.subject ||
     prevTicket.request_id !== nextTicket.request_id
@@ -83,6 +85,7 @@ export function useTicketWorkspace(options: {
   const detailError = ref('')
   const replySubmitting = ref(false)
   const closingTicket = ref(false)
+  const handingOff = ref(false)
   const replySuccessToken = ref(0)
 
   let pollTimer: ReturnType<typeof setInterval> | null = null
@@ -160,7 +163,7 @@ export function useTicketWorkspace(options: {
       stopPolling()
       return
     }
-    if (pollInFlight || detailLoading.value || replySubmitting.value || closingTicket.value) {
+    if (pollInFlight || detailLoading.value || replySubmitting.value || handingOff.value || closingTicket.value) {
       return
     }
 
@@ -257,7 +260,7 @@ export function useTicketWorkspace(options: {
   }
 
   const openTicketDetail = async (row: SupportTicket) => {
-    if (replySubmitting.value || closingTicket.value) return
+    if (replySubmitting.value || handingOff.value || closingTicket.value) return
     const request = ++detailRequest
     const targetTicketId = row.id
     stopPolling()
@@ -296,6 +299,7 @@ export function useTicketWorkspace(options: {
       !detailReady.value ||
       detailLoading.value ||
       replySubmitting.value ||
+      handingOff.value ||
       closingTicket.value
     ) {
       return
@@ -337,6 +341,30 @@ export function useTicketWorkspace(options: {
     }
   }
 
+  const handleHandoff = async () => {
+    const ticket = activeTicket.value
+    if (!ticket || !['pending', 'replied'].includes(ticket.ai_state ?? '') ||
+        ticket.status === 'closed' || !detailReady.value || detailLoading.value ||
+        handingOff.value || replySubmitting.value || closingTicket.value) return
+    const request = ++detailRequest
+    handingOff.value = true
+    detailError.value = ''
+    try {
+      const res = await api.handoff(ticket.id)
+      if (unmounted || request !== detailRequest || activeTicket.value?.id !== ticket.id) return
+      activeTicket.value = res.ticket
+      activeMessages.value = res.messages ?? []
+      syncTicketIntoList(res.ticket)
+      void loadTickets({ silent: true })
+    } catch {
+      if (!unmounted && request === detailRequest && activeTicket.value?.id === ticket.id) {
+        appStore.showError(t('tickets.ai.handoffFailed'))
+      }
+    } finally {
+      handingOff.value = false
+    }
+  }
+
   const handleCloseTicket = async () => {
     const ticket = activeTicket.value
     if (
@@ -345,6 +373,7 @@ export function useTicketWorkspace(options: {
       !detailReady.value ||
       detailLoading.value ||
       replySubmitting.value ||
+      handingOff.value ||
       closingTicket.value
     ) {
       return
@@ -408,6 +437,8 @@ export function useTicketWorkspace(options: {
     detailError,
     replySubmitting,
     closingTicket,
+    handingOff,
+    handleHandoff,
     replySuccessToken,
     syncTicketIntoList,
     loadTickets,

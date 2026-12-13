@@ -19,13 +19,22 @@ const detail = (model: string) => ({ model, status_code: 500, category: 'upstrea
 async function open() {
   const wrapper = mount(UserErrorDetailModal, {
     props: { show: false, errorId: 1 },
-    global: { stubs: { BaseDialog: { props: ['show'], template: '<div v-if="show"><slot /></div>' } } },
+    global: { stubs: { RouterLink: true, BaseDialog: { props: ['show'], template: '<div v-if="show"><slot /></div>' } } },
   })
   await wrapper.setProps({ show: true })
   return wrapper
 }
 
 describe('user error detail requests', () => {
+  it('prefills a ticket by the error reference without passing the raw error', async () => {
+    getDetail.mockResolvedValueOnce({ ...detail('test'), id: 105, error_body: 'private detail' })
+    const wrapper = await open()
+    await flushPromises()
+    expect(wrapper.getComponent({ name: 'RouterLink' }).props('to')).toEqual({
+      path: '/tickets', query: { request_id: 'error:105' },
+    })
+  })
+
   it('keeps the newer detail when an earlier request finishes last', async () => {
     const old = deferred(); const current = deferred()
     getDetail.mockReturnValueOnce(old.promise).mockReturnValueOnce(current.promise)

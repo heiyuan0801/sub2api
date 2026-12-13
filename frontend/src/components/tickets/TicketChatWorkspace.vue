@@ -53,6 +53,8 @@
           {{ t('tickets.createNew') }}
         </AButton>
 
+        <slot v-if="mode === 'admin'" name="admin-actions" />
+
         <AAlert
           v-if="listError"
           type="error"
@@ -98,7 +100,7 @@
             :key="row.id"
             type="button"
             role="listitem"
-            :disabled="submitting || closing"
+            :disabled="submitting || closing || handingOff"
             :aria-current="activeTicket?.id === row.id ? 'true' : undefined"
             :data-testid="mode === 'admin' ? `admin-ticket-open-${row.id}` : `ticket-row-open-${row.id}`"
             :class="[
@@ -123,6 +125,12 @@
                 </span>
               </div>
 
+              <span
+                v-if="row.ai_state && row.ai_state !== 'off'"
+                class="ml-auto truncate text-xs font-medium text-[rgb(var(--primary-6))]"
+              >
+                {{ t(`tickets.ai.${row.ai_state}`) }}
+              </span>
               <ATag
                 :color="statusTagColor(row.status)"
                 size="small"
@@ -245,7 +253,7 @@
                 type="text"
                 size="small"
                 class="!px-1.5 md:!hidden"
-                :disabled="submitting || closing"
+                :disabled="submitting || closing || handingOff"
                 :aria-label="t('tickets.backToList')"
                 data-testid="ticket-chat-back-btn"
                 @click="$emit('back')"
@@ -284,7 +292,7 @@
                   status="danger"
                   size="mini"
                   :loading="closing"
-                  :disabled="submitting"
+                  :disabled="submitting || handingOff"
                   data-testid="ticket-confirm-close-btn"
                   @click="confirmCloseTicket"
                 >
@@ -293,7 +301,7 @@
                 <AButton
                   type="outline"
                   size="mini"
-                  :disabled="closing"
+                  :disabled="closing || handingOff"
                   data-testid="ticket-cancel-close-btn"
                   @click="confirmingClose = false"
                 >
@@ -305,7 +313,7 @@
                 type="outline"
                 status="danger"
                 size="mini"
-                :disabled="submitting || closing"
+                :disabled="submitting || closing || handingOff"
                 data-testid="ticket-close-btn"
                 @click="confirmingClose = true"
               >
@@ -357,6 +365,29 @@
               </dd>
             </div>
           </dl>
+          <div
+            v-if="canAct && activeTicket.status !== 'closed' && activeTicket.ai_state && activeTicket.ai_state !== 'off'"
+            class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--app-surface-subtle)] px-2.5 py-1.5 text-xs"
+            data-testid="ticket-ai-status"
+          >
+            <span role="status" class="flex items-center gap-1.5 text-[var(--app-text-secondary)]">
+              <ASpin v-if="activeTicket.ai_state === 'pending'" :size="14" />
+              <Headphones v-else-if="activeTicket.ai_state === 'human'" :size="15" aria-hidden="true" />
+              <Bot v-else :size="15" aria-hidden="true" />
+              {{ t(`tickets.ai.${activeTicket.ai_state}`) }}
+            </span>
+            <AButton
+              v-if="activeTicket.ai_state !== 'human'"
+              type="text"
+              size="mini"
+              :disabled="submitting || closing || handingOff"
+              :loading="handingOff"
+              data-testid="ticket-ai-handoff"
+              @click="$emit('handoff')"
+            >
+              {{ t(mode === 'admin' ? 'tickets.ai.takeOver' : 'tickets.ai.handoff') }}
+            </AButton>
+          </div>
         </header>
 
         <!-- Error alert -->
@@ -418,7 +449,10 @@
                   isSelfMessage(msg) ? 'flex-row-reverse' : 'flex-row',
                 ]"
               >
-                <span class="font-medium text-[var(--app-text-secondary)]">
+                <span v-if="msg.role === 'ai'" class="inline-flex items-center gap-1 font-medium text-[rgb(var(--primary-6))]">
+                  <Bot :size="15" aria-hidden="true" /> {{ t('tickets.ai.name') }}
+                </span>
+                <span v-else class="font-medium text-[var(--app-text-secondary)]">
                   {{ senderDisplayLabel(msg) }}
                 </span>
                 <time class="tabular-nums text-[var(--app-text-muted)]">
@@ -431,7 +465,9 @@
                   'max-w-[92%] space-y-2.5 border px-3.5 py-2.5 sm:max-w-[80%]',
                   isSelfMessage(msg)
                     ? 'rounded-2xl rounded-br-sm border-[rgba(var(--primary-6),0.26)] bg-[rgba(var(--primary-6),0.09)]'
-                    : 'rounded-2xl rounded-bl-sm border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)]',
+                    : msg.role === 'ai'
+                      ? 'rounded-2xl rounded-bl-sm border-[rgba(var(--primary-6),0.24)] bg-[rgba(var(--primary-6),0.05)]'
+                      : 'rounded-2xl rounded-bl-sm border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)]',
                 ]"
               >
                 <!-- Pure plain-text rendering only (never v-html); preserves multiline error/stack indentation -->
@@ -540,13 +576,13 @@
               v-if="mode === 'user' && activeTicket.status === 'answered'"
               class="text-xs text-[var(--app-text-muted)]"
             >
-              {{ t('tickets.replyReopensHint') }}
+              {{ t(activeTicket.ai_state === 'replied' ? 'tickets.ai.followUp' : 'tickets.replyReopensHint') }}
             </p>
 
             <!-- Pending uploaded/pasted image thumbnails -->
             <TicketPendingImageList
               :items="imageDraft.items.value"
-              :disabled="submitting || closing"
+              :disabled="submitting || closing || handingOff"
               test-id-prefix="ticket-reply"
               @remove="imageDraft.remove"
               @preview="openPendingImagePreview"
@@ -577,7 +613,7 @@
                 :max-length="TICKET_LIMITS.bodyMax"
                 show-word-limit
                 :auto-size="{ minRows: 2, maxRows: 6 }"
-                :disabled="submitting || closing"
+                :disabled="submitting || closing || handingOff"
                 data-testid="ticket-reply-input"
               />
             </div>
@@ -600,7 +636,7 @@
                   multiple
                   class="sr-only"
                   tabindex="-1"
-                  :disabled="submitting || closing || imageDraft.isFull.value"
+                  :disabled="submitting || closing || handingOff || imageDraft.isFull.value"
                   data-testid="ticket-reply-file-input"
                   @change="handleFileInputChange"
                 />
@@ -609,7 +645,7 @@
                   type="outline"
                   size="small"
                   class="min-h-[34px] shrink-0"
-                  :disabled="submitting || closing || imageDraft.isFull.value"
+                  :disabled="submitting || closing || handingOff || imageDraft.isFull.value"
                   :aria-label="t('tickets.attachImagesAria', { max: TICKET_LIMITS.maxImages })"
                   data-testid="ticket-reply-upload-btn"
                   @click="triggerFilePicker"
@@ -636,7 +672,7 @@
                 size="small"
                 class="min-h-[34px] shrink-0 px-4"
                 :loading="submitting"
-                :disabled="closing"
+                :disabled="closing || handingOff"
                 data-testid="ticket-reply-submit-btn"
                 @click="submitReply"
               >
@@ -666,6 +702,8 @@ import { useI18n } from 'vue-i18n'
 import {
   ArrowDown,
   ArrowLeft,
+  Bot,
+  Headphones,
   ChevronLeft,
   ChevronRight,
   ImagePlus,
@@ -726,6 +764,7 @@ const props = withDefaults(
     canAct?: boolean
     submitting?: boolean
     closing?: boolean
+    handingOff?: boolean
     detailError?: string
     replySuccessToken?: number
   }>(),
@@ -736,6 +775,7 @@ const props = withDefaults(
     canAct: false,
     submitting: false,
     closing: false,
+    handingOff: false,
     detailError: '',
     replySuccessToken: 0,
   }
@@ -751,6 +791,7 @@ const emit = defineEmits<{
   (e: 'update:page', page: number): void
   (e: 'reply', payload: TicketReplyPayload): void
   (e: 'close-ticket'): void
+  (e: 'handoff'): void
 }>()
 
 const { t } = useI18n()
@@ -889,7 +930,7 @@ const openPendingImagePreview = (clicked: PendingTicketImage) => {
 }
 
 const triggerFilePicker = () => {
-  if (props.submitting || props.closing || imageDraft.isFull.value) return
+  if (props.submitting || props.closing || props.handingOff || imageDraft.isFull.value) return
   fileInputRef.value?.click()
 }
 
@@ -904,7 +945,7 @@ const handleFileInputChange = async (event: Event) => {
 }
 
 const handleComposerPaste = async (event: ClipboardEvent) => {
-  if (props.submitting || props.closing) return
+  if (props.submitting || props.closing || props.handingOff) return
   const files = extractClipboardImageFiles(event.clipboardData)
   if (files.length === 0) return
 
@@ -949,6 +990,7 @@ const submitReply = () => {
     props.detailLoading ||
     props.submitting ||
     props.closing ||
+    props.handingOff ||
     !props.activeTicket ||
     props.activeTicket.status === 'closed'
   ) {
@@ -978,6 +1020,7 @@ const confirmCloseTicket = () => {
     props.detailLoading ||
     props.submitting ||
     props.closing ||
+    props.handingOff ||
     !props.activeTicket ||
     props.activeTicket.status === 'closed'
   ) {

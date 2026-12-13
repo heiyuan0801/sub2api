@@ -7,6 +7,9 @@ import type { SupportTicket, SupportTicketDetailResponse } from '@/api/supportTi
 
 const {
   listTickets,
+  aiSettings,
+  saveAI,
+  testAI,
   getTicket,
   replyTicket,
   closeTicket,
@@ -15,6 +18,9 @@ const {
   showError,
 } = vi.hoisted(() => ({
   listTickets: vi.fn(),
+  aiSettings: vi.fn(),
+  saveAI: vi.fn(),
+  testAI: vi.fn(),
   getTicket: vi.fn(),
   replyTicket: vi.fn(),
   closeTicket: vi.fn(),
@@ -40,6 +46,7 @@ vi.mock('@/api/supportTickets', async () => {
   return {
     ...actual,
     adminTicketsAPI: {
+      aiSettings, saveAI, testAI,
       list: listTickets,
       getById: getTicket,
       reply: replyTicket,
@@ -128,6 +135,38 @@ describe('admin AdminTicketsView (inline chat workspace)', () => {
     vi.useRealTimers()
     URL.createObjectURL = originalCreateObjectURL
     URL.revokeObjectURL = originalRevokeObjectURL
+  })
+
+  it('uses saved credentials only on the same endpoint and tests without saving', async () => {
+    const stored = { enabled: true, base_url: 'https://api.example.test/v1', model: 'chat', has_api_key: true }
+    aiSettings.mockResolvedValueOnce(stored)
+    testAI.mockResolvedValueOnce(undefined)
+    saveAI.mockResolvedValueOnce(stored)
+    const wrapper = mountView()
+    await wrapper.get('[data-testid="ticket-ai-settings"]').trigger('click')
+    await flushPromises()
+    const test = document.body.querySelector<HTMLButtonElement>('[data-testid="ticket-ai-test"]')!
+    test.click()
+    await flushPromises()
+    expect(testAI).toHaveBeenCalledWith({ enabled: true, base_url: stored.base_url, model: 'chat' })
+    expect(saveAI).not.toHaveBeenCalled()
+    expect(document.body.querySelector('[data-testid="ticket-ai-tested"]')).not.toBeNull()
+    const url = document.body.querySelector<HTMLInputElement>('#ticket-ai-url')!
+    url.value = 'https://different.example.test/v1'
+    url.dispatchEvent(new Event('input'))
+    await flushPromises()
+    test.click()
+    await flushPromises()
+    expect(testAI).toHaveBeenCalledTimes(1)
+    expect(document.body.querySelector('[data-testid="ticket-ai-error"]')).not.toBeNull()
+    const key = document.body.querySelector<HTMLInputElement>('#ticket-ai-key')!
+    expect(key.type).toBe('password')
+    key.value = 'test-only'
+    key.dispatchEvent(new Event('input'))
+    await flushPromises()
+    document.body.querySelector<HTMLFormElement>('[data-testid="ticket-ai-form"]')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await flushPromises()
+    expect(saveAI).toHaveBeenCalledWith({ enabled: true, base_url: url.value, model: 'chat', api_key: 'test-only' })
   })
 
   it('lists tickets with user_id, renders inline chat with authenticated attachments, sends staff reply with image, and closes ticket', async () => {

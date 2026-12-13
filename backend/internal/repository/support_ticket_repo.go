@@ -8,7 +8,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/service"
 )
 
-const supportTicketColumns = `id, user_id, subject, request_id, status, created_at, updated_at`
+const supportTicketColumns = `id, user_id, subject, request_id, status, ai_state, created_at, updated_at`
 const supportTicketListScope = ` FROM support_tickets WHERE ($1 OR user_id = $2) AND ($3 = '' OR status = $3)`
 const supportTicketDetailScope = ` FROM support_tickets WHERE id = $1 AND ($2 OR user_id = $3)`
 
@@ -65,8 +65,11 @@ func (r *supportTicketRepository) Create(ctx context.Context, userID int64, inpu
 	actor := service.SupportTicketActor{UserID: userID}
 	return r.mutate(ctx, actor, func(tx *sql.Tx) (int64, error) {
 		var id int64
-		err := tx.QueryRowContext(ctx, `INSERT INTO support_tickets (user_id, subject, request_id) VALUES ($1, $2, $3) RETURNING id`,
-			userID, input.Subject, input.RequestID).Scan(&id)
+		err := tx.QueryRowContext(ctx, `INSERT INTO support_tickets
+            (user_id, subject, request_id, ai_state, ai_due_at)
+            VALUES ($1, $2, $3, CASE WHEN $4 THEN 'pending' ELSE 'off' END,
+                CASE WHEN $4 THEN clock_timestamp() + interval '1 second' END) RETURNING id`,
+			userID, input.Subject, input.RequestID, input.UseAI).Scan(&id)
 		if err != nil {
 			return 0, err
 		}
@@ -92,7 +95,29 @@ func (r *supportTicketRepository) Reply(ctx context.Context, actor service.Suppo
 		if err := insertSupportTicketMessage(ctx, tx, id, actor.UserID, role, emailEvent, input); err != nil {
 			return 0, err
 		}
-		_, err := tx.ExecContext(ctx, `UPDATE support_tickets SET status = $2, updated_at = clock_timestamp() WHERE id = $1`, id, newStatus)
+		_, err := tx.ExecContext(ctx, `UPDATE support_tickets SET status = $2, updated_at = clock_timestamp(),
+            ai_state = CASE WHEN ai_state NOT IN ('pending','replied') THEN ai_state
+                WHEN $3 THEN 'human' ELSE 'pending' END,
+            ai_due_at = CASE WHEN NOT $3 AND ai_state IN ('pending','replied')
+                THEN clock_timestamp() + interval '1 second' END,
+            ai_attempts = 0 WHERE id = $1`, id, newStatus, actor.Staff)
+		return id, err
+	})
+}
+
+// Handoff cancels the current lease and keeps all subsequent messages with staff.
+func (r *supportTicketRepository) Handoff(ctx context.Context, actor service.SupportTicketActor, id int64) (*service.SupportTicketDetail, error) {
+	return r.mutate(ctx, actor, func(tx *sql.Tx) (int64, error) {
+		var status string
+		err := tx.QueryRowContext(ctx, `SELECT status`+supportTicketDetailScope+` FOR UPDATE`, id, actor.Staff, actor.UserID).Scan(&status)
+		if err != nil {
+			return 0, supportTicketLookupError(err)
+		}
+		if status == service.SupportTicketClosed {
+			return 0, service.ErrSupportTicketClosed
+		}
+		_, err = tx.ExecContext(ctx, `UPDATE support_tickets SET ai_state='human', ai_due_at=NULL,
+            status='open', updated_at=clock_timestamp() WHERE id=$1 AND ai_state IN ('pending','replied')`, id)
 		return id, err
 	})
 }
@@ -100,7 +125,7 @@ func (r *supportTicketRepository) Reply(ctx context.Context, actor service.Suppo
 func (r *supportTicketRepository) Close(ctx context.Context, actor service.SupportTicketActor, id int64) (*service.SupportTicketDetail, error) {
 	return r.mutate(ctx, actor, func(tx *sql.Tx) (int64, error) {
 		var closedID int64
-		err := tx.QueryRowContext(ctx, `UPDATE support_tickets SET status = 'closed', updated_at = CASE
+		err := tx.QueryRowContext(ctx, `UPDATE support_tickets SET status = 'closed', ai_state = 'off', ai_due_at = NULL, updated_at = CASE
 			WHEN status = 'closed' THEN updated_at ELSE clock_timestamp() END
 			WHERE id = $1 AND ($2 OR user_id = $3) RETURNING id`, id, actor.Staff, actor.UserID).Scan(&closedID)
 		return closedID, supportTicketLookupError(err)
@@ -216,7 +241,7 @@ func loadSupportTicketAttachments(ctx context.Context, tx *sql.Tx, ticketID int6
 
 func scanSupportTicket(row interface{ Scan(...any) error }) (service.SupportTicket, error) {
 	var ticket service.SupportTicket
-	err := row.Scan(&ticket.ID, &ticket.UserID, &ticket.Subject, &ticket.RequestID, &ticket.Status, &ticket.CreatedAt, &ticket.UpdatedAt)
+	err := row.Scan(&ticket.ID, &ticket.UserID, &ticket.Subject, &ticket.RequestID, &ticket.Status, &ticket.AIState, &ticket.CreatedAt, &ticket.UpdatedAt)
 	return ticket, err
 }
 

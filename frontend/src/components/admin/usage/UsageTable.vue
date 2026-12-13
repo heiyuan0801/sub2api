@@ -292,6 +292,16 @@
             >
               <Icon :name="copiedRequestId === row.request_id ? 'check' : 'copy'" size="sm" class="h-3.5 w-3.5" />
             </button>
+            <RouterLink
+              v-if="props.showTicketLink"
+              data-testid="usage-ticket-link"
+              :to="{ path: '/tickets', query: { request_id: row.request_id } }"
+              class="shrink-0 rounded p-0.5 text-primary hover:bg-primary/10"
+              :title="t('tickets.askAboutRequest')"
+              :aria-label="t('tickets.askAboutRequest')"
+            >
+              <Icon name="chatBubble" size="sm" class="h-3.5 w-3.5" />
+            </RouterLink>
           </div>
           <span v-else class="text-sm text-gray-400 dark:text-gray-500">-</span>
         </template>
@@ -614,6 +624,7 @@ function accountBilled(row: { total_cost?: number | null; account_stats_cost?: n
 }
 
 
+import { RouterLink } from 'vue-router'
 import UsageCacheRate from '@/components/usage/UsageCacheRate.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
@@ -632,6 +643,7 @@ interface Props {
   defaultSortOrder?: 'asc' | 'desc'
   showAccountBilling?: boolean
   showUpstreamEndpoint?: boolean
+  showTicketLink?: boolean
   /** 嵌入统一卡片内使用：去掉自身卡片外观 */
   flat?: boolean
 }
@@ -643,6 +655,7 @@ const props = withDefaults(defineProps<Props>(), {
   defaultSortOrder: 'asc',
   showAccountBilling: true,
   showUpstreamEndpoint: true,
+  showTicketLink: false,
   flat: false
 })
 const emit = defineEmits<{

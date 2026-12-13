@@ -108,7 +108,7 @@ func extractOutermostJSONObject(s string) string {
 	return ""
 }
 
-func newTranslationHTTPClient() *http.Client {
+func newPublicChatHTTPClient() *http.Client {
 	return &http.Client{
 		Transport: &http.Transport{
 			DialContext:           safeDialContext,

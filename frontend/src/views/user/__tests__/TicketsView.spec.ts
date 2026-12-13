@@ -9,6 +9,8 @@ const mockRoute = reactive<{ query: Record<string, string> }>({ query: {} })
 
 const {
   listTickets,
+  aiAvailability,
+  handoffTicket,
   createTicket,
   getTicket,
   replyTicket,
@@ -18,6 +20,8 @@ const {
   showError,
 } = vi.hoisted(() => ({
   listTickets: vi.fn(),
+  aiAvailability: vi.fn(),
+  handoffTicket: vi.fn(),
   createTicket: vi.fn(),
   getTicket: vi.fn(),
   replyTicket: vi.fn(),
@@ -48,6 +52,8 @@ vi.mock('@/api/supportTickets', async () => {
   return {
     ...actual,
     userTicketsAPI: {
+      aiAvailability,
+      handoff: handoffTicket,
       list: listTickets,
       create: createTicket,
       getById: getTicket,
@@ -118,6 +124,8 @@ describe('user TicketsView (inline chat workspace)', () => {
   beforeEach(() => {
     vi.useRealTimers()
     mockRoute.query = {}
+    aiAvailability.mockReset().mockResolvedValue({ enabled: false })
+    handoffTicket.mockReset()
     blobUrlSeq = 0
     createObjectUrlSpy = vi.fn(() => `blob:ticket-test-${++blobUrlSeq}`)
     revokeObjectUrlSpy = vi.fn()
@@ -261,6 +269,52 @@ describe('user TicketsView (inline chat workspace)', () => {
     expect(showSuccess).toHaveBeenCalledWith('tickets.createdSuccess')
     expect(wrapper.get('[data-testid="ticket-detail-subject"]').text()).toContain('Billing screenshot')
     expect(getAttachment).toHaveBeenCalledWith(202, 11, expect.any(AbortSignal))
+  })
+
+  it('shows an AI-labelled reply, hands off once and preserves the draft', async () => {
+    const ticket = makeTicket({ ai_state: 'replied' })
+    const messages = [{ id: 5, role: 'ai', body: '429 <b>wait</b>', created_at: ticket.created_at }]
+    getTicket.mockResolvedValueOnce({ ticket, messages })
+    handoffTicket.mockResolvedValueOnce({ ticket: { ...ticket, status: 'open', ai_state: 'human' }, messages })
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.get('[data-testid="ticket-row-open-101"]').trigger('click')
+    await flushPromises()
+    const message = wrapper.get('[data-testid="ticket-message-5"]')
+    expect(message.text()).toContain('tickets.ai.name')
+    expect(message.find('b').exists()).toBe(false)
+    const input = wrapper.get('textarea')
+    await input.setValue('draft in progress')
+    const button = wrapper.get('[data-testid="ticket-ai-handoff"]')
+    await Promise.all([button.trigger('click'), button.trigger('click')])
+    await flushPromises()
+    expect(handoffTicket).toHaveBeenCalledTimes(1)
+    expect(handoffTicket).toHaveBeenCalledWith(101)
+    expect(wrapper.get('[data-testid="ticket-ai-status"]').text()).toContain('tickets.ai.human')
+    expect(wrapper.find('[data-testid="ticket-ai-handoff"]').exists()).toBe(false)
+    expect((input.element as HTMLTextAreaElement).value).toBe('draft in progress')
+  })
+
+  it.each([true, false])('honors the AI diagnosis checkbox, selected = %s', async (useAI) => {
+    aiAvailability.mockResolvedValueOnce({ enabled: true })
+    mockRoute.query = { request_id: 'client:test' }
+    createTicket.mockResolvedValueOnce({ ticket: makeTicket(), messages: [] })
+    mountView()
+    await flushPromises()
+    const checkbox = document.body.querySelector<HTMLInputElement>('[data-testid="ticket-use-ai"] input')!
+    expect(checkbox.checked).toBe(true)
+    if (!useAI) checkbox.click()
+    for (const selector of ['[data-testid="ticket-subject-input"] input', '[data-testid="ticket-body-input"] textarea']) {
+      const input = document.body.querySelector<HTMLInputElement>(selector)!
+      input.value = 'help'
+      input.dispatchEvent(new Event('input'))
+    }
+    await flushPromises()
+    document.body.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await flushPromises()
+    expect(createTicket).toHaveBeenCalledWith({
+      subject: 'help', body: 'help', request_id: 'client:test', ...(useAI && { use_ai: true }),
+    })
   })
 
   it('renders plain-text multiline stacks safely, handles Enter/Shift+Enter/IME, image paste/upload, preview modal, blob cleanup, and close', async () => {

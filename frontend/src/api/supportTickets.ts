@@ -1,7 +1,17 @@
 import { apiClient } from './client'
 
 export type SupportTicketStatus = 'open' | 'answered' | 'closed'
-export type SupportTicketMessageRole = 'user' | 'staff'
+export type SupportTicketMessageRole = 'user' | 'staff' | 'ai'
+export type TicketAIState = 'off' | 'pending' | 'replied' | 'human'
+
+export interface TicketAISettings {
+  enabled: boolean
+  base_url: string
+  model: string
+  has_api_key: boolean
+}
+
+export type TicketAIInput = Omit<TicketAISettings, 'has_api_key'> & { api_key?: string }
 
 export interface SupportTicketAttachment {
   id: number
@@ -18,6 +28,7 @@ export interface SupportTicket {
   subject: string
   request_id: string
   status: SupportTicketStatus
+  ai_state?: TicketAIState
   created_at: string
   updated_at: string
 }
@@ -50,6 +61,7 @@ export interface SupportTicketListParams {
 }
 
 export interface CreateSupportTicketPayload {
+  use_ai?: boolean
   subject: string
   body?: string
   request_id?: string
@@ -138,6 +150,16 @@ export function extractTicketErrorMessage(error: unknown, fallback: string): str
 }
 
 export const userTicketsAPI = {
+  async aiAvailability(): Promise<{ enabled: boolean }> {
+    const { data } = await apiClient.get<{ enabled: boolean }>('/support/tickets/ai')
+    return data
+  },
+
+  async handoff(id: number): Promise<SupportTicketDetailResponse> {
+    const { data } = await apiClient.post<SupportTicketDetailResponse>(`/support/tickets/${id}/handoff`, {})
+    return data
+  },
+
   async list(params?: SupportTicketListParams): Promise<SupportTicketListResponse> {
     const { data } = await apiClient.get<SupportTicketListResponse>('/support/tickets', {
       params: buildListParams(params),
@@ -155,6 +177,7 @@ export const userTicketsAPI = {
     if (images.length > 0) {
       const form = new FormData()
       form.append('subject', subject)
+      if (payload.use_ai) form.append('use_ai', 'true')
       if (body) {
         form.append('body', body)
       }
@@ -170,7 +193,8 @@ export const userTicketsAPI = {
       return data
     }
 
-    const jsonBody: { subject: string; body: string; request_id?: string } = {
+    const jsonBody: CreateSupportTicketPayload = {
+      ...(payload.use_ai && { use_ai: true }),
       subject,
       body,
     }
@@ -227,6 +251,25 @@ export const userTicketsAPI = {
 }
 
 export const adminTicketsAPI = {
+  async aiSettings(): Promise<TicketAISettings> {
+    const { data } = await apiClient.get<TicketAISettings>('/admin/support/tickets/ai')
+    return data
+  },
+
+  async saveAI(payload: TicketAIInput): Promise<TicketAISettings> {
+    const { data } = await apiClient.put<TicketAISettings>('/admin/support/tickets/ai', payload)
+    return data
+  },
+
+  async testAI(payload: TicketAIInput): Promise<void> {
+    await apiClient.post('/admin/support/tickets/ai/test', payload, { timeout: 30000 })
+  },
+
+  async handoff(id: number): Promise<SupportTicketDetailResponse> {
+    const { data } = await apiClient.post<SupportTicketDetailResponse>(`/admin/support/tickets/${id}/handoff`, {})
+    return data
+  },
+
   async list(params?: SupportTicketListParams): Promise<SupportTicketListResponse> {
     const { data } = await apiClient.get<SupportTicketListResponse>('/admin/support/tickets', {
       params: buildListParams(params),

@@ -20,6 +20,7 @@ const (
 	SupportTicketEmailCreated    = "ticket_created"
 	SupportTicketEmailUserReply  = "user_reply"
 	SupportTicketEmailStaffReply = "staff_reply"
+	SupportTicketEmailAIReply    = "ai_reply"
 )
 
 type supportTicketMailer interface {
@@ -175,7 +176,7 @@ func (w *SupportTicketEmailWorker) finish(ctx context.Context, job supportTicket
 }
 
 func (w *SupportTicketEmailWorker) resolveRecipients(ctx context.Context, job supportTicketEmailJob) ([]supportTicketEmailRecipient, error) {
-	if job.event == SupportTicketEmailStaffReply {
+	if job.event == SupportTicketEmailStaffReply || job.event == SupportTicketEmailAIReply {
 		owner, err := w.users.GetByID(ctx, job.ownerID)
 		if err != nil && !errors.Is(err, ErrUserNotFound) {
 			return nil, err
@@ -228,7 +229,7 @@ func supportTicketEmailAddress(raw string) string {
 }
 
 func supportTicketEmailContent(job supportTicketEmailJob, locale, frontendURL string) (string, string) {
-	admin := job.event != SupportTicketEmailStaffReply
+	admin := job.event != SupportTicketEmailStaffReply && job.event != SupportTicketEmailAIReply
 	section, path := "Online tickets", "tickets"
 	if admin {
 		section, path = "Ticket management", "admin/tickets"
@@ -240,6 +241,8 @@ func supportTicketEmailContent(job supportTicketEmailJob, locale, frontendURL st
 			subject = "收到新工单"
 		case SupportTicketEmailUserReply:
 			subject = "工单有用户回复"
+		case SupportTicketEmailAIReply:
+			subject = "AI 助手已回复工单"
 		default:
 			subject = "客服已回复工单"
 		}
@@ -254,6 +257,8 @@ func supportTicketEmailContent(job supportTicketEmailJob, locale, frontendURL st
 			subject = "New support ticket"
 		case SupportTicketEmailUserReply:
 			subject = "New message from the ticket owner"
+		case SupportTicketEmailAIReply:
+			subject = "The AI assistant replied to your ticket"
 		default:
 			subject = "Support replied to your ticket"
 		}

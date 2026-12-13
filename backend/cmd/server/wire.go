@@ -132,6 +132,7 @@ func provideCleanup(
 	paymentOrderExpiry *service.PaymentOrderExpiryService,
 	invoicePoll *service.InvoicePollWorker,
 	supportTicketEmail *service.SupportTicketEmailWorker,
+	supportTicketAI *service.SupportTicketAI,
 	blogTranslation *service.BlogTranslationWorker,
 	docsTranslation *service.DocsTranslationWorker,
 	planPriceWorker *service.PlanPriceWorker,
@@ -396,6 +397,7 @@ func provideCleanup(
 				return nil
 			}},
 			{"InvoicePollWorker", func() error { invoicePoll.Stop(); return nil }},
+			{"SupportTicketAI", func() error { supportTicketAI.Stop(); return nil }},
 			{"SupportTicketEmailWorker", func() error {
 				supportTicketEmail.Stop()
 				return nil
