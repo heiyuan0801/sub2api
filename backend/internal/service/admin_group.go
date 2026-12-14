@@ -299,6 +299,8 @@ func defaultModelsListCandidateIDs(platform string) []string {
 		return xai.DefaultModelIDs()
 	case PlatformQwen:
 		return DefaultQwenModelIDs()
+	case PlatformMuse:
+		return DefaultMuseModelIDs()
 	case PlatformOpenCodeGo:
 		return DefaultOpenCodeGoModelIDs()
 	case PlatformTypeSafe:

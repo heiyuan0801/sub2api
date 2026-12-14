@@ -542,6 +542,10 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 		usageLog.VideoResolution = optionalTrimmedStringPtr(NormalizeVideoBillingResolutionForModel(videoModel, result.VideoResolution))
 		videoDurationSeconds := NormalizeVideoBillingDurationSecondsForModel(videoModel, result.VideoDurationSeconds)
 		usageLog.VideoDurationSeconds = &videoDurationSeconds
+		if account.Platform == PlatformMuse && result.museMediaURL != "" {
+			s.completeMuseVideoMetadata(ctx, account, result)
+		}
+		usageLog.VideoMetadata = result.VideoMetadata
 	}
 	if cost != nil {
 		usageLog.InputCost = cost.InputCost
@@ -716,6 +720,14 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageCost(
 		return s.billingService.CalculateWebSearchCost(result.WebSearchCalls, webSearchPricePerCallFromAPIKey(apiKey), webSearchMultiplier), nil
 	}
 	if isGrokVideoUsageResult(result, billingModels) {
+		// A Muse completion has no token usage. Never let a wildcard channel
+		// token price or another provider's default replace the task price.
+		if billingModel == MuseVideoModel && apiKey != nil && apiKey.Group != nil && apiKey.Group.Platform == PlatformMuse {
+			if LookupVideoModelPrice(apiKey.Group.VideoModelPrices, billingModel, "") == nil {
+				return nil, errors.New("missing Muse video price")
+			}
+			return s.calculateOpenAIVideoCost(ctx, billingModel, apiKey, result, videoMultiplier), nil
+		}
 		if resolved := s.resolveOpenAIChannelPricing(ctx, billingModel, apiKey); resolved == nil || resolved.Mode != BillingModeToken {
 			return s.calculateOpenAIVideoCost(ctx, billingModel, apiKey, result, videoMultiplier), nil
 		}
@@ -738,7 +750,9 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageCost(
 	if result != nil && result.ImageCount > 0 {
 		// 分组显式开启按张计费且来自图片端点时强制走图片计费；否则渠道 token 定价优先。
 		// 混合的 Responses/Chat/WS 请求即使产出了图片，也不能因开关丢失文本 token 费用。
-		if imageCountBillingApplies(apiKey, result.ImageEndpoint) {
+		// Muse images return media items, with no token meter.
+		museImages := result.ImageEndpoint && billingModel == MuseImageModel && apiKey != nil && apiKey.Group != nil && apiKey.Group.Platform == PlatformMuse
+		if museImages || imageCountBillingApplies(apiKey, result.ImageEndpoint) {
 			return s.calculateOpenAIImageCost(ctx, billingModel, apiKey, result, imageMultiplier), nil
 		}
 		if resolved := s.resolveOpenAIChannelPricing(ctx, billingModel, apiKey); resolved == nil || resolved.Mode != BillingModeToken {
@@ -946,6 +960,9 @@ func (s *OpenAIGatewayService) calculateOpenAIVideoCost(
 	}
 	resolution := NormalizeVideoBillingResolutionForModel(billingModel, result.VideoResolution)
 	durationSeconds := NormalizeVideoBillingDurationSecondsForModel(billingModel, result.VideoDurationSeconds)
+	if billingModel == MuseVideoModel && apiKey != nil && apiKey.Group != nil && apiKey.Group.Platform == PlatformMuse {
+		return s.billingService.CalculateVideoCost(billingModel, resolution, videoCount, durationSeconds, videoPriceConfigFromAPIKey(apiKey), multiplier)
+	}
 	resolved := s.resolveOpenAIChannelPricing(ctx, billingModel, apiKey)
 	if resolved != nil && resolved.Source == PricingSourceGroup && resolved.Mode == BillingModeVideo {
 		gid := apiKey.Group.ID

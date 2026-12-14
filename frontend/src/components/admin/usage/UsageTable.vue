@@ -154,17 +154,28 @@
 
         <template #cell-billing_mode="{ row }">
           <span class="inline-flex items-center rounded px-2 py-0.5 text-xs font-medium" :class="getBillingModeBadgeClass(getDisplayBillingMode(row))">
-            {{ getBillingModeLabel(getDisplayBillingMode(row), t) }}
+            {{ isBilledBySecond(row) ? t('usage.videoPerSecondMode') : getBillingModeLabel(getDisplayBillingMode(row), t) }}
           </span>
         </template>
 
         <template #cell-cache_rate="{ row }">
-          <UsageCacheRate :row="row" />
+          <span v-if="isVideoUsage(row)" class="text-gray-400">—</span>
+          <UsageCacheRate v-else :row="row" />
         </template>
 
         <template #cell-tokens="{ row }">
+          <div v-if="isVideoUsage(row)" data-testid="video-usage" class="grid w-max grid-cols-[auto_auto] items-baseline gap-x-2 gap-y-0.5 text-xs tabular-nums">
+            <span class="text-gray-500 dark:text-gray-400">{{ t('usage.videoPlayback') }}</span>
+            <span class="font-medium text-gray-900 dark:text-white">{{ videoTime(row.video_metadata?.duration_ms) }}</span>
+            <span class="text-gray-500 dark:text-gray-400">{{ t('usage.videoResolution') }}</span>
+            <span class="font-medium text-gray-900 dark:text-white">{{ videoResolution(row) }}</span>
+            <template v-if="isBilledBySecond(row)">
+              <span class="text-gray-500 dark:text-gray-400">{{ t('usage.videoBilledDuration') }}</span>
+              <span>{{ videoBillableTime(row) }}</span>
+            </template>
+          </div>
           <!-- 图片生成请求（仅按次计费时显示图片格式） -->
-          <div v-if="isImageUsage(row)" class="flex items-center gap-1.5">
+          <div v-else-if="isImageUsage(row)" class="flex items-center gap-1.5">
             <svg class="h-4 w-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
@@ -244,6 +255,9 @@
                 </div>
               </div>
             </div>
+            <div v-if="isBilledBySecond(row)" class="mt-0.5 text-xs tabular-nums text-gray-500 dark:text-gray-400">
+              {{ t('usage.videoBase') }} {{ videoUnitPrice(row) }}/{{ t('usage.videoSeconds') }}
+            </div>
             <div v-if="showAccountBilling && row.account_rate_multiplier != null" class="mt-0.5 text-[11px] text-orange-500 dark:text-orange-400">
               A ${{ accountBilled(row).toFixed(6) }}
             </div>
@@ -252,7 +266,13 @@
 
         <!-- 合并首字/总耗时的健康度列：左侧色条上端随首字档、下端随总耗时档，中段(40%-60%)短渐变过渡，便于纵向扫视整体健康状况 -->
         <template #cell-latency="{ row }">
-          <div class="flex items-stretch gap-2">
+          <div v-if="isVideoUsage(row)" data-testid="video-latency" class="grid w-max grid-cols-[auto_auto] items-baseline gap-x-2 gap-y-0.5 text-xs tabular-nums">
+            <span class="text-gray-500 dark:text-gray-400">{{ t('usage.videoGeneration') }}</span>
+            <span class="font-medium text-gray-900 dark:text-white">{{ videoTime(row.video_metadata?.generation_ms) }}</span>
+            <span class="text-gray-500 dark:text-gray-400" :title="t('usage.videoTotalHint')">{{ t('usage.latencyDuration') }}</span>
+            <span :title="t('usage.videoTotalHint')">{{ videoTime(row.duration_ms) }}</span>
+          </div>
+          <div v-else class="flex items-stretch gap-2">
             <span
               class="w-1 shrink-0 rounded-full"
               :class="row.first_token_ms != null
@@ -468,8 +488,22 @@
               <span class="text-gray-400">{{ t('usage.imageOutputCost') }}</span>
               <span class="font-medium text-pink-300">${{ tooltipData.image_output_cost.toFixed(8) }}</span>
             </div>
+            <template v-if="tooltipData && isBilledBySecond(tooltipData)">
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-gray-400">{{ t('usage.videoBilledDuration') }}</span>
+                <span class="font-medium text-white">{{ videoBillableTime(tooltipData) }}</span>
+              </div>
+              <div v-if="tooltipData.video_resolution" class="flex items-center justify-between gap-4">
+                <span class="text-gray-400">{{ t('usage.videoTier') }}</span>
+                <span class="font-medium text-white">{{ tooltipData.video_resolution }}</span>
+              </div>
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-gray-400">{{ t('usage.videoUnitPrice') }}</span>
+                <span class="font-medium text-sky-300">{{ videoUnitPrice(tooltipData) }}/{{ t('usage.videoSeconds') }}</span>
+              </div>
+            </template>
             <!-- Token billing: show unit prices per 1M tokens -->
-            <template v-if="tooltipData && !isImageUsage(tooltipData) && (!tooltipData.billing_mode || tooltipData.billing_mode === BILLING_MODE_TOKEN)">
+            <template v-else-if="tooltipData && !isImageUsage(tooltipData) && (!tooltipData.billing_mode || tooltipData.billing_mode === BILLING_MODE_TOKEN)">
               <div v-if="tooltipData && textInputTokens(tooltipData) > 0" class="flex items-center justify-between gap-4">
                 <span class="text-gray-400">{{ t('usage.inputTokenPrice') }}</span>
                 <span class="font-medium text-sky-300">{{ formatTokenPricePerMillion(tooltipData.input_cost, textInputTokens(tooltipData)) }} {{ t('usage.perMillionTokens') }}</span>
@@ -535,7 +569,7 @@
             </div>
           </div>
           <!-- Rate and Summary -->
-          <div class="flex items-center justify-between gap-6">
+          <div v-if="!isVideoUsage(tooltipData)" class="flex items-center justify-between gap-6">
             <span class="text-gray-400">{{ t('usage.serviceTier') }}</span>
             <span class="font-semibold text-cyan-300">{{ getUsageServiceTierLabel(tooltipData?.service_tier, t) }}</span>
           </div>
@@ -596,6 +630,8 @@ import {
 } from '@/utils/latencyHealth'
 import {
   BILLING_MODE_TOKEN,
+  BILLING_MODE_VIDEO,
+  isVideoUsage,
   getBillingModeLabel,
   getBillingModeBadgeClass,
   isImageUsage,
@@ -664,6 +700,29 @@ const emit = defineEmits<{
   ipGeoBatchFailed: []
 }>()
 const { t } = useI18n()
+
+function isBilledBySecond(row: AdminUsageLog) {
+  return row.billing_mode === BILLING_MODE_VIDEO && (row.video_duration_seconds ?? 0) > 0
+}
+
+function videoTime(ms?: number | null) {
+  return ms != null && ms > 0 ? `${ms / 1000} ${t('usage.videoSeconds')}` : t('usage.videoMissing')
+}
+
+function videoResolution(row: AdminUsageLog) {
+  const { width, height } = row.video_metadata ?? {}
+  return width && height ? `${width}×${height}` : t('usage.videoMissing')
+}
+
+function videoBillableTime(row: AdminUsageLog) {
+  const count = row.video_count ?? 0
+  return `${count > 1 ? count + ' × ' : ''}${row.video_duration_seconds} ${t('usage.videoSeconds')}`
+}
+
+function videoUnitPrice(row: AdminUsageLog) {
+  const seconds = (row.video_duration_seconds ?? 0) * Math.max(1, row.video_count ?? 1)
+  return seconds > 0 ? '$' + Number((row.total_cost / seconds).toFixed(8)) : '—'
+}
 const appStore = useAppStore()
 const copiedRequestId = ref<string | null>(null)
 const showAccountBilling = props.showAccountBilling
@@ -750,7 +809,11 @@ const tokenTooltipPosition = ref({ x: 0, y: 0 })
 const tokenTooltipEl = ref<HTMLElement | null>(null)
 const tokenTooltipData = ref<AdminUsageLog | null>(null)
 
+// The HTTP lookup is synchronous, but the generated video is an async job.
+const isMuseVideoJob = (row: AdminUsageLog) => row.model === 'muse-video' && isVideoUsage(row)
+
 const getRequestTypeLabel = (row: AdminUsageLog): string => {
+  if (isMuseVideoJob(row)) return t('usage.videoAsync')
   const requestType = resolveUsageRequestType(row)
   if (requestType === 'cyber') return t('usage.cyber')
   if (requestType === 'live') return t('usage.live')
@@ -761,6 +824,7 @@ const getRequestTypeLabel = (row: AdminUsageLog): string => {
 }
 
 const getRequestTypeBadgeClass = (row: AdminUsageLog): string => {
+  if (isMuseVideoJob(row)) return 'bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-200'
   const requestType = resolveUsageRequestType(row)
   if (requestType === 'cyber') return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
   if (requestType === 'live') return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200'

@@ -1163,6 +1163,12 @@ export default {
         notConfigured: 'Not configured'
       },
       videoPricing: {
+        allowMuse: 'Allow image and video generation',
+        museDescription: 'Bill completed videos by output duration, falling back to requested seconds (default 5). Failures and repeated polls are free.',
+        museUnitPrice: 'Video price (USD per second)',
+        museEffectivePrice: 'Effective price per second',
+        museExample: '5-second example',
+        museUnsetHint: 'Leave blank to disable new video jobs. Enter 0 to offer free videos.',
         title: 'Video Generation Pricing',
         description:
           'Configure Grok video generation prices in USD per second of output video. Leave empty to use the default per-second rates (grok-imagine-video: $0.05/s 480p, $0.07/s 720p; video-1.5: $0.08/s 480p, $0.14/s 720p, $0.25/s 1080p).',

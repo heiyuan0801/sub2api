@@ -89,7 +89,7 @@ export function isKnownPlatform(platform: string | null | undefined): boolean {
 /** 与后端 buildUpstreamModelsRequest 支持的平台保持一致。 */
 export function supportsUpstreamModelSync(platform: string | null | undefined): boolean {
   const spec = getPlatformSpec(platform?.trim().toLowerCase())
-  if (!spec) return false
+  if (!spec || spec.id === 'muse') return false // Muse2API documents a fixed catalog, no /models endpoint.
   return !!spec.multi_protocol || ['anthropic', 'openai', 'gemini', 'antigravity', 'grok'].includes(spec.id)
 }
 

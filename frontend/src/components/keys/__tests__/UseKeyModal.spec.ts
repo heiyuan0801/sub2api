@@ -1259,6 +1259,29 @@ describe('UseKeyModal', () => {
     expect(navText).not.toContain('OpenAI / Anthropic SDK')
   })
 
+  it('shows Muse video creation and polling using the selected gateway and key', async () => {
+    const wrapper = mount(UseKeyModal, {
+      props: { show: true, apiKey: 'sk-muse-client', baseUrl: 'https://gateway.example/v1', platform: 'muse' },
+      global: {
+        stubs: {
+          BaseDialog: { template: '<div><slot /><slot name="footer" /></div>' },
+          Icon: { template: '<span />' }
+        }
+      }
+    })
+    const code = () => wrapper.findAll('pre code').map(n => n.text()).join('\n')
+    expect(code()).toContain('requests.post')
+    expect(code()).toContain('requests.get')
+    expect(code()).toContain('muse-video')
+    expect(code()).toContain('https://gateway.example/v1')
+    expect(code()).toContain('Bearer sk-muse-client')
+    await wrapper.get('[data-testid="use-key-sdk-node"]').trigger('click')
+    expect(code()).toContain('await fetch(')
+    expect(code()).toContain('/videos')
+    expect(code()).not.toContain('/v1/v1')
+    expect(code()).not.toContain('m2a_')
+  })
+
   it('renders HappyWan async video, DashScope SDK, Codex, and OpenCode setup for Qwen groups', async () => {
     const wrapper = mount(UseKeyModal, {
       props: {

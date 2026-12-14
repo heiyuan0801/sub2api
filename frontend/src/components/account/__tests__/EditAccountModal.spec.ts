@@ -578,6 +578,26 @@ describe('EditAccountModal', () => {
     })
   })
 
+  it('round-trips one Muse endpoint for all capabilities without changing its key', async () => {
+    const account = buildAccount()
+    account.platform = 'muse'
+    account.credentials = {
+      api_key: 'm2a_example', api_protocol: 'adaptive', base_url: 'https://muse.example/v1'
+    }
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    checkMixedChannelRiskMock.mockReset().mockResolvedValue({ has_risk: false })
+    const wrapper = mountModal(account)
+    const baseUrl = wrapper.get<HTMLInputElement>('#muse-base-url')
+    expect(baseUrl.element.value).toBe('https://muse.example/v1')
+    await baseUrl.setValue('https://media.example/v1')
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+    const credentials = updateAccountMock.mock.calls[0]?.[1]?.credentials
+    expect(credentials).toMatchObject({
+      base_url: 'https://media.example/v1', api_protocol: 'adaptive', api_key: 'm2a_example'
+    })
+    expect(credentials).not.toHaveProperty('api_base_urls')
+  })
+
   it('edits the Ollama Cloud monthly credit in credits mode', async () => {
     const account = buildAccount()
     account.platform = 'ollama_cloud'

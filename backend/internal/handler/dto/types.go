@@ -672,6 +672,12 @@ type UsageLog struct {
 	ImageSizeBreakdown map[string]int `json:"image_size_breakdown"`
 	MediaType          *string        `json:"media_type"`
 
+	// Measured output metadata is separate from the billed duration and tier.
+	VideoCount           int                   `json:"video_count,omitempty"`
+	VideoResolution      *string               `json:"video_resolution,omitempty"`
+	VideoDurationSeconds *int                  `json:"video_duration_seconds,omitempty"`
+	VideoMetadata        *domain.VideoMetadata `json:"video_metadata,omitempty"`
+
 	// User-Agent
 	UserAgent *string `json:"user_agent"`
 	// IPAddress is visible to the owner of the usage record.
@@ -683,7 +689,7 @@ type UsageLog struct {
 	// Cache TTL Override 标记
 	CacheTTLOverridden bool `json:"cache_ttl_overridden"`
 
-	// BillingMode 计费模式：token/image
+	// BillingMode 计费模式：token/image/video/per_request
 	BillingMode *string `json:"billing_mode,omitempty"`
 
 	CreatedAt time.Time `json:"created_at"`

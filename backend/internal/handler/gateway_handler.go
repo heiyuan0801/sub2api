@@ -1478,6 +1478,11 @@ func (h *GatewayHandler) Models(c *gin.Context) {
 		return
 	}
 
+	if platform == service.PlatformMuse {
+		writeModelsList(c, platform, service.DefaultMuseModelIDs())
+		return
+	}
+
 	// ollama_cloud 账号侧清单缺失时回落实测默认目录（DefaultOllamaCloudModelIDs），
 	// 不得回落 Claude 默认模型。
 	if platform == service.PlatformOllamaCloud {
@@ -1771,6 +1776,8 @@ func defaultModelIDsForPlatform(platform string) []string {
 		return xai.DefaultModelIDs()
 	case service.PlatformQwen:
 		return service.DefaultQwenModelIDs()
+	case service.PlatformMuse:
+		return service.DefaultMuseModelIDs()
 	case service.PlatformOpenCodeGo:
 		return service.DefaultOpenCodeGoModelIDs()
 	case service.PlatformTypeSafe:

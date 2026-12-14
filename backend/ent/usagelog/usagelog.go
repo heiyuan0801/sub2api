@@ -108,6 +108,8 @@ const (
 	FieldVideoResolution = "video_resolution"
 	// FieldVideoDurationSeconds holds the string denoting the video_duration_seconds field in the database.
 	FieldVideoDurationSeconds = "video_duration_seconds"
+	// FieldVideoMetadata holds the string denoting the video_metadata field in the database.
+	FieldVideoMetadata = "video_metadata"
 	// FieldCacheTTLOverridden holds the string denoting the cache_ttl_overridden field in the database.
 	FieldCacheTTLOverridden = "cache_ttl_overridden"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
@@ -211,6 +213,7 @@ var Columns = []string{
 	FieldVideoCount,
 	FieldVideoResolution,
 	FieldVideoDurationSeconds,
+	FieldVideoMetadata,
 	FieldCacheTTLOverridden,
 	FieldCreatedAt,
 }

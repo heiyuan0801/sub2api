@@ -33,6 +33,12 @@ const localizedMessages: Record<'en' | 'zh', Record<string, string>> = {
 }
 
 const messages: Record<string, string> = {
+  'usage.videoSeconds': 's',
+  'usage.videoMissing': 'Not recorded',
+  'usage.videoGeneration': 'Generation',
+  'usage.videoBilledDuration': 'Billed duration',
+  'usage.videoAsync': 'Async job',
+  'usage.videoPerSecondMode': 'Video per second',
   'usage.outputTps': 'Output TPS',
   'admin.usage.userDeletedBadge': 'Deleted',
   'usage.costDetails': 'Cost Breakdown',
@@ -105,6 +111,7 @@ const DataTableStub = {
       <div v-for="row in data" :key="row.request_id" :data-request-id="row.request_id">
         <slot name="cell-model" :row="row" :value="row.model" />
         <slot name="cell-reasoning_effort" :row="row" :value="row.reasoning_effort" />
+        <slot name="cell-stream" :row="row" />
         <slot name="cell-billing_mode" :row="row" />
         <slot name="cell-tokens" :row="row" />
         <slot name="cell-cache_rate" :row="row" />
@@ -146,6 +153,48 @@ const baseImageRow = {
 }
 
 describe('admin UsageTable tooltip', () => {
+  it.each([false, true])('shows playback, actual size, generation, waiting time and per-second costs (admin=%s)', async (admin) => {
+    const row = {
+      ...baseImageRow, image_count: 0, billing_mode: 'video', model: 'muse-video',
+      video_count: 1, video_duration_seconds: 5, duration_ms: 213683, total_cost: 0.1, actual_cost: 0.05, rate_multiplier: 0.5,
+      video_metadata: { width: 1280, height: 720, duration_ms: 5120, generation_ms: 80100 },
+    }
+    const wrapper = mount(UsageTable, {
+      props: { data: [row] as any, columns: [], showAccountBilling: admin },
+      global: { stubs: { DataTable: DataTableStub, Icon: true, Teleport: true } },
+    })
+    const output = wrapper.get('[data-testid="video-usage"]').text()
+    expect(output).toContain('5.12 s')
+    expect(output).toContain('1280×720')
+    expect(output).toContain('5 s')
+    const latency = wrapper.get('[data-testid="video-latency"]').text()
+    expect(latency).toContain('80.1 s')
+    expect(latency).toContain('213.683 s')
+    expect(wrapper.text()).toContain('Video per second')
+    expect(wrapper.text()).toContain('$0.050000')
+    expect(wrapper.text()).toContain('$0.02/s')
+    expect(wrapper.text()).toContain('Async job')
+    expect(wrapper.find('[data-testid="output-tps"]').exists()).toBe(false)
+    await wrapper.get('.group.relative').trigger('mouseenter')
+    expect(wrapper.get('.fixed').text()).toContain('Billed duration')
+    expect(wrapper.get('.fixed').text().includes('Account billed')).toBe(admin)
+    wrapper.unmount()
+  })
+
+  it('never guesses video output or generation time from billing tier, billable seconds or poll time', () => {
+    const row = { ...baseImageRow, billing_mode: 'video', video_count: 1, video_duration_seconds: 7, video_resolution: '480p', duration_ms: 90300 }
+    const wrapper = mount(UsageTable, {
+      props: { data: [row] as any, columns: [] },
+      global: { stubs: { DataTable: DataTableStub, Icon: true } },
+    })
+    expect(wrapper.get('[data-testid="video-usage"]').text()).not.toContain('480p')
+    expect(wrapper.get('[data-testid="video-usage"]').text()).toContain('7 s')
+    expect(wrapper.get('[data-testid="video-latency"]').text()).toContain('GenerationNot recorded')
+    expect(wrapper.text().match(/Not recorded/g)).toHaveLength(3)
+    expect(wrapper.text()).not.toContain('images')
+    wrapper.unmount()
+  })
+
   it('renders cache percentage through the shared usage table slot', () => {
     const row = { ...baseImageRow, image_count: 0, billing_mode: 'token', input_tokens: 70, cache_read_tokens: 20, cache_creation_tokens: 10 }
     const wrapper = mount(UsageTable, {

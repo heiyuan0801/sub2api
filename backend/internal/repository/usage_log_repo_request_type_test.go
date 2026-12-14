@@ -6,10 +6,12 @@ import (
 	"database/sql/driver"
 	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/Wei-Shaw/sub2api/internal/domain"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/pagination"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/usagestats"
 	"github.com/Wei-Shaw/sub2api/internal/service"
@@ -99,6 +101,7 @@ func TestUsageLogRepositoryCreateSyncRequestTypeAndLegacyFields(t *testing.T) {
 			sqlmock.AnyArg(), // billing_tier
 			sqlmock.AnyArg(), // billing_mode
 			sqlmock.AnyArg(), // account_stats_cost
+			sqlmock.AnyArg(), // video_metadata
 			sqlmock.AnyArg(), // upstream_request_id
 			sqlmock.AnyArg(), // session_id
 			log.NativeCompactionV2,
@@ -196,6 +199,7 @@ func TestUsageLogRepositoryCreate_PersistsServiceTier(t *testing.T) {
 			sqlmock.AnyArg(), // billing_tier
 			sqlmock.AnyArg(), // billing_mode
 			sqlmock.AnyArg(), // account_stats_cost
+			sqlmock.AnyArg(), // video_metadata
 			sqlmock.AnyArg(), // upstream_request_id
 			sqlmock.AnyArg(), // session_id
 			log.NativeCompactionV2,
@@ -249,6 +253,30 @@ func TestExecUsageLogInsertNoResult_PersistsRequestedModel(t *testing.T) {
 
 	err := execUsageLogInsertNoResult(context.Background(), db, prepared)
 	require.NoError(t, err)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestUsageLogVideoMetadataRoundTrip(t *testing.T) {
+	db, mock := newSQLMock(t)
+	repo := &usageLogRepository{sql: db}
+	seconds, total := 5, 213683
+	row := &service.UsageLog{
+		UserID: 1, APIKeyID: 2, AccountID: 3, RequestID: "grok-video:muse:task_test",
+		Model: service.MuseVideoModel, VideoCount: 1, VideoDurationSeconds: &seconds,
+		DurationMs: &total, ActualCost: 0.10, CreatedAt: time.Now().UTC(),
+	}
+	for _, meta := range []*domain.VideoMetadata{nil, {Width: 1280, Height: 720, DurationMs: 5120, GenerationMs: 80100}} {
+		row.VideoMetadata = meta
+		args := anySliceToDriverValues(prepareUsageLogInsert(row).args)
+		rows := sqlmock.NewRows(strings.Split(usageLogSelectColumns, ", ")).AddRow(append([]driver.Value{int64(1)}, args...)...)
+		mock.ExpectQuery("SELECT .* FROM usage_logs WHERE id").WithArgs(int64(1)).WillReturnRows(rows)
+		got, err := repo.GetByID(t.Context(), 1)
+		require.NoError(t, err)
+		require.Equal(t, meta, got.VideoMetadata)
+		require.Equal(t, 5, *got.VideoDurationSeconds)
+		require.Equal(t, 213683, *got.DurationMs)
+		require.Equal(t, 0.10, got.ActualCost)
+	}
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 
@@ -961,6 +989,7 @@ func TestScanUsageLogRequestTypeAndLegacyFallback(t *testing.T) {
 			sql.NullString{},
 			sql.NullString{},
 			sql.NullFloat64{},
+			sql.NullString{}, // video_metadata
 			sql.NullString{}, // upstream_request_id
 			sql.NullString{},
 			false, // native_compaction_v2
@@ -1043,6 +1072,7 @@ func TestScanUsageLogRequestTypeAndLegacyFallback(t *testing.T) {
 			sql.NullString{},  // billing_tier
 			sql.NullString{},  // billing_mode
 			sql.NullFloat64{}, // account_stats_cost
+			sql.NullString{},  // video_metadata
 			sql.NullString{},  // upstream_request_id
 			sql.NullString{},  // session_id
 			false,             // native_compaction_v2
@@ -1108,6 +1138,7 @@ func TestScanUsageLogRequestTypeAndLegacyFallback(t *testing.T) {
 			sql.NullString{},  // billing_tier
 			sql.NullString{},  // billing_mode
 			sql.NullFloat64{}, // account_stats_cost
+			sql.NullString{},  // video_metadata
 			sql.NullString{},  // upstream_request_id
 			sql.NullString{},  // session_id
 			true,              // native_compaction_v2
@@ -1174,6 +1205,7 @@ func TestScanUsageLogRequestTypeAndLegacyFallback(t *testing.T) {
 			sql.NullString{},  // billing_tier
 			sql.NullString{},  // billing_mode
 			sql.NullFloat64{}, // account_stats_cost
+			sql.NullString{},  // video_metadata
 			sql.NullString{},  // upstream_request_id
 			sql.NullString{},  // session_id
 			false,             // native_compaction_v2

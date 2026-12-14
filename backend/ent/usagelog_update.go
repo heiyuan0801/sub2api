@@ -17,6 +17,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/usagelog"
 	"github.com/Wei-Shaw/sub2api/ent/user"
 	"github.com/Wei-Shaw/sub2api/ent/usersubscription"
+	"github.com/Wei-Shaw/sub2api/internal/domain"
 )
 
 // UsageLogUpdate is the builder for updating UsageLog entities.
@@ -975,6 +976,18 @@ func (_u *UsageLogUpdate) ClearVideoDurationSeconds() *UsageLogUpdate {
 	return _u
 }
 
+// SetVideoMetadata sets the "video_metadata" field.
+func (_u *UsageLogUpdate) SetVideoMetadata(v *domain.VideoMetadata) *UsageLogUpdate {
+	_u.mutation.SetVideoMetadata(v)
+	return _u
+}
+
+// ClearVideoMetadata clears the value of the "video_metadata" field.
+func (_u *UsageLogUpdate) ClearVideoMetadata() *UsageLogUpdate {
+	_u.mutation.ClearVideoMetadata()
+	return _u
+}
+
 // SetCacheTTLOverridden sets the "cache_ttl_overridden" field.
 func (_u *UsageLogUpdate) SetCacheTTLOverridden(v bool) *UsageLogUpdate {
 	_u.mutation.SetCacheTTLOverridden(v)
@@ -1431,6 +1444,12 @@ func (_u *UsageLogUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.VideoDurationSecondsCleared() {
 		_spec.ClearField(usagelog.FieldVideoDurationSeconds, field.TypeInt)
+	}
+	if value, ok := _u.mutation.VideoMetadata(); ok {
+		_spec.SetField(usagelog.FieldVideoMetadata, field.TypeJSON, value)
+	}
+	if _u.mutation.VideoMetadataCleared() {
+		_spec.ClearField(usagelog.FieldVideoMetadata, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.CacheTTLOverridden(); ok {
 		_spec.SetField(usagelog.FieldCacheTTLOverridden, field.TypeBool, value)
@@ -2543,6 +2562,18 @@ func (_u *UsageLogUpdateOne) ClearVideoDurationSeconds() *UsageLogUpdateOne {
 	return _u
 }
 
+// SetVideoMetadata sets the "video_metadata" field.
+func (_u *UsageLogUpdateOne) SetVideoMetadata(v *domain.VideoMetadata) *UsageLogUpdateOne {
+	_u.mutation.SetVideoMetadata(v)
+	return _u
+}
+
+// ClearVideoMetadata clears the value of the "video_metadata" field.
+func (_u *UsageLogUpdateOne) ClearVideoMetadata() *UsageLogUpdateOne {
+	_u.mutation.ClearVideoMetadata()
+	return _u
+}
+
 // SetCacheTTLOverridden sets the "cache_ttl_overridden" field.
 func (_u *UsageLogUpdateOne) SetCacheTTLOverridden(v bool) *UsageLogUpdateOne {
 	_u.mutation.SetCacheTTLOverridden(v)
@@ -3029,6 +3060,12 @@ func (_u *UsageLogUpdateOne) sqlSave(ctx context.Context) (_node *UsageLog, err 
 	}
 	if _u.mutation.VideoDurationSecondsCleared() {
 		_spec.ClearField(usagelog.FieldVideoDurationSeconds, field.TypeInt)
+	}
+	if value, ok := _u.mutation.VideoMetadata(); ok {
+		_spec.SetField(usagelog.FieldVideoMetadata, field.TypeJSON, value)
+	}
+	if _u.mutation.VideoMetadataCleared() {
+		_spec.ClearField(usagelog.FieldVideoMetadata, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.CacheTTLOverridden(); ok {
 		_spec.SetField(usagelog.FieldCacheTTLOverridden, field.TypeBool, value)

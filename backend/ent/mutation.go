@@ -48666,6 +48666,7 @@ type UsageLogMutation struct {
 	video_resolution             *string
 	video_duration_seconds       *int
 	addvideo_duration_seconds    *int
+	video_metadata               **domain.VideoMetadata
 	cache_ttl_overridden         *bool
 	created_at                   *time.Time
 	clearedFields                map[string]struct{}
@@ -51225,6 +51226,55 @@ func (m *UsageLogMutation) ResetVideoDurationSeconds() {
 	delete(m.clearedFields, usagelog.FieldVideoDurationSeconds)
 }
 
+// SetVideoMetadata sets the "video_metadata" field.
+func (m *UsageLogMutation) SetVideoMetadata(dm *domain.VideoMetadata) {
+	m.video_metadata = &dm
+}
+
+// VideoMetadata returns the value of the "video_metadata" field in the mutation.
+func (m *UsageLogMutation) VideoMetadata() (r *domain.VideoMetadata, exists bool) {
+	v := m.video_metadata
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVideoMetadata returns the old "video_metadata" field's value of the UsageLog entity.
+// If the UsageLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageLogMutation) OldVideoMetadata(ctx context.Context) (v *domain.VideoMetadata, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVideoMetadata is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVideoMetadata requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVideoMetadata: %w", err)
+	}
+	return oldValue.VideoMetadata, nil
+}
+
+// ClearVideoMetadata clears the value of the "video_metadata" field.
+func (m *UsageLogMutation) ClearVideoMetadata() {
+	m.video_metadata = nil
+	m.clearedFields[usagelog.FieldVideoMetadata] = struct{}{}
+}
+
+// VideoMetadataCleared returns if the "video_metadata" field was cleared in this mutation.
+func (m *UsageLogMutation) VideoMetadataCleared() bool {
+	_, ok := m.clearedFields[usagelog.FieldVideoMetadata]
+	return ok
+}
+
+// ResetVideoMetadata resets all changes to the "video_metadata" field.
+func (m *UsageLogMutation) ResetVideoMetadata() {
+	m.video_metadata = nil
+	delete(m.clearedFields, usagelog.FieldVideoMetadata)
+}
+
 // SetCacheTTLOverridden sets the "cache_ttl_overridden" field.
 func (m *UsageLogMutation) SetCacheTTLOverridden(b bool) {
 	m.cache_ttl_overridden = &b
@@ -51466,7 +51516,7 @@ func (m *UsageLogMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UsageLogMutation) Fields() []string {
-	fields := make([]string, 0, 49)
+	fields := make([]string, 0, 50)
 	if m.user != nil {
 		fields = append(fields, usagelog.FieldUserID)
 	}
@@ -51608,6 +51658,9 @@ func (m *UsageLogMutation) Fields() []string {
 	if m.video_duration_seconds != nil {
 		fields = append(fields, usagelog.FieldVideoDurationSeconds)
 	}
+	if m.video_metadata != nil {
+		fields = append(fields, usagelog.FieldVideoMetadata)
+	}
 	if m.cache_ttl_overridden != nil {
 		fields = append(fields, usagelog.FieldCacheTTLOverridden)
 	}
@@ -51716,6 +51769,8 @@ func (m *UsageLogMutation) Field(name string) (ent.Value, bool) {
 		return m.VideoResolution()
 	case usagelog.FieldVideoDurationSeconds:
 		return m.VideoDurationSeconds()
+	case usagelog.FieldVideoMetadata:
+		return m.VideoMetadata()
 	case usagelog.FieldCacheTTLOverridden:
 		return m.CacheTTLOverridden()
 	case usagelog.FieldCreatedAt:
@@ -51823,6 +51878,8 @@ func (m *UsageLogMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldVideoResolution(ctx)
 	case usagelog.FieldVideoDurationSeconds:
 		return m.OldVideoDurationSeconds(ctx)
+	case usagelog.FieldVideoMetadata:
+		return m.OldVideoMetadata(ctx)
 	case usagelog.FieldCacheTTLOverridden:
 		return m.OldCacheTTLOverridden(ctx)
 	case usagelog.FieldCreatedAt:
@@ -52164,6 +52221,13 @@ func (m *UsageLogMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetVideoDurationSeconds(v)
+		return nil
+	case usagelog.FieldVideoMetadata:
+		v, ok := value.(*domain.VideoMetadata)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVideoMetadata(v)
 		return nil
 	case usagelog.FieldCacheTTLOverridden:
 		v, ok := value.(bool)
@@ -52554,6 +52618,9 @@ func (m *UsageLogMutation) ClearedFields() []string {
 	if m.FieldCleared(usagelog.FieldVideoDurationSeconds) {
 		fields = append(fields, usagelog.FieldVideoDurationSeconds)
 	}
+	if m.FieldCleared(usagelog.FieldVideoMetadata) {
+		fields = append(fields, usagelog.FieldVideoMetadata)
+	}
 	return fields
 }
 
@@ -52633,6 +52700,9 @@ func (m *UsageLogMutation) ClearField(name string) error {
 		return nil
 	case usagelog.FieldVideoDurationSeconds:
 		m.ClearVideoDurationSeconds()
+		return nil
+	case usagelog.FieldVideoMetadata:
+		m.ClearVideoMetadata()
 		return nil
 	}
 	return fmt.Errorf("unknown UsageLog nullable field %s", name)
@@ -52782,6 +52852,9 @@ func (m *UsageLogMutation) ResetField(name string) error {
 		return nil
 	case usagelog.FieldVideoDurationSeconds:
 		m.ResetVideoDurationSeconds()
+		return nil
+	case usagelog.FieldVideoMetadata:
+		m.ResetVideoMetadata()
 		return nil
 	case usagelog.FieldCacheTTLOverridden:
 		m.ResetCacheTTLOverridden()

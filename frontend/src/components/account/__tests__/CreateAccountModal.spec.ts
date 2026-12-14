@@ -824,9 +824,32 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     const labels = (testid: string) =>
       wrapper.get(`[data-testid="${testid}"]`).findAll('button').map(button => button.text().trim())
     expect(labels('platform-row-cn')).toEqual(['Kimi', 'Zhipu GLM', 'DeepSeek', 'MiniMax', 'Qwen'])
-    expect(labels('platform-row-aggregators')).toEqual(['OpenCode', 'Command Code', 'Cline', 'Ollama'])
+    expect(labels('platform-row-aggregators')).toEqual(['OpenCode', 'Command Code', 'Cline', 'Muse', 'Ollama'])
     // Ollama Cloud 有专属表单（双额度模式），不得再由平台清单生成一个通用按钮。
     expect(wrapper.find('[data-testid="platform-button-ollama_cloud"]').exists()).toBe(false)
+  })
+
+  it('creates a Muse API key with a single operator URL and all three models', async () => {
+    const wrapper = mountModal()
+    await wrapper.get('[data-testid="platform-button-muse"]').trigger('click')
+    expect(wrapper.get<HTMLInputElement>('#muse-base-url').element.value).toBe('')
+    await wrapper.get('#muse-base-url').setValue('http://muse.example:18610/v1')
+    await wrapper.get('form#create-account-form input[type="text"]').setValue('Muse test')
+    await wrapper.get('form#create-account-form input[type="password"]').setValue('m2a_example')
+    await wrapper.get('form#create-account-form').trigger('submit.prevent')
+    await flushPromises()
+    const payload = createAccountMock.mock.calls[0]?.[0]
+    expect(payload).toMatchObject({
+      platform: 'muse',
+      type: 'apikey',
+      credentials: {
+        api_protocol: 'adaptive',
+        base_url: 'http://muse.example:18610/v1',
+        api_key: 'm2a_example',
+        model_mapping: { 'muse-spark': 'muse-spark', 'muse-image': 'muse-image', 'muse-video': 'muse-video' }
+      }
+    })
+    expect(payload.credentials).not.toHaveProperty('api_base_urls')
   })
 
   it('creates a Qwen account with DashScope defaults and optional HappyWan video_base_url', async () => {

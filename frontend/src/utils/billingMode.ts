@@ -21,21 +21,27 @@ export function getBillingModeBadgeClass(mode: string | null | undefined): strin
   }
 }
 
+export function isVideoUsage(row: { billing_mode?: string | null; video_count?: number } | null | undefined): boolean {
+  return row?.billing_mode === BILLING_MODE_VIDEO || (row?.video_count ?? 0) > 0
+}
+
 interface ImageBillingRow {
+  video_count?: number
   image_count: number
   billing_mode?: string | null
   total_cost: number
 }
 
-export function isImageUsage(row: Pick<ImageBillingRow, 'image_count' | 'billing_mode'> | null | undefined): boolean {
-  return (row?.image_count ?? 0) > 0 && row?.billing_mode !== BILLING_MODE_TOKEN && row?.billing_mode !== BILLING_MODE_VIDEO
+export function isImageUsage(row: Pick<ImageBillingRow, 'image_count' | 'billing_mode' | 'video_count'> | null | undefined): boolean {
+  return (row?.image_count ?? 0) > 0 && row?.billing_mode !== BILLING_MODE_TOKEN && !isVideoUsage(row)
 }
 
-export function getDisplayBillingMode(row: Pick<ImageBillingRow, 'billing_mode' | 'image_count'> | null | undefined): string | null | undefined {
+export function getDisplayBillingMode(row: Pick<ImageBillingRow, 'billing_mode' | 'image_count' | 'video_count'> | null | undefined): string | null | undefined {
   // Explicit video/token modes always win over image_count heuristics.
   if (row?.billing_mode === BILLING_MODE_VIDEO || row?.billing_mode === BILLING_MODE_TOKEN) {
     return row.billing_mode
   }
+  if (isVideoUsage(row) && !row?.billing_mode) return BILLING_MODE_VIDEO
   if ((row?.image_count ?? 0) > 0 && !row?.billing_mode) {
     return BILLING_MODE_IMAGE
   }

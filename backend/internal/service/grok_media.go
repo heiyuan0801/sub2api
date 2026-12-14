@@ -51,11 +51,11 @@ func (e GrokMediaEndpoint) RequiresRequestBody() bool {
 func (e GrokMediaEndpoint) IsVideoLookupRequest() bool {
 	return e == GrokMediaEndpointVideoStatus || e == GrokMediaEndpointVideoContent ||
 		e == SeedanceEndpointStatus || e == SeedanceEndpointDelete ||
-		e == HappyWanEndpointStatus || e == HappyWanEndpointCancel
+		e == HappyWanEndpointStatus || e == HappyWanEndpointCancel || e == MuseVideoStatus
 }
 
 func (e GrokMediaEndpoint) IsGenerationRequest() bool {
-	if e == SeedanceEndpointCreate || e == HappyWanEndpointCreate {
+	if e == SeedanceEndpointCreate || e == HappyWanEndpointCreate || e == MuseVideoCreate || e == MuseImageCreate {
 		return true
 	}
 	switch e {
@@ -387,12 +387,16 @@ func (s *OpenAIGatewayService) SelectMediaVideoRequestAccount(
 // first observes a completed video URL. Status may omit model/duration; we fall
 // back to this snapshot, then defaults.
 type GrokVideoPendingBilling struct {
-	Model                string `json:"model"`
-	BillingModel         string `json:"billing_model,omitempty"`
-	UpstreamModel        string `json:"upstream_model,omitempty"`
-	VideoResolution      string `json:"video_resolution,omitempty"`
-	VideoDurationSeconds int    `json:"video_duration_seconds,omitempty"`
-	OriginalModel        string `json:"original_model,omitempty"`
+	// Muse locks the configured per-second price at submission. A nil price is
+	// distinct from an explicit free tier. Never return an uncharged asset.
+	MusePricePerSecond   *float64 `json:"muse_price_per_second,omitempty"`
+	MuseBilled           bool     `json:"muse_billed,omitempty"`
+	Model                string   `json:"model"`
+	BillingModel         string   `json:"billing_model,omitempty"`
+	UpstreamModel        string   `json:"upstream_model,omitempty"`
+	VideoResolution      string   `json:"video_resolution,omitempty"`
+	VideoDurationSeconds int      `json:"video_duration_seconds,omitempty"`
+	OriginalModel        string   `json:"original_model,omitempty"`
 	// CreatedAt is when the gateway accepted the async create (RFC3339Nano UTC).
 	// duration_ms for deferred billing is measured from this instant until the
 	// first official done+video.url observation (status poll or content download),
@@ -527,7 +531,13 @@ func (s *OpenAIGatewayService) ClaimGrokVideoBilling(
 	if key == "" {
 		return false, fmt.Errorf("grok video billing claim key is invalid")
 	}
-	return s.cache.ClaimGrokVideoBilled(ctx, key, grokVideoBilledClaimTTL(s.cfg))
+	ttl := grokVideoBilledClaimTTL(s.cfg)
+	// Muse persists a separate settled bit. Its claim is only a lease around
+	// synchronous settlement, so a process restart must not block the whole job TTL.
+	if strings.HasPrefix(requestID, museTaskPrefix) {
+		ttl = 2 * time.Minute
+	}
+	return s.cache.ClaimGrokVideoBilled(ctx, key, ttl)
 }
 
 // ReleaseGrokVideoBilling clears a claim after a failed durable RecordUsage so a

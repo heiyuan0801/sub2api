@@ -226,7 +226,7 @@ func channelMonitorV2AccountModelIDs(account *Account) []string {
 
 func channelMonitorV2AccountDefaultModels(account *Account) []string {
 	switch account.Platform {
-	case PlatformAnthropic, PlatformOpenAI, PlatformGemini, PlatformAntigravity, PlatformGrok, PlatformOpenCodeGo, PlatformTypeSafe:
+	case PlatformAnthropic, PlatformOpenAI, PlatformGemini, PlatformAntigravity, PlatformGrok, PlatformOpenCodeGo, PlatformTypeSafe, PlatformMuse:
 		return defaultModelsListCandidateIDs(account.Platform)
 	case PlatformDeepseek:
 		return slices.Clone(deepseekServableModels)

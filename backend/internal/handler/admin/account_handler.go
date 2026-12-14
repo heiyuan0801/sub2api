@@ -2988,6 +2988,15 @@ func (h *AccountHandler) respondAvailableModels(c *gin.Context, account *service
 		return
 	}
 
+	if account.Platform == service.PlatformMuse && len(account.GetModelMapping()) == 0 {
+		ids := service.DefaultMuseModelIDs()
+		models := make([]claude.Model, 0, len(ids))
+		for _, id := range ids {
+			models = append(models, claude.Model{ID: id, Type: "model", DisplayName: id})
+		}
+		response.Success(c, models)
+		return
+	}
 	if account.IsOllamaCloud() && len(account.GetModelMapping()) == 0 {
 		allowed := account.GetOllamaCloudOutboundModels()
 		if len(allowed) == 0 {

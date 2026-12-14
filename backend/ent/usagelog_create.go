@@ -17,6 +17,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/usagelog"
 	"github.com/Wei-Shaw/sub2api/ent/user"
 	"github.com/Wei-Shaw/sub2api/ent/usersubscription"
+	"github.com/Wei-Shaw/sub2api/internal/domain"
 )
 
 // UsageLogCreate is the builder for creating a UsageLog entity.
@@ -637,6 +638,12 @@ func (_c *UsageLogCreate) SetNillableVideoDurationSeconds(v *int) *UsageLogCreat
 	return _c
 }
 
+// SetVideoMetadata sets the "video_metadata" field.
+func (_c *UsageLogCreate) SetVideoMetadata(v *domain.VideoMetadata) *UsageLogCreate {
+	_c.mutation.SetVideoMetadata(v)
+	return _c
+}
+
 // SetCacheTTLOverridden sets the "cache_ttl_overridden" field.
 func (_c *UsageLogCreate) SetCacheTTLOverridden(v bool) *UsageLogCreate {
 	_c.mutation.SetCacheTTLOverridden(v)
@@ -1176,6 +1183,10 @@ func (_c *UsageLogCreate) createSpec() (*UsageLog, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.VideoDurationSeconds(); ok {
 		_spec.SetField(usagelog.FieldVideoDurationSeconds, field.TypeInt, value)
 		_node.VideoDurationSeconds = &value
+	}
+	if value, ok := _c.mutation.VideoMetadata(); ok {
+		_spec.SetField(usagelog.FieldVideoMetadata, field.TypeJSON, value)
+		_node.VideoMetadata = value
 	}
 	if value, ok := _c.mutation.CacheTTLOverridden(); ok {
 		_spec.SetField(usagelog.FieldCacheTTLOverridden, field.TypeBool, value)
@@ -2153,6 +2164,24 @@ func (u *UsageLogUpsert) AddVideoDurationSeconds(v int) *UsageLogUpsert {
 // ClearVideoDurationSeconds clears the value of the "video_duration_seconds" field.
 func (u *UsageLogUpsert) ClearVideoDurationSeconds() *UsageLogUpsert {
 	u.SetNull(usagelog.FieldVideoDurationSeconds)
+	return u
+}
+
+// SetVideoMetadata sets the "video_metadata" field.
+func (u *UsageLogUpsert) SetVideoMetadata(v *domain.VideoMetadata) *UsageLogUpsert {
+	u.Set(usagelog.FieldVideoMetadata, v)
+	return u
+}
+
+// UpdateVideoMetadata sets the "video_metadata" field to the value that was provided on create.
+func (u *UsageLogUpsert) UpdateVideoMetadata() *UsageLogUpsert {
+	u.SetExcluded(usagelog.FieldVideoMetadata)
+	return u
+}
+
+// ClearVideoMetadata clears the value of the "video_metadata" field.
+func (u *UsageLogUpsert) ClearVideoMetadata() *UsageLogUpsert {
+	u.SetNull(usagelog.FieldVideoMetadata)
 	return u
 }
 
@@ -3183,6 +3212,27 @@ func (u *UsageLogUpsertOne) UpdateVideoDurationSeconds() *UsageLogUpsertOne {
 func (u *UsageLogUpsertOne) ClearVideoDurationSeconds() *UsageLogUpsertOne {
 	return u.Update(func(s *UsageLogUpsert) {
 		s.ClearVideoDurationSeconds()
+	})
+}
+
+// SetVideoMetadata sets the "video_metadata" field.
+func (u *UsageLogUpsertOne) SetVideoMetadata(v *domain.VideoMetadata) *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.SetVideoMetadata(v)
+	})
+}
+
+// UpdateVideoMetadata sets the "video_metadata" field to the value that was provided on create.
+func (u *UsageLogUpsertOne) UpdateVideoMetadata() *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.UpdateVideoMetadata()
+	})
+}
+
+// ClearVideoMetadata clears the value of the "video_metadata" field.
+func (u *UsageLogUpsertOne) ClearVideoMetadata() *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.ClearVideoMetadata()
 	})
 }
 
@@ -4381,6 +4431,27 @@ func (u *UsageLogUpsertBulk) UpdateVideoDurationSeconds() *UsageLogUpsertBulk {
 func (u *UsageLogUpsertBulk) ClearVideoDurationSeconds() *UsageLogUpsertBulk {
 	return u.Update(func(s *UsageLogUpsert) {
 		s.ClearVideoDurationSeconds()
+	})
+}
+
+// SetVideoMetadata sets the "video_metadata" field.
+func (u *UsageLogUpsertBulk) SetVideoMetadata(v *domain.VideoMetadata) *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.SetVideoMetadata(v)
+	})
+}
+
+// UpdateVideoMetadata sets the "video_metadata" field to the value that was provided on create.
+func (u *UsageLogUpsertBulk) UpdateVideoMetadata() *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.UpdateVideoMetadata()
+	})
+}
+
+// ClearVideoMetadata clears the value of the "video_metadata" field.
+func (u *UsageLogUpsertBulk) ClearVideoMetadata() *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.ClearVideoMetadata()
 	})
 }
 

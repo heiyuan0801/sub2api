@@ -1673,6 +1673,12 @@ func (a *Account) IsOpenAIApiKey() bool {
 // 适用 openai、国产 OpenAI 兼容供应商（kimi/zhipu/deepseek）、OpenCode Go 与
 // Ollama Cloud；grok 走 GetGrokBaseURL，此处对 grok 返回 "" 以保持原有行为。
 func (a *Account) GetOpenAIBaseURL() string {
+	if a == nil {
+		return ""
+	}
+	if a.Platform == PlatformMuse {
+		return strings.TrimSpace(a.GetCredential("base_url"))
+	}
 	if !a.IsOpenAI() && !a.IsMultiProtocolAPIKey() {
 		return ""
 	}
@@ -1780,6 +1786,9 @@ func (a *Account) IsAdaptiveAPIProtocol() bool {
 // adaptive 账号优先使用 api_base_urls 中的分协议地址，缺失时按平台和
 // account_mode 使用官方默认端点。base_url 继续作为 Chat Completions 地址兼容旧字段。
 func (a *Account) GetCNProtocolBaseURL(protocol string) string {
+	if a != nil && a.Platform == PlatformMuse && a.providerSupportsProtocol(protocol) {
+		return a.GetOpenAIBaseURL()
+	}
 	if a == nil || !a.IsMultiProtocolAPIKey() {
 		return ""
 	}
@@ -2115,6 +2124,9 @@ func (a *Account) SupportsOpenAIEndpointCapability(capability OpenAIEndpointCapa
 		configured, _ := a.openAIEndpointCapabilitySet()
 		return configured["seedance"] && a.Platform == PlatformOpenAI && a.Type == AccountTypeAPIKey &&
 			strings.TrimSpace(a.GetCredential("base_url")) != ""
+	}
+	if capability == OpenAIEndpointCapabilityMuseMedia {
+		return a.Platform == PlatformMuse && a.Type == AccountTypeAPIKey && a.GetOpenAIBaseURL() != "" && strings.TrimSpace(a.GetCredential("api_key")) != ""
 	}
 	if capability == OpenAIEndpointCapabilityHappyWan {
 		if a.Platform != PlatformQwen || a.Type != AccountTypeAPIKey {

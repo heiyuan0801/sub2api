@@ -820,7 +820,7 @@
       </div>
 
       <!-- API Protocol Selection (Kimi / Zhipu / DeepSeek / OpenCode) -->
-      <div v-if="isMultiProtocolPlatform" class="mt-4">
+      <div v-if="isMultiProtocolPlatform && form.platform !== 'muse'" class="mt-4">
         <label class="input-label">{{ t('admin.accounts.cnProviders.apiProtocol.title') }}</label>
         <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <button
@@ -1689,7 +1689,12 @@
 
       <!-- API Key input (only for apikey type, excluding Antigravity which has its own fields) -->
       <div v-if="form.type === 'apikey' && form.platform !== 'antigravity'" class="space-y-4">
-        <div v-if="!isMultiProtocolPlatform || apiProtocol !== 'adaptive'">
+        <div v-if="form.platform === 'muse'">
+          <label class="input-label" for="muse-base-url">{{ t('admin.accounts.baseUrl') }}</label>
+          <input id="muse-base-url" v-model.trim="apiKeyBaseUrl" class="input" type="url" placeholder="https://muse.example.com/v1" required />
+          <p class="input-hint">{{ t('admin.accounts.museEndpointHint') }}</p>
+        </div>
+        <div v-else-if="!isMultiProtocolPlatform || apiProtocol !== 'adaptive'">
           <label class="input-label">{{ t('admin.accounts.baseUrl') }}</label>
           <input
             v-model="apiKeyBaseUrl"
@@ -4583,6 +4588,7 @@ const apiKeyBaseUrlPlaceholder = computed(() => {
 })
 
 const apiKeyValuePlaceholder = computed(() => {
+  if (form.platform === 'muse') return 'm2a_…'
   switch (form.platform) {
     case 'openai':
       return 'sk-proj-...'
@@ -5541,6 +5547,11 @@ watch(
       // Grok 等平台会把模式切到映射；TypeSafe 只用白名单写入 jev-latest。
       modelRestrictionMode.value = 'whitelist'
       allowedModels.value = ['jev-latest']
+    }
+    if (newPlatform === 'muse') {
+      apiProtocol.value = 'adaptive'
+      modelRestrictionMode.value = 'whitelist'
+      allowedModels.value = getModelsByPlatform('muse')
     }
     if (newPlatform === 'ollama_cloud') {
       // Ollama Cloud 后端保存期门禁拒绝空映射且无白名单的账号（防静默零计费），
@@ -6562,7 +6573,14 @@ const handleSubmit = async () => {
       credentials.monthly_credit_usd = monthlyCreditUsd
     }
     credentials.api_protocol = apiProtocol.value
-    if (apiProtocol.value === 'adaptive') {
+    if (form.platform === 'muse') {
+      if (!apiKeyBaseUrl.value.trim()) {
+        appStore.showError(t('admin.accounts.upstream.pleaseEnterBaseUrl'))
+        return
+      }
+      credentials.api_protocol = 'adaptive'
+      credentials.base_url = apiKeyBaseUrl.value.trim()
+    } else if (apiProtocol.value === 'adaptive') {
       const defaults = defaultCNAdaptiveBaseUrls(form.platform, currentOpenCodeOrCNMode())
       const protocolBaseUrls: Record<string, string> = {}
       for (const item of cnAdaptiveProtocolOptions.value) {

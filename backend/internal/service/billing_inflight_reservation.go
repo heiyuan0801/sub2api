@@ -525,7 +525,7 @@ func inflightBillingModelCandidates(ctx context.Context, deps inflightEstimateDe
 	return primary, fallbacks, upstreamInput
 }
 
-func (d inflightEstimateDeps) rates(ctx context.Context, apiKey *APIKey) (text, image float64) {
+func (d inflightEstimateDeps) baseRate(ctx context.Context, apiKey *APIKey) float64 {
 	rate := 1.0
 	if d.cfg != nil && d.cfg.Default.RateMultiplier > 0 {
 		rate = d.cfg.Default.RateMultiplier
@@ -536,7 +536,7 @@ func (d inflightEstimateDeps) rates(ctx context.Context, apiKey *APIKey) (text, 
 			rate = d.userGroupRate(ctx, apiKey.User.ID, *apiKey.GroupID, rate)
 		}
 	}
-	return computePeakAwareMultipliers(apiKey, rate, timezone.Now())
+	return rate
 }
 
 func tokenCounts(cfg config.InflightReservationConfig, bodyBytes, maxTokens int) (int, int) {
@@ -680,7 +680,17 @@ func (d inflightEstimateDeps) estimate(ctx context.Context, apiKey *APIKey, req 
 		// 非计量请求（媒体状态查询、custom-voices 等）：无需预留，也不算「无法定价」。
 		return 0, true
 	}
-	textRate, imageRate := d.rates(ctx, apiKey)
+	base := d.baseRate(ctx, apiKey)
+	// Muse uses the group's per-second price, irrespective of channel token
+	// prices or image-rate overrides. A configured zero is explicitly free.
+	if req.Kind == InflightEstimateVideo && req.Model == MuseVideoModel && apiKey.Group != nil && apiKey.Group.Platform == PlatformMuse {
+		if d.billing == nil || LookupVideoModelPrice(apiKey.Group.VideoModelPrices, req.Model, "") == nil {
+			return 0, false
+		}
+		cost := d.billing.CalculateVideoCost(req.Model, "", max(req.Units, 1), req.VideoDurationSeconds, videoPriceConfigFromAPIKey(apiKey), resolveVideoRateMultiplier(apiKey, base))
+		return cost.ActualCost, cost.ActualCost == 0 || validCost(cost.ActualCost)
+	}
+	textRate, imageRate := computePeakAwareMultipliers(apiKey, base, timezone.Now())
 	if textRate <= 0 && imageRate <= 0 {
 		// 免费分组：不计费，也无需预留。
 		return 0, true

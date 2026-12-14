@@ -1160,6 +1160,12 @@ export default {
         notConfigured: '未配置'
       },
       videoPricing: {
+        allowMuse: '允许生成图片和视频',
+        museDescription: '按成功生成的视频时长结算，未返回时长时按请求秒数计费。未填写时长默认 5 秒。失败和重复查询不扣费。',
+        museUnitPrice: '视频单价（美元 / 秒）',
+        museEffectivePrice: '每秒实付',
+        museExample: '5 秒示例',
+        museUnsetHint: '留空暂停新视频任务，填 0 表示免费。',
         title: '视频生成计费',
         description:
           '配置 Grok 视频生成的每秒单价（USD/秒），留空则使用默认每秒价（grok-imagine-video：480p $0.05/s、720p $0.07/s；video-1.5：480p $0.08/s、720p $0.14/s、1080p $0.25/s）',

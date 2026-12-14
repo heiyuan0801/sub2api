@@ -42,7 +42,12 @@
 
       <!-- API Key fields (only for apikey type) -->
       <div v-if="account.type === 'apikey'" class="space-y-4">
-        <div v-if="!isCNApiKeyAccount || editApiProtocol !== 'adaptive'">
+        <div v-if="account.platform === 'muse'">
+          <label class="input-label" for="muse-base-url">{{ t('admin.accounts.baseUrl') }}</label>
+          <input id="muse-base-url" v-model.trim="editBaseUrl" class="input" type="url" placeholder="https://muse.example.com/v1" required />
+          <p class="input-hint">{{ t('admin.accounts.museEndpointHint') }}</p>
+        </div>
+        <div v-else-if="!isCNApiKeyAccount || editApiProtocol !== 'adaptive'">
           <label class="input-label">{{ t('admin.accounts.baseUrl') }}</label>
           <input
             v-model="editBaseUrl"
@@ -197,7 +202,7 @@
           <p class="input-hint">{{ t(`admin.accounts.cnProviders.accountMode.${editAccountMode}Desc`) }}</p>
         </div>
         <!-- API Protocol Selection (CN providers / OpenCode) -->
-        <div v-if="isCNApiKeyAccount">
+        <div v-if="isCNApiKeyAccount && account.platform !== 'muse'">
           <label class="input-label">{{ t('admin.accounts.cnProviders.apiProtocol.title') }}</label>
           <div class="mt-2 flex flex-wrap gap-2">
             <button
@@ -6007,7 +6012,14 @@ const handleSubmit = async () => {
           else delete newCredentials.monthly_credit_usd
         }
         newCredentials.api_protocol = editApiProtocol.value
-        if (editApiProtocol.value === 'adaptive') {
+        if (props.account.platform === 'muse') {
+          if (!editBaseUrl.value.trim()) {
+            appStore.showError(t('admin.accounts.upstream.pleaseEnterBaseUrl'))
+            return
+          }
+          newCredentials.api_protocol = 'adaptive'
+          delete newCredentials.api_base_urls
+        } else if (editApiProtocol.value === 'adaptive') {
           const defaults = defaultCNAdaptiveBaseUrls(adaptivePresetPlatform.value, currentOpenCodeOrCNMode())
           const protocolBaseUrls: Record<string, string> = {}
           for (const item of editAdaptiveProtocolOptions.value) {

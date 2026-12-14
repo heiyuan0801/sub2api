@@ -50,8 +50,14 @@ func NormalizeVideoBillingDurationSecondsOrDefault(durationSeconds int) int {
 }
 
 // NormalizeVideoBillingDurationSecondsForModel 按模型族归一化视频计费时长：
-// HappyWan 支持 2-45s（含参考/延长总时长最高 90s），保留真实秒数；其余模型沿用 Grok 1-15s 规则。
+// Muse 和 HappyWan 保留真实秒数；其余模型沿用 Grok 1-15s 规则。
 func NormalizeVideoBillingDurationSecondsForModel(model string, durationSeconds int) int {
+	if model == MuseVideoModel {
+		if durationSeconds <= 0 {
+			return MuseDefaultVideoSeconds
+		}
+		return durationSeconds
+	}
 	if IsHappyWanModel(model) {
 		if durationSeconds <= 0 {
 			return HappyWanVideoBillingDefaultDurationSeconds
@@ -95,6 +101,10 @@ func NormalizeVideoBillingResolutionOrDefault(resolution string) string {
 // NormalizeVideoBillingResolutionForModel 按模型族归一化视频计费分辨率：
 // HappyWan 文档默认分辨率为 1080P；其余模型沿用 480p 兜底。
 func NormalizeVideoBillingResolutionForModel(model, resolution string) string {
+	// Muse supplies an aspect ratio, not a billable pixel resolution.
+	if model == MuseVideoModel {
+		return ""
+	}
 	if normalized, ok := LookupVideoBillingResolution(resolution); ok {
 		return normalized
 	}

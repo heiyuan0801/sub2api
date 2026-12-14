@@ -409,6 +409,8 @@ const codexManifestContext = computed(() => {
 const defaultClientTab = computed(() => {
   if (props.claudeCodeOnly) return 'claude'
   switch (props.platform) {
+    case 'muse':
+      return 'sdk'
     case 'openai':
       return 'codex'
     case 'grok':
@@ -525,6 +527,8 @@ const clientTabs = computed((): TabConfig[] => {
     { id: 'sdk', label: growthCopy.value.codingTools.tabs.sdk, icon: TerminalIcon },
   ]
   switch (props.platform) {
+    case 'muse':
+      return [{ id: 'sdk', label: 'Muse Video', icon: TerminalIcon }]
     case 'openai': {
       const tabs: TabConfig[] = [
         { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
@@ -622,6 +626,7 @@ const currentTabs = computed(() => {
 })
 
 const platformDescription = computed(() => {
+  if (props.platform === 'muse') return t('keys.useKeyModal.museDescription')
   if (activeClientTab.value === 'cursor') {
     return growthCopy.value.codingTools.descriptions.cursor
   }
@@ -874,6 +879,7 @@ const currentFiles = computed((): FileConfig[] => {
   }
 
   if (activeClientTab.value === 'sdk') {
+    if (props.platform === 'muse') return museExamples(apiBase, apiKey, sdkLang.value)
     const targetRoot = props.platform === 'antigravity' ? `${baseRoot}/antigravity` : baseRoot
     return buildSdkGuideBlocks(targetRoot, apiKey, sdkLang.value, i18n.locale).map(block => ({
       path: block.label,
@@ -973,6 +979,66 @@ const currentFiles = computed((): FileConfig[] => {
       return generateAnthropicFiles(baseUrl, apiKey)
   }
 })
+
+function museExamples(apiBase: string, key: string, lang: 'python' | 'node'): FileConfig[] {
+  const url = JSON.stringify(apiBase)
+  const token = JSON.stringify('Bearer ' + key)
+  const prompt = 'A kitten walking on grass'
+  if (lang === 'python') {
+    return [{
+      path: 'muse-video · Python',
+      content: `import time
+import requests
+
+url = ${url} + "/videos"
+headers = {"Authorization": ${token}}
+task = requests.post(url, headers=headers, timeout=60, json={
+    "model": "muse-video", "prompt": "${prompt}", "duration": 5, "size": "16:9"
+})
+task.raise_for_status()
+task_id = task.json()["id"]
+print(task_id)
+for _ in range(120):
+    time.sleep(5)
+    res = requests.get(url + "/" + task_id, headers=headers, timeout=30)
+    if res.status_code == 503 and res.headers.get("Retry-After"):
+        continue
+    res.raise_for_status()
+    data = res.json()
+    if data["status"] == "failed":
+        raise RuntimeError(data)
+    if data["status"] == "succeeded":
+        print(data["result"]["url"])
+        break
+else:
+    print("Pending", task_id)`
+    }]
+  }
+  return [{
+    path: 'muse-video · Node.js (.mjs)',
+    content: `const url = ${url} + "/videos"
+const headers = { Authorization: ${token}, "Content-Type": "application/json" }
+const task = await fetch(url, {
+  method: "POST", headers,
+  body: JSON.stringify({ model: "muse-video", prompt: "${prompt}", duration: 5, size: "16:9" })
+})
+if (!task.ok) throw new Error(await task.text())
+const { id } = await task.json()
+console.log(id)
+for (let i = 0; i < 120; i++) {
+  await new Promise(resolve => setTimeout(resolve, 5000))
+  const res = await fetch(url + "/" + id, { headers })
+  if (res.status === 503 && res.headers.has("retry-after")) continue
+  if (!res.ok) throw new Error(await res.text())
+  const data = await res.json()
+  if (data.status === "failed") throw new Error(JSON.stringify(data))
+  if (data.status === "succeeded") {
+    console.log(data.result.url)
+    break
+  }
+}`
+  }]
+}
 
 function generateHappyWanFiles(baseRoot: string, apiKey: string): FileConfig[] {
   const createEndpoint = `${baseRoot}/api/v1/services/aigc/video-generation/video-synthesis`
@@ -1591,6 +1657,7 @@ function generateRoutedCodexFiles(
     typesafe: 'TypeSafe / Jev',
     command_code: 'Command Code',
     cline: 'Cline',
+    muse: 'Muse',
     ollama_cloud: 'Ollama Cloud',
     composite: 'Composite'
   }

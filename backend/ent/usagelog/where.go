@@ -2540,6 +2540,16 @@ func VideoDurationSecondsNotNil() predicate.UsageLog {
 	return predicate.UsageLog(sql.FieldNotNull(FieldVideoDurationSeconds))
 }
 
+// VideoMetadataIsNil applies the IsNil predicate on the "video_metadata" field.
+func VideoMetadataIsNil() predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldIsNull(FieldVideoMetadata))
+}
+
+// VideoMetadataNotNil applies the NotNil predicate on the "video_metadata" field.
+func VideoMetadataNotNil() predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNotNull(FieldVideoMetadata))
+}
+
 // CacheTTLOverriddenEQ applies the EQ predicate on the "cache_ttl_overridden" field.
 func CacheTTLOverriddenEQ(v bool) predicate.UsageLog {
 	return predicate.UsageLog(sql.FieldEQ(FieldCacheTTLOverridden, v))

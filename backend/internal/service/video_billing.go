@@ -80,7 +80,7 @@ func CanonicalGrokImagineVideoPriceFamily(model string) string {
 }
 
 // NormalizeVideoModelPrices cleans and canonicalizes a per-model resolution map.
-// Keys become price families; tiers use 480p/720p/1080p. Negative prices dropped.
+// Tiers use resolutions, or "default" for Muse. Negative prices are dropped.
 //
 // Model keys are walked in sorted order rather than in Go map order: several
 // aliases can canonicalize onto the same family, and an unordered walk would
@@ -133,6 +133,9 @@ func NormalizeVideoModelPrices(in map[string]map[string]float64) map[string]map[
 				continue
 			}
 			tier, ok := LookupVideoBillingResolution(tierKey)
+			if family == MuseVideoModel && tierKey == MuseVideoPriceTier {
+				tier, ok = MuseVideoPriceTier, true
+			}
 			if !ok {
 				slog.Warn("video_model_prices_unknown_resolution_dropped",
 					"model_key", modelKey,
@@ -180,6 +183,9 @@ func LookupVideoModelPrice(prices map[string]map[string]float64, model, resoluti
 		return nil
 	}
 	tier := NormalizeVideoBillingResolutionForModel(model, resolution)
+	if family == MuseVideoModel {
+		tier = MuseVideoPriceTier
+	}
 	if price, ok := tierPrices[tier]; ok {
 		p := price
 		return &p

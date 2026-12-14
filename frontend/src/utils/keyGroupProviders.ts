@@ -21,6 +21,7 @@ const PROVIDER_BY_PLATFORM: Record<GroupPlatform, KeyGroupProvider> = {
   typesafe: 'other',
   command_code: 'other',
   cline: 'other',
+  muse: 'other',
   ollama_cloud: 'other'
 }
 

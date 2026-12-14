@@ -83,7 +83,9 @@ func (p *ProviderProfile) DefaultBaseURL(mode, protocol string) string {
 
 // SupportsProtocol 报告指定接入模式是否提供该协议的原生端点。
 func (p *ProviderProfile) SupportsProtocol(mode, protocol string) bool {
-	return p.DefaultBaseURL(mode, protocol) != ""
+	// A self-hosted provider may require an operator-supplied URL.
+	_, supported := p.Endpoints(mode).BaseURLs[protocol]
+	return supported
 }
 
 // providerProfiles 是多协议 API Key 供应商的单一数据来源。新增同类供应商时在此
@@ -237,6 +239,17 @@ var providerProfiles = map[string]*ProviderProfile{
 		Modes: map[string]ProviderEndpoints{
 			AccountModeOllamaLegacy:  ollamaCloudEndpoints,
 			AccountModeOllamaCredits: ollamaCloudEndpoints,
+		},
+	},
+	PlatformMuse: {
+		Platform:           PlatformMuse,
+		DefaultMode:        AccountModePayG,
+		DefaultTestModel:   MuseSparkModel,
+		Routing:            ProviderRoutingByInbound,
+		DefaultAPIProtocol: APIProtocolAdaptive,
+		// Muse2API is self-hosted. Never publish a customer's host in the shared catalog.
+		Modes: map[string]ProviderEndpoints{
+			AccountModePayG: {BaseURLs: map[string]string{APIProtocolChatCompletions: "", APIProtocolResponses: ""}},
 		},
 	},
 	PlatformCline: {

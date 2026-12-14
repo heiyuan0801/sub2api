@@ -898,7 +898,7 @@
                 type="checkbox"
                 class="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
               />
-              {{ t(imagePricingI18nKey(createForm.platform, "allowImageGeneration")) }}
+              {{ t(createForm.platform === 'muse' ? 'admin.groups.videoPricing.allowMuse' : imagePricingI18nKey(createForm.platform, "allowImageGeneration")) }}
             </label>
             <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
               <input
@@ -1044,7 +1044,7 @@
           </p>
         </div>
 
-        <!-- 视频生成计费配置（仅 Grok 平台） -->
+        <!-- 视频生成计费配置 -->
         <div
           v-if="supportsVideoPricingPlatform(createForm.platform)"
           class="border-t pt-4"
@@ -1055,7 +1055,7 @@
             {{ t(videoPricingI18nKey("title")) }}
           </label>
           <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">
-            {{ t(videoPricingI18nKey("description")) }}
+            {{ t(videoPricingI18nKey(createForm.platform === 'muse' ? 'museDescription' : 'description')) }}
           </p>
           <div class="mb-4">
             <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
@@ -1083,6 +1083,14 @@
               placeholder="1"
             />
           </div>
+          <MuseVideoPriceField
+            v-if="createForm.platform === 'muse'"
+            v-model="createForm.video_model_prices"
+            :multiplier="createForm.video_rate_independent
+              ? normalizePreviewNumber(createForm.video_rate_multiplier, 1)
+              : normalizePreviewNumber(createForm.rate_multiplier, 1)"
+          />
+          <template v-else>
           <div class="grid grid-cols-3 gap-3">
             <div>
               <label class="input-label">480p ($/s)</label>
@@ -1173,6 +1181,7 @@
               </div>
             </div>
           </div>
+          </template>
         </div>
 
         <!-- 高峰时段倍率配置（仅订阅类型分组） -->
@@ -2504,7 +2513,7 @@
                 type="checkbox"
                 class="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
               />
-              {{ t(imagePricingI18nKey(editForm.platform, "allowImageGeneration")) }}
+              {{ t(editForm.platform === 'muse' ? 'admin.groups.videoPricing.allowMuse' : imagePricingI18nKey(editForm.platform, "allowImageGeneration")) }}
             </label>
             <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
               <input
@@ -2650,7 +2659,7 @@
           </p>
         </div>
 
-        <!-- 视频生成计费配置（仅 Grok 平台） -->
+        <!-- 视频生成计费配置 -->
         <div
           v-if="supportsVideoPricingPlatform(editForm.platform)"
           class="border-t pt-4"
@@ -2661,7 +2670,7 @@
             {{ t(videoPricingI18nKey("title")) }}
           </label>
           <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">
-            {{ t(videoPricingI18nKey("description")) }}
+            {{ t(videoPricingI18nKey(editForm.platform === 'muse' ? 'museDescription' : 'description')) }}
           </p>
           <div class="mb-4">
             <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
@@ -2689,6 +2698,14 @@
               placeholder="1"
             />
           </div>
+          <MuseVideoPriceField
+            v-if="editForm.platform === 'muse'"
+            v-model="editForm.video_model_prices"
+            :multiplier="editForm.video_rate_independent
+              ? normalizePreviewNumber(editForm.video_rate_multiplier, 1)
+              : normalizePreviewNumber(editForm.rate_multiplier, 1)"
+          />
+          <template v-else>
           <div class="grid grid-cols-3 gap-3">
             <div>
               <label class="input-label">480p ($/s)</label>
@@ -2779,6 +2796,7 @@
               </div>
             </div>
           </div>
+          </template>
         </div>
 
         <!-- 高峰时段倍率配置（仅订阅类型分组） -->
@@ -4265,6 +4283,7 @@ import {
 } from "@/constants/platforms";
 import type { Column } from "@/components/common/types";
 import AppLayout from "@/components/layout/AppLayout.vue";
+import MuseVideoPriceField from "./MuseVideoPriceField.vue";
 import TablePageLayout from "@/components/layout/TablePageLayout.vue";
 import DataTable from "@/components/common/DataTable.vue";
 import Pagination from "@/components/common/Pagination.vue";
@@ -4984,7 +5003,7 @@ const createForm = reactive({
   image_price_1k: null as number | null,
   image_price_2k: null as number | null,
   image_price_4k: null as number | null,
-  // 视频生成计费配置（仅 Grok 平台）
+  // 视频生成计费配置
   video_rate_independent: false,
   video_rate_multiplier: 1,
   video_price_480p: null as number | null,
@@ -5354,7 +5373,7 @@ const editForm = reactive({
   image_price_1k: null as number | null,
   image_price_2k: null as number | null,
   image_price_4k: null as number | null,
-  // 视频生成计费配置（仅 Grok 平台）
+  // 视频生成计费配置
   video_rate_independent: false,
   video_rate_multiplier: 1,
   video_price_480p: null as number | null,

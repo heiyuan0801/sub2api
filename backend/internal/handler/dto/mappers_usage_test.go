@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/Wei-Shaw/sub2api/internal/domain"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/stretchr/testify/require"
 )
@@ -396,5 +397,25 @@ func TestUsageLogApplyResponseModel(t *testing.T) {
 			require.NotContains(t, string(raw), "model_mapping_chain")
 			require.NotContains(t, string(raw), "upstream_model")
 		})
+	}
+}
+
+func TestUsageLogVideoOutputForUserAndAdmin(t *testing.T) {
+	seconds, wait, tier := 5, 213683, "720p"
+	log := &service.UsageLog{
+		VideoCount: 1, VideoResolution: &tier, VideoDurationSeconds: &seconds, DurationMs: &wait,
+		ActualCost: 0.1, VideoMetadata: &domain.VideoMetadata{Width: 1280, Height: 720, DurationMs: 5120, GenerationMs: 80100},
+	}
+	for _, row := range []*UsageLog{UsageLogFromService(log), &UsageLogFromServiceAdmin(log).UsageLog} {
+		data, err := json.Marshal(row)
+		require.NoError(t, err)
+		var fields map[string]any
+		require.NoError(t, json.Unmarshal(data, &fields))
+		require.EqualValues(t, 1, fields["video_count"])
+		require.EqualValues(t, 5, fields["video_duration_seconds"])
+		require.Equal(t, "720p", fields["video_resolution"])
+		require.EqualValues(t, 213683, fields["duration_ms"])
+		require.Equal(t, 0.1, fields["actual_cost"])
+		require.Equal(t, map[string]any{"width": 1280.0, "height": 720.0, "duration_ms": 5120.0, "generation_ms": 80100.0}, fields["video_metadata"])
 	}
 }
