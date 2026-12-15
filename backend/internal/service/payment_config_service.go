@@ -76,11 +76,11 @@ type PaymentConfig struct {
 	FirstRechargeBonusAmount    float64 `json:"first_recharge_bonus_amount"`
 	FirstRechargeBonusPercent   float64 `json:"first_recharge_bonus_percent"`
 	LoadBalanceStrategy         string  `json:"load_balance_strategy"`
-	ProductNamePrefix    string `json:"product_name_prefix"`
-	ProductNameSuffix    string `json:"product_name_suffix"`
-	HelpImageURL         string `json:"help_image_url"`
-	HelpText             string `json:"help_text"`
-	StripePublishableKey string `json:"stripe_publishable_key,omitempty"`
+	ProductNamePrefix           string  `json:"product_name_prefix"`
+	ProductNameSuffix           string  `json:"product_name_suffix"`
+	HelpImageURL                string  `json:"help_image_url"`
+	HelpText                    string  `json:"help_text"`
+	StripePublishableKey        string  `json:"stripe_publishable_key,omitempty"`
 
 	// Cancel rate limit settings
 	CancelRateLimitEnabled bool   `json:"cancel_rate_limit_enabled"`
@@ -119,10 +119,10 @@ type UpdatePaymentConfigRequest struct {
 	FirstRechargeBonusAmount    *float64             `json:"first_recharge_bonus_amount"`
 	FirstRechargeBonusPercent   *float64             `json:"first_recharge_bonus_percent"`
 	LoadBalanceStrategy         *string              `json:"load_balance_strategy"`
-	ProductNamePrefix   *string              `json:"product_name_prefix"`
-	ProductNameSuffix   *string              `json:"product_name_suffix"`
-	HelpImageURL        *string              `json:"help_image_url"`
-	HelpText            *string              `json:"help_text"`
+	ProductNamePrefix           *string              `json:"product_name_prefix"`
+	ProductNameSuffix           *string              `json:"product_name_suffix"`
+	HelpImageURL                *string              `json:"help_image_url"`
+	HelpText                    *string              `json:"help_text"`
 
 	// Cancel rate limit settings
 	CancelRateLimitEnabled *bool   `json:"cancel_rate_limit_enabled"`
@@ -273,16 +273,16 @@ func (s *PaymentConfigService) GetPaymentConfig(ctx context.Context) (*PaymentCo
 
 func (s *PaymentConfigService) parsePaymentConfig(vals map[string]string) *PaymentConfig {
 	cfg := &PaymentConfig{
-		Enabled:                   vals[SettingPaymentEnabled] == "true",
-		MinAmount:                 pcParseFloat(vals[SettingMinRechargeAmount], 1),
-		MaxAmount:                 pcParseFloat(vals[SettingMaxRechargeAmount], 0),
-		DailyLimit:                pcParseFloat(vals[SettingDailyRechargeLimit], 0),
-		OrderTimeoutMin:           pcParseInt(vals[SettingOrderTimeoutMinutes], defaultOrderTimeoutMin),
-		MaxPendingOrders:          pcParseInt(vals[SettingMaxPendingOrders], defaultMaxPendingOrders),
-		BalanceDisabled:           vals[SettingBalancePayDisabled] == "true",
-		BalanceRechargeMultiplier: normalizeBalanceRechargeMultiplier(pcParseFloat(vals[SettingBalanceRechargeMult], defaultBalanceRechargeMultiplier)),
-		SubscriptionUSDToCNYRate:  normalizeSubscriptionUSDToCNYRate(pcParseFloat(vals[SettingSubscriptionUSDToCNYRate], 0)),
-		RechargeFeeRate:           pcParseFloat(vals[SettingRechargeFeeRate], 0),
+		Enabled:                     vals[SettingPaymentEnabled] == "true",
+		MinAmount:                   pcParseFloat(vals[SettingMinRechargeAmount], 1),
+		MaxAmount:                   pcParseFloat(vals[SettingMaxRechargeAmount], 0),
+		DailyLimit:                  pcParseFloat(vals[SettingDailyRechargeLimit], 0),
+		OrderTimeoutMin:             pcParseInt(vals[SettingOrderTimeoutMinutes], defaultOrderTimeoutMin),
+		MaxPendingOrders:            pcParseInt(vals[SettingMaxPendingOrders], defaultMaxPendingOrders),
+		BalanceDisabled:             vals[SettingBalancePayDisabled] == "true",
+		BalanceRechargeMultiplier:   normalizeBalanceRechargeMultiplier(pcParseFloat(vals[SettingBalanceRechargeMult], defaultBalanceRechargeMultiplier)),
+		SubscriptionUSDToCNYRate:    normalizeSubscriptionUSDToCNYRate(pcParseFloat(vals[SettingSubscriptionUSDToCNYRate], 0)),
+		RechargeFeeRate:             pcParseFloat(vals[SettingRechargeFeeRate], 0),
 		RechargeBonusTiers:          parseRechargeBonusTiers(vals[SettingRechargeBonusTiers]),
 		RechargeBonusNotice:         vals[SettingRechargeBonusNotice],
 		FirstRechargeBonusEnabled:   vals[SettingFirstRechargeBonusEnabled] == "true",
@@ -291,10 +291,10 @@ func (s *PaymentConfigService) parsePaymentConfig(vals map[string]string) *Payme
 		FirstRechargeBonusAmount:    pcParseFloat(vals[SettingFirstRechargeBonusAmount], 0),
 		FirstRechargeBonusPercent:   pcParseFloat(vals[SettingFirstRechargeBonusPercent], 0),
 		LoadBalanceStrategy:         vals[SettingLoadBalanceStrategy],
-		ProductNamePrefix:         vals[SettingProductNamePrefix],
-		ProductNameSuffix:         vals[SettingProductNameSuffix],
-		HelpImageURL:              vals[SettingHelpImageURL],
-		HelpText:                  vals[SettingHelpText],
+		ProductNamePrefix:           vals[SettingProductNamePrefix],
+		ProductNameSuffix:           vals[SettingProductNameSuffix],
+		HelpImageURL:                vals[SettingHelpImageURL],
+		HelpText:                    vals[SettingHelpText],
 
 		CancelRateLimitEnabled: vals[SettingCancelRateLimitOn] == "true",
 		CancelRateLimitMax:     pcParseInt(vals[SettingCancelRateLimitMax], 10),

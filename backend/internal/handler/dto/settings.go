@@ -310,11 +310,11 @@ type SystemSettings struct {
 	PaymentFirstRechargeBonusMaxAmount float64             `json:"payment_first_recharge_bonus_max_amount"`
 	PaymentFirstRechargeBonusAmount    float64             `json:"payment_first_recharge_bonus_amount"`
 	PaymentFirstRechargeBonusPercent   float64             `json:"payment_first_recharge_bonus_percent"`
-	PaymentLoadBalanceStrat    string              `json:"payment_load_balance_strategy"`
-	PaymentProductNamePrefix   string              `json:"payment_product_name_prefix"`
-	PaymentProductNameSuffix   string              `json:"payment_product_name_suffix"`
-	PaymentHelpImageURL        string              `json:"payment_help_image_url"`
-	PaymentHelpText            string              `json:"payment_help_text"`
+	PaymentLoadBalanceStrat            string              `json:"payment_load_balance_strategy"`
+	PaymentProductNamePrefix           string              `json:"payment_product_name_prefix"`
+	PaymentProductNameSuffix           string              `json:"payment_product_name_suffix"`
+	PaymentHelpImageURL                string              `json:"payment_help_image_url"`
+	PaymentHelpText                    string              `json:"payment_help_text"`
 
 	// Cancel rate limit
 	PaymentCancelRateLimitEnabled bool   `json:"payment_cancel_rate_limit_enabled"`

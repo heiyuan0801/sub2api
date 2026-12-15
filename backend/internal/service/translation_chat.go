@@ -302,7 +302,9 @@ func readTranslationSSE(ctx context.Context, body io.Reader) (string, error) {
 			if content.Len()+len(piece) > translationMaxResponse {
 				return "", errTranslationOutput
 			}
-			content.WriteString(piece)
+			if _, err := content.WriteString(piece); err != nil {
+				return "", errTranslationOutput
+			}
 		}
 	}
 	if err := scanner.Err(); err != nil {
