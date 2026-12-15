@@ -337,9 +337,12 @@ type UpdateSettingsRequest struct {
 	PaymentSubscriptionUSDToCNYRate  *float64 `json:"payment_subscription_usd_to_cny_rate"`
 	PaymentRechargeFeeRate           *float64 `json:"payment_recharge_fee_rate"`
 	// nil 表示不更新；空数组表示清空阶梯
-	PaymentRechargeBonusTiers  *[]dto.RechargeBonusTier `json:"payment_recharge_bonus_tiers"`
-	PaymentRechargeBonusMode   *string                  `json:"payment_recharge_bonus_mode"`
-	PaymentRechargeBonusNotice *string                  `json:"payment_recharge_bonus_notice"`
+	PaymentRechargeBonusTiers          *[]dto.RechargeBonusTier `json:"payment_recharge_bonus_tiers"`
+	PaymentRechargeBonusMode           *string                  `json:"payment_recharge_bonus_mode"`
+	PaymentRechargeBonusNotice         *string                  `json:"payment_recharge_bonus_notice"`
+	PaymentFirstRechargeBonusEnabled   *bool                    `json:"payment_first_recharge_bonus_enabled"`
+	PaymentFirstRechargeBonusMinAmount *float64                 `json:"payment_first_recharge_bonus_min_amount"`
+	PaymentFirstRechargeBonusAmount    *float64                 `json:"payment_first_recharge_bonus_amount"`
 	PaymentLoadBalanceStrat    *string                  `json:"payment_load_balance_strategy"`
 	PaymentProductNamePrefix   *string                  `json:"payment_product_name_prefix"`
 	PaymentProductNameSuffix   *string                  `json:"payment_product_name_suffix"`
@@ -2419,6 +2422,9 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 			RechargeBonusTiers:            rechargeBonusTiersFromDTO(req.PaymentRechargeBonusTiers),
 			RechargeBonusMode:             req.PaymentRechargeBonusMode,
 			RechargeBonusNotice:           req.PaymentRechargeBonusNotice,
+			FirstRechargeBonusEnabled:     req.PaymentFirstRechargeBonusEnabled,
+			FirstRechargeBonusMinAmount:   req.PaymentFirstRechargeBonusMinAmount,
+			FirstRechargeBonusAmount:      req.PaymentFirstRechargeBonusAmount,
 			LoadBalanceStrategy:           req.PaymentLoadBalanceStrat,
 			ProductNamePrefix:             req.PaymentProductNamePrefix,
 			ProductNameSuffix:             req.PaymentProductNameSuffix,
@@ -2722,6 +2728,9 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		PaymentRechargeBonusTiers:                              rechargeBonusTiersToDTO(updatedPaymentCfg.RechargeBonusTiers),
 		PaymentRechargeBonusMode:                               rechargeBonusModeToDTO(updatedPaymentCfg.RechargeBonusMode),
 		PaymentRechargeBonusNotice:                             updatedPaymentCfg.RechargeBonusNotice,
+		PaymentFirstRechargeBonusEnabled:                       updatedPaymentCfg.FirstRechargeBonusEnabled,
+		PaymentFirstRechargeBonusMinAmount:                     updatedPaymentCfg.FirstRechargeBonusMinAmount,
+		PaymentFirstRechargeBonusAmount:                        updatedPaymentCfg.FirstRechargeBonusAmount,
 		PaymentLoadBalanceStrat:                                updatedPaymentCfg.LoadBalanceStrategy,
 		PaymentProductNamePrefix:                               updatedPaymentCfg.ProductNamePrefix,
 		PaymentProductNameSuffix:                               updatedPaymentCfg.ProductNameSuffix,
@@ -2807,6 +2816,7 @@ func hasPaymentFields(req UpdateSettingsRequest) bool {
 		req.PaymentBalanceRechargeMultiplier != nil || req.PaymentSubscriptionUSDToCNYRate != nil ||
 		req.PaymentRechargeFeeRate != nil ||
 		req.PaymentRechargeBonusTiers != nil || req.PaymentRechargeBonusMode != nil || req.PaymentRechargeBonusNotice != nil ||
+		req.PaymentFirstRechargeBonusEnabled != nil || req.PaymentFirstRechargeBonusMinAmount != nil || req.PaymentFirstRechargeBonusAmount != nil ||
 		req.PaymentLoadBalanceStrat != nil || req.PaymentProductNamePrefix != nil ||
 		req.PaymentProductNameSuffix != nil || req.PaymentHelpImageURL != nil ||
 		req.PaymentHelpText != nil || req.PaymentCancelRateLimitEnabled != nil ||
