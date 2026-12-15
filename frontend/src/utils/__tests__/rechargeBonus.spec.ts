@@ -148,4 +148,48 @@ describe('rechargeBonus helpers', () => {
     expect(formatBalanceRechargeMultiplier(0.1408454)).toBe('0.140845')
     expect(formatBalanceRechargeMultiplier(Number.NaN)).toBe('1.00')
   })
+
+  it('applies fixed first-recharge bonus only when enabled, eligible, and >= minAmount', () => {
+    const opt = { enabled: true, eligible: true, minAmount: 1, amount: 5 }
+    expect(quoteRechargeBonus([], 0.5, { firstRechargeBonus: opt })).toMatchObject({
+      payBase: 0.5, bonus: 0, firstRechargeBonus: 0, credited: 0.5,
+    })
+    expect(quoteRechargeBonus([], 1, { firstRechargeBonus: opt })).toMatchObject({
+      payBase: 1, bonus: 5, firstRechargeBonus: 5, credited: 6,
+    })
+    expect(quoteRechargeBonus([], 5, { firstRechargeBonus: opt })).toMatchObject({
+      payBase: 5, bonus: 5, firstRechargeBonus: 5, credited: 10,
+    })
+    expect(quoteRechargeBonus([], 5, { firstRechargeBonus: { ...opt, eligible: false } })).toMatchObject({
+      payBase: 5, bonus: 0, firstRechargeBonus: 0, credited: 5,
+    })
+    expect(quoteRechargeBonus(tiers, 100, { firstRechargeBonus: opt })).toMatchObject({
+      payBase: 100, percent: 20, bonus: 25, firstRechargeBonus: 5, credited: 125,
+    })
+  })
+
+  it('applies percent first-recharge bonus strictly within [minAmount, maxAmount] on first order only', () => {
+    const opt = { enabled: true, eligible: true, mode: 'percent' as const, minAmount: 1, maxAmount: 10, percent: 100 }
+    expect(quoteRechargeBonus([], 0.99, { firstRechargeBonus: opt })).toMatchObject({
+      payBase: 0.99, bonus: 0, firstRechargeBonus: 0, firstRechargeBonusPercent: 0, credited: 0.99,
+    })
+    expect(quoteRechargeBonus([], 1, { firstRechargeBonus: opt })).toMatchObject({
+      payBase: 1, bonus: 1, firstRechargeBonus: 1, firstRechargeBonusPercent: 100, credited: 2,
+    })
+    expect(quoteRechargeBonus([], 5, { firstRechargeBonus: opt })).toMatchObject({
+      payBase: 5, bonus: 5, firstRechargeBonus: 5, firstRechargeBonusPercent: 100, credited: 10,
+    })
+    expect(quoteRechargeBonus([], 10, { firstRechargeBonus: opt })).toMatchObject({
+      payBase: 10, bonus: 10, firstRechargeBonus: 10, firstRechargeBonusPercent: 100, credited: 20,
+    })
+    expect(quoteRechargeBonus([], 10.01, { firstRechargeBonus: opt })).toMatchObject({
+      payBase: 10.01, bonus: 0, firstRechargeBonus: 0, firstRechargeBonusPercent: 0, credited: 10.01,
+    })
+    expect(quoteRechargeBonus([], 25, { firstRechargeBonus: opt })).toMatchObject({
+      payBase: 25, bonus: 0, firstRechargeBonus: 0, firstRechargeBonusPercent: 0, credited: 25,
+    })
+    expect(quoteRechargeBonus([], 5, { firstRechargeBonus: { ...opt, eligible: false } })).toMatchObject({
+      payBase: 5, bonus: 0, firstRechargeBonus: 0, firstRechargeBonusPercent: 0, credited: 5,
+    })
+  })
 })

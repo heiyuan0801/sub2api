@@ -30,19 +30,51 @@ const (
 	SettingRechargeBonusNotice = "RECHARGE_BONUS_NOTICE"
 	// SettingRechargeBonusMode 阶梯模式：bonus / discount；空/非法按 bonus 解析（兼容早期配置）。
 	SettingRechargeBonusMode = "RECHARGE_BONUS_MODE"
+	// SettingFirstRechargeBonusEnabled 首充赠金开关。
+	SettingFirstRechargeBonusEnabled = "FIRST_RECHARGE_BONUS_ENABLED"
+	// SettingFirstRechargeBonusMode 首充赠金模式：fixed（固定金额）/ percent（按比例翻倍）；空/非法按 fixed 解析。
+	SettingFirstRechargeBonusMode = "FIRST_RECHARGE_BONUS_MODE"
+	// SettingFirstRechargeBonusMinAmount 首充赠金最低充值金额阈值（≥），默认 1。
+	SettingFirstRechargeBonusMinAmount = "FIRST_RECHARGE_BONUS_MIN_AMOUNT"
+	// SettingFirstRechargeBonusMaxAmount 首充赠金最高参与金额阈值（≤），0 表示不限上限。
+	SettingFirstRechargeBonusMaxAmount = "FIRST_RECHARGE_BONUS_MAX_AMOUNT"
+	// SettingFirstRechargeBonusAmount 首充达标后固定赠送的 USD 余额（fixed 模式）。
+	SettingFirstRechargeBonusAmount = "FIRST_RECHARGE_BONUS_AMOUNT"
+	// SettingFirstRechargeBonusPercent 首充达标后按到账基数赠送的百分比（percent 模式，100 = 翻倍）。
+	SettingFirstRechargeBonusPercent = "FIRST_RECHARGE_BONUS_PERCENT"
 )
 
 const (
 	RechargeBonusModeBonus    = "bonus"
 	RechargeBonusModeDiscount = "discount"
+
+	FirstRechargeBonusModeFixed   = "fixed"
+	FirstRechargeBonusModePercent = "percent"
 )
 
 const (
-	maxRechargeBonusTiers       = 20
-	maxRechargeBonusPercent     = 1000
-	maxRechargeBonusNoticeRunes = 10000
-	rechargeBonusAmountEpsilon  = 1e-9
+	maxRechargeBonusTiers              = 20
+	maxRechargeBonusPercent            = 1000
+	maxRechargeBonusNoticeRunes        = 10000
+	rechargeBonusAmountEpsilon         = 1e-9
+	defaultFirstRechargeBonusMinAmount = 1.0
+	maxFirstRechargeBonusAmount        = 10000
+	firstRechargeBonusSnapshotKey      = "first_recharge_bonus"
 )
+
+// firstRechargeBonusConsumingStatuses 表示该余额订单已进入支付/履约/退款链路，
+// 一旦用户存在任意此类历史余额订单，即不再具备首充赠金资格（退款也不恢复资格）。
+var firstRechargeBonusConsumingStatuses = []string{
+	OrderStatusPaid,
+	OrderStatusRecharging,
+	OrderStatusCompleted,
+	OrderStatusRefundRequested,
+	OrderStatusRefunding,
+	OrderStatusRefundPending,
+	OrderStatusPartiallyRefunded,
+	OrderStatusRefunded,
+	OrderStatusRefundFailed,
+}
 
 // RechargeBonusTier 一个优惠档位：支付金额 ≥ MinAmount 时按 BonusPercent% 赠送（bonus）或打折（discount）。
 type RechargeBonusTier struct {
@@ -334,4 +366,195 @@ func paymentOrderAmountWithoutBonus(o *dbent.PaymentOrder) float64 {
 		return 0
 	}
 	return base
+}
+
+// NormalizeFirstRechargeBonusMode 归一化首充赠金模式；空按 fixed。第二个返回值表示输入是否合法。
+func NormalizeFirstRechargeBonusMode(raw string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "", FirstRechargeBonusModeFixed:
+		return FirstRechargeBonusModeFixed, true
+	case FirstRechargeBonusModePercent:
+		return FirstRechargeBonusModePercent, true
+	default:
+		return FirstRechargeBonusModeFixed, false
+	}
+}
+
+// IsFirstRechargeBonusConfigured 返回配置是否启用了有效的首充赠金规则。
+func IsFirstRechargeBonusConfigured(cfg *PaymentConfig) bool {
+	if cfg == nil || !cfg.FirstRechargeBonusEnabled {
+		return false
+	}
+	mode, _ := NormalizeFirstRechargeBonusMode(cfg.FirstRechargeBonusMode)
+	if mode == FirstRechargeBonusModePercent {
+		return !math.IsNaN(cfg.FirstRechargeBonusPercent) && !math.IsInf(cfg.FirstRechargeBonusPercent, 0) && cfg.FirstRechargeBonusPercent > 0
+	}
+	return !math.IsNaN(cfg.FirstRechargeBonusAmount) && !math.IsInf(cfg.FirstRechargeBonusAmount, 0) && cfg.FirstRechargeBonusAmount > 0
+}
+
+// resolveFirstRechargeBonusUpdate 校验并归一化首充赠金配置字段（含 min/max 区间交叉校验）。
+func (s *PaymentConfigService) resolveFirstRechargeBonusUpdate(ctx context.Context, req UpdatePaymentConfigRequest) (modeValue string, err error) {
+	if req.FirstRechargeBonusMode == nil &&
+		req.FirstRechargeBonusMinAmount == nil &&
+		req.FirstRechargeBonusMaxAmount == nil &&
+		req.FirstRechargeBonusAmount == nil &&
+		req.FirstRechargeBonusPercent == nil {
+		return "", nil
+	}
+	if req.FirstRechargeBonusMode != nil {
+		normalized, ok := NormalizeFirstRechargeBonusMode(*req.FirstRechargeBonusMode)
+		if !ok {
+			return "", infraerrors.BadRequest(
+				"INVALID_FIRST_RECHARGE_BONUS_MODE",
+				"first recharge bonus mode must be fixed or percent",
+			)
+		}
+		modeValue = normalized
+	}
+	if req.FirstRechargeBonusMinAmount != nil {
+		if !rechargeBonusValueValid(*req.FirstRechargeBonusMinAmount, math.MaxFloat64) {
+			return "", infraerrors.BadRequest(
+				"INVALID_FIRST_RECHARGE_BONUS_MIN_AMOUNT",
+				"first recharge bonus min amount must be a non-negative number with at most 2 decimals",
+			)
+		}
+	}
+	if req.FirstRechargeBonusMaxAmount != nil {
+		if !rechargeBonusValueValid(*req.FirstRechargeBonusMaxAmount, math.MaxFloat64) {
+			return "", infraerrors.BadRequest(
+				"INVALID_FIRST_RECHARGE_BONUS_MAX_AMOUNT",
+				"first recharge bonus max amount must be a non-negative number with at most 2 decimals",
+			)
+		}
+	}
+	if req.FirstRechargeBonusAmount != nil {
+		if !rechargeBonusValueValid(*req.FirstRechargeBonusAmount, maxFirstRechargeBonusAmount) {
+			return "", infraerrors.BadRequest(
+				"INVALID_FIRST_RECHARGE_BONUS_AMOUNT",
+				fmt.Sprintf("first recharge bonus amount must be between 0 and %d with at most 2 decimals", maxFirstRechargeBonusAmount),
+			)
+		}
+	}
+	if req.FirstRechargeBonusPercent != nil {
+		if !rechargeBonusValueValid(*req.FirstRechargeBonusPercent, maxRechargeBonusPercent) {
+			return "", infraerrors.BadRequest(
+				"INVALID_FIRST_RECHARGE_BONUS_PERCENT",
+				fmt.Sprintf("first recharge bonus percent must be between 0 and %d with at most 2 decimals", maxRechargeBonusPercent),
+			)
+		}
+	}
+	if req.FirstRechargeBonusMinAmount != nil || req.FirstRechargeBonusMaxAmount != nil {
+		stored := map[string]string{}
+		if (req.FirstRechargeBonusMinAmount == nil || req.FirstRechargeBonusMaxAmount == nil) && s != nil && s.settingRepo != nil {
+			stored, err = s.settingRepo.GetMultiple(ctx, []string{SettingFirstRechargeBonusMinAmount, SettingFirstRechargeBonusMaxAmount})
+			if err != nil {
+				return "", fmt.Errorf("get first recharge bonus range settings: %w", err)
+			}
+		}
+		effectiveMin := pcParseFloat(stored[SettingFirstRechargeBonusMinAmount], defaultFirstRechargeBonusMinAmount)
+		if req.FirstRechargeBonusMinAmount != nil {
+			effectiveMin = *req.FirstRechargeBonusMinAmount
+		}
+		effectiveMax := pcParseFloat(stored[SettingFirstRechargeBonusMaxAmount], 0)
+		if req.FirstRechargeBonusMaxAmount != nil {
+			effectiveMax = *req.FirstRechargeBonusMaxAmount
+		}
+		if effectiveMax > 0 && effectiveMax+rechargeBonusAmountEpsilon < effectiveMin {
+			return "", infraerrors.BadRequest(
+				"INVALID_FIRST_RECHARGE_BONUS_MAX_AMOUNT",
+				"first recharge bonus max amount must be 0 (unlimited) or greater than or equal to min amount",
+			)
+		}
+	}
+	return modeValue, nil
+}
+
+// calculateFirstRechargeBonus 计算首充达标赠金（USD，保留两位小数）。
+// 仅当开关开启、赠金配置有效、用户具备首充资格，且支付金额处于 [min, max] 区间内时返回赠金（max=0 表示不限上限），否则返回 0。
+func calculateFirstRechargeBonus(cfg *PaymentConfig, paymentAmount float64, eligible bool) float64 {
+	if !eligible || !IsFirstRechargeBonusConfigured(cfg) {
+		return 0
+	}
+	if math.IsNaN(paymentAmount) || math.IsInf(paymentAmount, 0) || paymentAmount <= 0 {
+		return 0
+	}
+	minAmount := cfg.FirstRechargeBonusMinAmount
+	if math.IsNaN(minAmount) || math.IsInf(minAmount, 0) || minAmount < 0 {
+		minAmount = 0
+	}
+	if paymentAmount+rechargeBonusAmountEpsilon < minAmount {
+		return 0
+	}
+	maxAmount := cfg.FirstRechargeBonusMaxAmount
+	if math.IsNaN(maxAmount) || math.IsInf(maxAmount, 0) || maxAmount < 0 {
+		maxAmount = 0
+	}
+	if maxAmount > 0 {
+		if maxAmount+rechargeBonusAmountEpsilon < minAmount {
+			return 0
+		}
+		if paymentAmount-rechargeBonusAmountEpsilon > maxAmount {
+			return 0
+		}
+	}
+	mode, _ := NormalizeFirstRechargeBonusMode(cfg.FirstRechargeBonusMode)
+	if mode == FirstRechargeBonusModePercent {
+		multiplier := cfg.BalanceRechargeMultiplier
+		if math.IsNaN(multiplier) || math.IsInf(multiplier, 0) || multiplier <= 0 {
+			multiplier = defaultBalanceRechargeMultiplier
+		}
+		base := calculateCreditedBalance(paymentAmount, multiplier)
+		return calculateRechargeBonus(base, cfg.FirstRechargeBonusPercent)
+	}
+	return decimal.NewFromFloat(cfg.FirstRechargeBonusAmount).Round(2).InexactFloat64()
+}
+
+// applyFirstRechargeBonus 将首充固定赠金叠加到报价结果的 Bonus 与 Credited（实付基数不变）。
+func applyFirstRechargeBonus(quote rechargeBonusQuote, firstBonus float64) rechargeBonusQuote {
+	if math.IsNaN(firstBonus) || math.IsInf(firstBonus, 0) || firstBonus <= 0 {
+		return quote
+	}
+	rounded := decimal.NewFromFloat(firstBonus).Round(2).InexactFloat64()
+	if rounded <= 0 {
+		return quote
+	}
+	quote.Bonus = addRechargeBonus(quote.Bonus, rounded)
+	quote.Credited = addRechargeBonus(quote.Credited, rounded)
+	return quote
+}
+
+// extractOrderFirstRechargeBonus 从订单 provider_snapshot 读取落库时的首充赠金额度。
+func extractOrderFirstRechargeBonus(snapshot map[string]any) float64 {
+	if len(snapshot) == 0 {
+		return 0
+	}
+	raw, ok := snapshot[firstRechargeBonusSnapshotKey]
+	if !ok || raw == nil {
+		return 0
+	}
+	switch v := raw.(type) {
+	case float64:
+		if math.IsNaN(v) || math.IsInf(v, 0) || v <= 0 {
+			return 0
+		}
+		return decimal.NewFromFloat(v).Round(2).InexactFloat64()
+	case int:
+		if v <= 0 {
+			return 0
+		}
+		return float64(v)
+	case int64:
+		if v <= 0 {
+			return 0
+		}
+		return float64(v)
+	case json.Number:
+		f, err := v.Float64()
+		if err != nil || math.IsNaN(f) || math.IsInf(f, 0) || f <= 0 {
+			return 0
+		}
+		return decimal.NewFromFloat(f).Round(2).InexactFloat64()
+	default:
+		return 0
+	}
 }

@@ -5,6 +5,7 @@ package service
 import (
 	"context"
 	"testing"
+	"time"
 
 	dbent "github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/internal/payment"
@@ -346,4 +347,295 @@ func TestUpdatePaymentConfigRechargeBonusMode(t *testing.T) {
 		repo.values[SettingRechargeBonusMode] = "bonus"
 		require.NoError(t, svc.UpdatePaymentConfig(ctx, UpdatePaymentConfigRequest{RechargeBonusTiers: &tiers}))
 	})
+}
+
+func TestFirstRechargeBonusConfigAndCalculation(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("defaults and persistence round-trip", func(t *testing.T) {
+		repo := &paymentConfigSettingRepoStub{values: map[string]string{}}
+		svc := &PaymentConfigService{settingRepo: repo}
+
+		cfg, err := svc.GetPaymentConfig(ctx)
+		require.NoError(t, err)
+		require.False(t, cfg.FirstRechargeBonusEnabled)
+		require.Equal(t, 1.0, cfg.FirstRechargeBonusMinAmount)
+		require.Equal(t, 0.0, cfg.FirstRechargeBonusAmount)
+
+		enabled := true
+		minAmt := 1.0
+		bonusAmt := 5.0
+		require.NoError(t, svc.UpdatePaymentConfig(ctx, UpdatePaymentConfigRequest{
+			FirstRechargeBonusEnabled:   &enabled,
+			FirstRechargeBonusMinAmount: &minAmt,
+			FirstRechargeBonusAmount:    &bonusAmt,
+		}))
+		cfg, err = svc.GetPaymentConfig(ctx)
+		require.NoError(t, err)
+		require.True(t, cfg.FirstRechargeBonusEnabled)
+		require.Equal(t, 1.0, cfg.FirstRechargeBonusMinAmount)
+		require.Equal(t, 5.0, cfg.FirstRechargeBonusAmount)
+	})
+
+	t.Run("rejects invalid min or bonus amounts", func(t *testing.T) {
+		repo := &paymentConfigSettingRepoStub{values: map[string]string{}}
+		svc := &PaymentConfigService{settingRepo: repo}
+		neg := -1.0
+		tooHigh := 20000.0
+		threeDecimals := 1.234
+		require.Error(t, svc.UpdatePaymentConfig(ctx, UpdatePaymentConfigRequest{FirstRechargeBonusMinAmount: &neg}))
+		require.Error(t, svc.UpdatePaymentConfig(ctx, UpdatePaymentConfigRequest{FirstRechargeBonusAmount: &neg}))
+		require.Error(t, svc.UpdatePaymentConfig(ctx, UpdatePaymentConfigRequest{FirstRechargeBonusAmount: &tooHigh}))
+		require.Error(t, svc.UpdatePaymentConfig(ctx, UpdatePaymentConfigRequest{FirstRechargeBonusAmount: &threeDecimals}))
+	})
+
+	t.Run("calculates bonus only when enabled, eligible, and >= min amount", func(t *testing.T) {
+		cfg := &PaymentConfig{
+			BalanceRechargeMultiplier:   1,
+			FirstRechargeBonusEnabled:   true,
+			FirstRechargeBonusMinAmount: 1,
+			FirstRechargeBonusAmount:    5,
+		}
+		require.Equal(t, 0.0, calculateFirstRechargeBonus(cfg, 0.99, true))
+		require.Equal(t, 5.0, calculateFirstRechargeBonus(cfg, 1.0, true))
+		require.Equal(t, 5.0, calculateFirstRechargeBonus(cfg, 5.0, true))
+		require.Equal(t, 0.0, calculateFirstRechargeBonus(cfg, 5.0, false))
+
+		cfg.FirstRechargeBonusEnabled = false
+		require.Equal(t, 0.0, calculateFirstRechargeBonus(cfg, 5.0, true))
+
+		// Stacks cleanly on top of tier quote without changing PayBase
+		q := applyFirstRechargeBonus(rechargeBonusQuote{PayBase: 5, Credited: 5, Bonus: 0}, 5)
+		require.Equal(t, rechargeBonusQuote{PayBase: 5, Credited: 10, Bonus: 5}, q)
+	})
+
+	t.Run("percent mode with [1, 10] range doubles only $1-$10 on first recharge", func(t *testing.T) {
+		repo := &paymentConfigSettingRepoStub{values: map[string]string{}}
+		svc := &PaymentConfigService{settingRepo: repo}
+		enabled := true
+		mode := FirstRechargeBonusModePercent
+		minAmt := 1.0
+		maxAmt := 10.0
+		percent := 100.0
+		require.NoError(t, svc.UpdatePaymentConfig(ctx, UpdatePaymentConfigRequest{
+			FirstRechargeBonusEnabled:   &enabled,
+			FirstRechargeBonusMode:      &mode,
+			FirstRechargeBonusMinAmount: &minAmt,
+			FirstRechargeBonusMaxAmount: &maxAmt,
+			FirstRechargeBonusPercent:   &percent,
+		}))
+
+		cfg, err := svc.GetPaymentConfig(ctx)
+		require.NoError(t, err)
+		require.True(t, cfg.FirstRechargeBonusEnabled)
+		require.Equal(t, FirstRechargeBonusModePercent, cfg.FirstRechargeBonusMode)
+		require.Equal(t, 1.0, cfg.FirstRechargeBonusMinAmount)
+		require.Equal(t, 10.0, cfg.FirstRechargeBonusMaxAmount)
+		require.Equal(t, 100.0, cfg.FirstRechargeBonusPercent)
+		require.True(t, IsFirstRechargeBonusConfigured(cfg))
+
+		// Outside lower bound
+		require.Equal(t, 0.0, calculateFirstRechargeBonus(cfg, 0.99, true))
+		// Inside [1, 10]
+		require.Equal(t, 1.0, calculateFirstRechargeBonus(cfg, 1.0, true))
+		require.Equal(t, 5.0, calculateFirstRechargeBonus(cfg, 5.0, true))
+		require.Equal(t, 10.0, calculateFirstRechargeBonus(cfg, 10.0, true))
+		// Outside upper bound
+		require.Equal(t, 0.0, calculateFirstRechargeBonus(cfg, 10.01, true))
+		require.Equal(t, 0.0, calculateFirstRechargeBonus(cfg, 25.0, true))
+		// Second recharge (not eligible)
+		require.Equal(t, 0.0, calculateFirstRechargeBonus(cfg, 5.0, false))
+
+		// Reject invalid mode, max < min (including partial update), and out-of-range percent
+		badMode := "invalid"
+		require.Error(t, svc.UpdatePaymentConfig(ctx, UpdatePaymentConfigRequest{FirstRechargeBonusMode: &badMode}))
+		tooSmallMax := 0.5
+		require.Error(t, svc.UpdatePaymentConfig(ctx, UpdatePaymentConfigRequest{FirstRechargeBonusMaxAmount: &tooSmallMax}))
+		tooLargeMin := 12.0
+		require.Error(t, svc.UpdatePaymentConfig(ctx, UpdatePaymentConfigRequest{FirstRechargeBonusMinAmount: &tooLargeMin}))
+		tooHighPercent := 1001.0
+		require.Error(t, svc.UpdatePaymentConfig(ctx, UpdatePaymentConfigRequest{FirstRechargeBonusPercent: &tooHighPercent}))
+
+		// Clearing max to 0 (unlimited) succeeds even when min is 1
+		zero := 0.0
+		require.NoError(t, svc.UpdatePaymentConfig(ctx, UpdatePaymentConfigRequest{FirstRechargeBonusMaxAmount: &zero}))
+		cfgUnlimited, err := svc.GetPaymentConfig(ctx)
+		require.NoError(t, err)
+		require.Equal(t, 25.0, calculateFirstRechargeBonus(cfgUnlimited, 25.0, true))
+	})
+}
+
+func TestFirstRechargeBonusPercentRangeOrders(t *testing.T) {
+	ctx := context.Background()
+	client := newPaymentOrderLifecycleTestClient(t)
+
+	u1, err := client.User.Create().SetEmail("first-pct-1@example.com").SetPasswordHash("hash").Save(ctx)
+	require.NoError(t, err)
+	u2, err := client.User.Create().SetEmail("first-pct-2@example.com").SetPasswordHash("hash").Save(ctx)
+	require.NoError(t, err)
+
+	cfg := &PaymentConfig{
+		Enabled:                     true,
+		MinAmount:                   1,
+		OrderTimeoutMin:             30,
+		MaxPendingOrders:            5,
+		BalanceRechargeMultiplier:   1,
+		FirstRechargeBonusEnabled:   true,
+		FirstRechargeBonusMode:      FirstRechargeBonusModePercent,
+		FirstRechargeBonusMinAmount: 1,
+		FirstRechargeBonusMaxAmount: 10,
+		FirstRechargeBonusPercent:   100,
+	}
+	svc := &PaymentService{entClient: client}
+
+	// User 1: first recharge $10 -> doubled to $20; after completion, second recharge $5 -> NO bonus ($5)
+	du1 := &User{ID: u1.ID, Email: u1.Email, Username: u1.Username}
+	o1, err := svc.createOrderInTx(ctx, CreateOrderRequest{
+		UserID:      u1.ID,
+		Amount:      10.0,
+		PaymentType: payment.TypeStripe,
+		OrderType:   payment.OrderTypeBalance,
+	}, du1, nil, cfg, 10.0, 10.0, 0, 10.0, 0, nil)
+	require.NoError(t, err)
+	require.Equal(t, 20.0, o1.Amount)
+	require.Equal(t, 10.0, o1.BonusAmount)
+	require.Equal(t, 10.0, extractOrderFirstRechargeBonus(o1.ProviderSnapshot))
+
+	_, err = client.PaymentOrder.UpdateOneID(o1.ID).SetStatus(OrderStatusCompleted).SetCompletedAt(time.Now()).Save(ctx)
+	require.NoError(t, err)
+
+	eligible, err := svc.IsFirstRechargeBonusEligible(ctx, u1.ID, cfg)
+	require.NoError(t, err)
+	require.False(t, eligible)
+
+	o2, err := svc.createOrderInTx(ctx, CreateOrderRequest{
+		UserID:      u1.ID,
+		Amount:      5.0,
+		PaymentType: payment.TypeStripe,
+		OrderType:   payment.OrderTypeBalance,
+	}, du1, nil, cfg, 5.0, 5.0, 0, 5.0, 0, nil)
+	require.NoError(t, err)
+	require.Equal(t, 5.0, o2.Amount)
+	require.Equal(t, 0.0, o2.BonusAmount)
+
+	// User 2: first recharge $25 (above $10 cap) -> NO bonus ($25); once completed, second recharge $10 -> still NO bonus
+	du2 := &User{ID: u2.ID, Email: u2.Email, Username: u2.Username}
+	o3, err := svc.createOrderInTx(ctx, CreateOrderRequest{
+		UserID:      u2.ID,
+		Amount:      25.0,
+		PaymentType: payment.TypeStripe,
+		OrderType:   payment.OrderTypeBalance,
+	}, du2, nil, cfg, 25.0, 25.0, 0, 25.0, 0, nil)
+	require.NoError(t, err)
+	require.Equal(t, 25.0, o3.Amount)
+	require.Equal(t, 0.0, o3.BonusAmount)
+
+	_, err = client.PaymentOrder.UpdateOneID(o3.ID).SetStatus(OrderStatusCompleted).SetCompletedAt(time.Now()).Save(ctx)
+	require.NoError(t, err)
+
+	o4, err := svc.createOrderInTx(ctx, CreateOrderRequest{
+		UserID:      u2.ID,
+		Amount:      10.0,
+		PaymentType: payment.TypeStripe,
+		OrderType:   payment.OrderTypeBalance,
+	}, du2, nil, cfg, 10.0, 10.0, 0, 10.0, 0, nil)
+	require.NoError(t, err)
+	require.Equal(t, 10.0, o4.Amount)
+	require.Equal(t, 0.0, o4.BonusAmount)
+}
+
+func TestFirstRechargeBonusSingleClaimAndFulfillmentGuard(t *testing.T) {
+	ctx := context.Background()
+	client := newPaymentOrderLifecycleTestClient(t)
+
+	u, err := client.User.Create().
+		SetEmail("first-bonus@example.com").
+		SetPasswordHash("hash").
+		Save(ctx)
+	require.NoError(t, err)
+
+	cfg := &PaymentConfig{
+		Enabled:                     true,
+		MinAmount:                   1,
+		OrderTimeoutMin:             30,
+		MaxPendingOrders:            5,
+		BalanceRechargeMultiplier:   1,
+		FirstRechargeBonusEnabled:   true,
+		FirstRechargeBonusMinAmount: 1,
+		FirstRechargeBonusAmount:    3.5,
+	}
+	svc := &PaymentService{entClient: client}
+	domainUser := &User{ID: u.ID, Email: u.Email, Username: u.Username}
+
+	// 1. Fresh user is eligible; first order >= $1 receives +$3.50 bonus
+	eligible, err := svc.IsFirstRechargeBonusEligible(ctx, u.ID, cfg)
+	require.NoError(t, err)
+	require.True(t, eligible)
+
+	order1, err := svc.createOrderInTx(ctx, CreateOrderRequest{
+		UserID:      u.ID,
+		Amount:      1.0,
+		PaymentType: payment.TypeStripe,
+		OrderType:   payment.OrderTypeBalance,
+	}, domainUser, nil, cfg, 1.0, 1.0, 0, 1.0, 0, nil)
+	require.NoError(t, err)
+	require.Equal(t, 4.5, order1.Amount)
+	require.Equal(t, 3.5, order1.BonusAmount)
+	require.Equal(t, 3.5, extractOrderFirstRechargeBonus(order1.ProviderSnapshot))
+
+	// 2. Concurrent second pending order does NOT receive duplicate first-recharge bonus
+	eligible, err = svc.IsFirstRechargeBonusEligible(ctx, u.ID, cfg)
+	require.NoError(t, err)
+	require.False(t, eligible)
+
+	order2, err := svc.createOrderInTx(ctx, CreateOrderRequest{
+		UserID:      u.ID,
+		Amount:      5.0,
+		PaymentType: payment.TypeStripe,
+		OrderType:   payment.OrderTypeBalance,
+	}, domainUser, nil, cfg, 5.0, 5.0, 0, 5.0, 0, nil)
+	require.NoError(t, err)
+	require.Equal(t, 5.0, order2.Amount)
+	require.Equal(t, 0.0, order2.BonusAmount)
+
+	// 3. If order1 is cancelled (unpaid), eligibility is restored for order3
+	_, err = client.PaymentOrder.UpdateOneID(order1.ID).SetStatus(OrderStatusCancelled).Save(ctx)
+	require.NoError(t, err)
+	eligible, err = svc.IsFirstRechargeBonusEligible(ctx, u.ID, cfg)
+	require.NoError(t, err)
+	require.True(t, eligible)
+
+	order3, err := svc.createOrderInTx(ctx, CreateOrderRequest{
+		UserID:      u.ID,
+		Amount:      2.0,
+		PaymentType: payment.TypeStripe,
+		OrderType:   payment.OrderTypeBalance,
+	}, domainUser, nil, cfg, 2.0, 2.0, 0, 2.0, 0, nil)
+	require.NoError(t, err)
+	require.Equal(t, 5.5, order3.Amount)
+	require.Equal(t, 3.5, order3.BonusAmount)
+
+	// 4. Simulate order3 completing, then late webhook on an expired order1 that also carried first_recharge_bonus
+	_, err = client.PaymentOrder.UpdateOneID(order3.ID).SetStatus(OrderStatusCompleted).SetCompletedAt(time.Now()).Save(ctx)
+	require.NoError(t, err)
+
+	// Reload order1 and transition it to RECHARGING with lease, then run fulfillment reconciliation
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	_, err = client.PaymentOrder.UpdateOneID(order1.ID).SetStatus(OrderStatusRecharging).SetUpdatedAt(now).Save(ctx)
+	require.NoError(t, err)
+	reloaded1, err := client.PaymentOrder.Get(ctx, order1.ID)
+	require.NoError(t, err)
+	lease := &paymentFulfillmentLease{version: reloaded1.UpdatedAt}
+
+	require.NoError(t, svc.reconcileFirstRechargeBonusBeforeFulfillment(ctx, reloaded1, lease))
+	require.Equal(t, 1.0, reloaded1.Amount)
+	require.Equal(t, 0.0, reloaded1.BonusAmount)
+	require.Equal(t, 0.0, extractOrderFirstRechargeBonus(reloaded1.ProviderSnapshot))
+
+	// Lease timestamp must remain intact so markCompleted succeeds!
+	persisted1, err := client.PaymentOrder.Get(ctx, order1.ID)
+	require.NoError(t, err)
+	require.Equal(t, 1.0, persisted1.Amount)
+	require.Equal(t, 0.0, persisted1.BonusAmount)
+	require.True(t, persisted1.UpdatedAt.Equal(lease.version))
 }

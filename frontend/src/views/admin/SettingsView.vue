@@ -8856,6 +8856,12 @@
             v-model="form.payment_recharge_bonus_tiers"
             v-model:mode="form.payment_recharge_bonus_mode"
             v-model:notice="form.payment_recharge_bonus_notice"
+            v-model:first-recharge-enabled="form.payment_first_recharge_bonus_enabled"
+            v-model:first-recharge-mode="form.payment_first_recharge_bonus_mode"
+            v-model:first-recharge-min-amount="form.payment_first_recharge_bonus_min_amount"
+            v-model:first-recharge-max-amount="form.payment_first_recharge_bonus_max_amount"
+            v-model:first-recharge-amount="form.payment_first_recharge_bonus_amount"
+            v-model:first-recharge-percent="form.payment_first_recharge_bonus_percent"
           />
 
           <!-- Provider Management -->
@@ -9687,9 +9693,11 @@ import BackupSettings from "@/views/admin/BackupView.vue";
 import EmailTemplateEditor from "@/views/admin/settings/EmailTemplateEditor.vue";
 import RechargeBonusTierEditor from "@/components/admin/settings/RechargeBonusTierEditor.vue";
 import {
+  normalizeFirstRechargeBonusMode,
   normalizeRechargeBonusMode,
   normalizeRechargeBonusTiers,
   sanitizeRechargeBonusTiersForSubmit,
+  type FirstRechargeBonusMode,
   type RechargeBonusMode,
   type RechargeBonusTierDraft,
 } from "@/utils/rechargeBonus";
@@ -10432,6 +10440,12 @@ type SettingsForm = Omit<
   payment_recharge_bonus_tiers: RechargeBonusTierDraft[];
   payment_recharge_bonus_mode: RechargeBonusMode;
   payment_recharge_bonus_notice: string;
+  payment_first_recharge_bonus_enabled: boolean;
+  payment_first_recharge_bonus_mode: FirstRechargeBonusMode;
+  payment_first_recharge_bonus_min_amount: number;
+  payment_first_recharge_bonus_max_amount: number;
+  payment_first_recharge_bonus_amount: number;
+  payment_first_recharge_bonus_percent: number;
   // 系统全局平台限额 map；form 内始终归一化为全部平台对象（模板非空绑定依赖此不变量）
   default_platform_quotas: DefaultPlatformQuotasMap;
   account_scheduling_thresholds: ReturnType<typeof normalizeAccountSchedulingThresholdsMap>;
@@ -10528,6 +10542,12 @@ const form = reactive<SettingsForm>({
   payment_recharge_bonus_tiers: [],
   payment_recharge_bonus_mode: "bonus",
   payment_recharge_bonus_notice: "",
+  payment_first_recharge_bonus_enabled: false,
+  payment_first_recharge_bonus_mode: "fixed",
+  payment_first_recharge_bonus_min_amount: 1,
+  payment_first_recharge_bonus_max_amount: 0,
+  payment_first_recharge_bonus_amount: 0,
+  payment_first_recharge_bonus_percent: 0,
   payment_enabled_types: [],
   payment_help_image_url: "",
   payment_help_text: "",
@@ -11899,6 +11919,30 @@ async function loadSettings() {
       settings.payment_recharge_bonus_mode,
     );
     form.payment_recharge_bonus_notice = settings.payment_recharge_bonus_notice || "";
+    form.payment_first_recharge_bonus_enabled = settings.payment_first_recharge_bonus_enabled === true;
+    form.payment_first_recharge_bonus_mode = normalizeFirstRechargeBonusMode(
+      settings.payment_first_recharge_bonus_mode,
+    );
+    form.payment_first_recharge_bonus_min_amount =
+      typeof settings.payment_first_recharge_bonus_min_amount === "number" &&
+      Number.isFinite(settings.payment_first_recharge_bonus_min_amount)
+        ? settings.payment_first_recharge_bonus_min_amount
+        : 1;
+    form.payment_first_recharge_bonus_max_amount =
+      typeof settings.payment_first_recharge_bonus_max_amount === "number" &&
+      Number.isFinite(settings.payment_first_recharge_bonus_max_amount)
+        ? settings.payment_first_recharge_bonus_max_amount
+        : 0;
+    form.payment_first_recharge_bonus_amount =
+      typeof settings.payment_first_recharge_bonus_amount === "number" &&
+      Number.isFinite(settings.payment_first_recharge_bonus_amount)
+        ? settings.payment_first_recharge_bonus_amount
+        : 0;
+    form.payment_first_recharge_bonus_percent =
+      typeof settings.payment_first_recharge_bonus_percent === "number" &&
+      Number.isFinite(settings.payment_first_recharge_bonus_percent)
+        ? settings.payment_first_recharge_bonus_percent
+        : 0;
     form.default_platform_quotas = normalizePlatformQuotasMap(settings.default_platform_quotas);
     form.account_scheduling_thresholds = normalizeAccountSchedulingThresholdsMap(
       settings.account_scheduling_thresholds,
@@ -12565,6 +12609,28 @@ async function saveSettings() {
       ),
       payment_recharge_bonus_mode: form.payment_recharge_bonus_mode,
       payment_recharge_bonus_notice: form.payment_recharge_bonus_notice,
+      payment_first_recharge_bonus_enabled: Boolean(
+        form.payment_first_recharge_bonus_enabled,
+      ),
+      payment_first_recharge_bonus_mode: normalizeFirstRechargeBonusMode(
+        form.payment_first_recharge_bonus_mode,
+      ),
+      payment_first_recharge_bonus_min_amount: Math.max(
+        0,
+        Number(form.payment_first_recharge_bonus_min_amount) || 0,
+      ),
+      payment_first_recharge_bonus_max_amount: Math.max(
+        0,
+        Number(form.payment_first_recharge_bonus_max_amount) || 0,
+      ),
+      payment_first_recharge_bonus_amount: Math.max(
+        0,
+        Number(form.payment_first_recharge_bonus_amount) || 0,
+      ),
+      payment_first_recharge_bonus_percent: Math.max(
+        0,
+        Number(form.payment_first_recharge_bonus_percent) || 0,
+      ),
       payment_enabled_types: form.payment_enabled_types,
       payment_load_balance_strategy: form.payment_load_balance_strategy,
       payment_product_name_prefix: form.payment_product_name_prefix,
