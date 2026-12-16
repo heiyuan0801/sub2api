@@ -297,6 +297,14 @@ func (s *AffiliateService) GetAffiliateDetail(ctx context.Context, userID int64)
 		if err != nil {
 			return nil, err
 		}
+		campaign, err := s.settingService.festivalInvite(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if campaign != nil {
+			detail.FixedRewards = campaign.Rewards
+			detail.EffectiveRebateRatePercent = 0
+		}
 		detail.FreezeHours = s.settingService.GetAffiliateRebateFreezeHours(ctx)
 		detail.DurationDays = s.settingService.GetAffiliateRebateDurationDays(ctx)
 		detail.PerInviteeCap = s.settingService.GetAffiliateRebatePerInviteeCap(ctx)
@@ -343,7 +351,14 @@ func (s *AffiliateService) BindInviterByCode(ctx context.Context, userID int64, 
 	if err != nil {
 		return err
 	}
-	signup := AffiliateAccrual{Fixed: rewards.Signup}
+	campaign, err := s.settingService.festivalInvite(ctx)
+	if err != nil {
+		return err
+	}
+	if campaign != nil {
+		rewards = campaign.Rewards
+	}
+	signup := AffiliateAccrual{Fixed: rewards.Signup, Festival: campaign}
 	if signup.Fixed != (AffiliateRewardPair{}) {
 		signup.FreezeHours = s.settingService.GetAffiliateRebateFreezeHours(ctx)
 		signup.PerInviteeCap = s.settingService.GetAffiliateRebatePerInviteeCap(ctx)
@@ -398,13 +413,21 @@ func (s *AffiliateService) AccrueInviteRebateForOrder(ctx context.Context, invit
 
 	rebateRatePercent := s.resolveRebateRatePercent(ctx, inviterSummary)
 	rebate := roundTo(baseRechargeAmount*(rebateRatePercent/100), 8)
-	grant := AffiliateAccrual{Rebate: rebate, OrderID: sourceOrderID}
-	// Admin credits, redemption codes and subscription purchases retain their
-	// existing percentage rules but cannot trigger the paid top-up bonus.
+	campaign, err := s.settingService.festivalInvite(ctx)
+	if err != nil {
+		return 0, err
+	}
+	if campaign != nil {
+		rebate = 0
+	}
+	grant := AffiliateAccrual{Rebate: rebate, OrderID: sourceOrderID, Festival: campaign}
 	if balanceOrder && sourceOrderID != nil && *sourceOrderID > 0 {
 		rewards, err := s.settingService.affiliateRewards(ctx)
 		if err != nil {
 			return 0, err
+		}
+		if campaign != nil {
+			rewards = campaign.Rewards
 		}
 		if baseRechargeAmount >= rewards.MinRecharge {
 			grant.Fixed = rewards.Recharge

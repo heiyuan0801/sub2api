@@ -1,0 +1,182 @@
+import { apiClient } from './client'
+import type { RewardActivityConfig } from './rewardActivities'
+
+interface Pair { inviter: number; invitee: number }
+export interface FestivalConfig {
+  key: string
+  revision: string
+  enabled: boolean
+  theme: string
+  paused?: boolean
+  archived?: boolean
+  ops?: FestivalOptions
+  title: string
+  subtitle: string
+  starts_at: string
+  ends_at: string
+  daily_cents: number
+  total_cents: number
+  activities: RewardActivityConfig
+  invite: boolean
+  rewards: { signup: Pair; recharge: Pair; min_recharge: number; every_recharge: boolean }
+  recharge: boolean
+  tiers: { min_amount: number; bonus_percent: number }[]
+  card: boolean
+}
+
+interface Entry {
+  kind: 'signup' | 'invite' | 'topup' | 'check_in' | 'wheel' | 'packet' | 'exchange' | 'voucher' | 'ranking' | 'bargain'
+  cents: number
+  time: string
+}
+
+export interface Festival {
+  config: FestivalConfig
+  now: string
+  affiliate_enabled: boolean
+  payment_enabled: boolean
+  exhausted: boolean
+  stats: {
+    today: number
+    used: number
+    reserved: number
+    earned: number
+    invited: number
+    entries: Entry[] | null
+    winners: Entry[] | null
+  }
+}
+
+export async function getFestival(personal = false, key = '', visit = false) {
+  const { data } = await apiClient.get<Festival | { disabled: true }>(personal ? '/festival/me' : '/festival', { params: { key: key || undefined, visit: visit ? 1 : undefined } })
+  return 'disabled' in data ? null : data
+}
+
+export async function manageFestival(config?: FestivalConfig, key = '') {
+  const endpoint = '/admin/festival'
+  return config
+    ? (await apiClient.put<Festival>(endpoint, config)).data
+    : (await apiClient.get<Festival>(endpoint, {params: { key: key || undefined }})).data
+}
+
+export function money(cents: number) {
+  return '$' + (cents / 100).toFixed(2)
+}
+
+export function shanghai(iso: string) {
+  return new Date(Date.parse(iso) + 8 * 3600000).toISOString().slice(0, 16)
+}
+
+export interface FestivalItem {
+  id: string
+  name: string
+  kind: 'draw' | 'balance' | 'image' | 'video' | 'group'
+  stars: number
+  cents: number
+  stock: number
+  limit: number
+  group_id: number
+  percent: number
+  hours: number
+}
+export type SocialGame = 'boost' | 'cut'
+export interface FestivalSocial {
+  boost_enabled:boolean
+  boost_stars:number
+  boost_limit:number
+  cut_enabled:boolean
+  cut_cents:number
+  cut_min:number
+  cut_max:number
+  help_limit:number
+}
+
+interface ShareInfo {
+  own:boolean
+  code:string
+  count:number
+  saved:number
+  claimed:boolean
+  helped:boolean
+  recent:{time:string;me:boolean;cut:number;stars:number}[]
+}
+export type FestivalShare = ShareInfo & (
+  {kind:'boost';stars:number;limit:number} |
+  {kind:'cut';target:number;low:number;high:number}
+)
+
+export interface FestivalOptions {
+  social: FestivalSocial
+  banner: boolean
+  popup: boolean
+  snow: boolean
+  banner_text: string
+  popup_text: string
+  background: string
+  warning: number
+  ip_limit: number
+  device_limit: number
+  login: number
+  api_call: number
+  streak: number
+  assist: number
+  calendar: number
+  badge: string
+  days: {date:string;budget:number;stars:number;prize:number;boost:number}[]
+  shop: FestivalItem[]
+  ranking: number[]
+  packet_start: string
+  packet_minutes: number
+  packet_stock: number
+  packet_min: number
+  packet_max: number
+}
+export interface FestivalProgress {
+  shares:FestivalShare[]
+  helped:Record<SocialGame,number>
+  stars:number
+  draws:number
+  packets:number
+  tasks:{api_call:boolean;streak:boolean;friends:number;assisted:number}
+  done:string[]
+  days:string[]
+  badges:string[]
+  coupons:{type:FestivalItem['kind'];group:number|null;percent:number;expires:string;used:boolean;cents:number}[]
+  board:{name:string;pos:number;me:boolean;score:number}[]
+  items:{id:string;mine:number;sold:number}[]
+  history:{name:string;kind:string;stars:number;time:string}[]
+}
+export interface FestivalReport {
+  social:{invites:number;boosts:number;stars:number;rounds:number;cuts:number;claims:number;paid:number}
+  campaigns:{key:string;title:string;start:string;end:string;enabled:boolean;paused:boolean;archived:boolean}[]
+  visits:number
+  participants:number
+  new_users:number
+  paying:number
+  conversions:number
+  revenue:Record<string,number>
+  today_limit:number
+  trend:{day:string;paid:Record<string,number>;rewards:number}[]
+  prizes:{name:string;count:number;cents:number}[]
+  risks:{user:number;owner:number;reason:string;time:string}[]
+  count:number
+  ledger:{id:number;kind:string;user_id:number;email:string;friend_id:number;order_id:number;cost:number;amount_cents:number;friend_cents:number;state:string;created_at:string;pending:number;recovered:number;friend_recovered:number}[]
+}
+export async function getProgress(key:string,share='') {
+  return (await apiClient.get<FestivalProgress>('/festival/progress',{params:{key,share:share || undefined}})).data
+}
+export async function getBadges() {
+  return (await apiClient.get<{badges:string[]}>('/festival/progress')).data.badges
+}
+export async function festivalAction(c:FestivalConfig,kind:string,item='',request='',share='') {
+  return (await apiClient.post<{stars:number;cents:number;message:string;share?:string;boost?:number;cut?:number}>('/festival/actions',{key:c.key,revision:c.revision,kind,item,request,share})).data
+}
+export async function getFestivalReport(key:string,filter='',page=1) {
+  return (await apiClient.get<FestivalReport>('/admin/festival/report',{params:{key,filter,page}})).data
+}
+export const themes:Record<string,[string,string]>={
+  christmas:['圣诞雪夜',''],celebration:['节日庆典','#932532'],newyear:['元旦','#164686'],spring:['春节','#a9231f'],
+  valentine:['情人节','#9c365d'],anniversary:['周年庆','#50347c'],double11:['双十一','#903c14'],custom:['自定义','#145648']
+}
+export const grantNames: Record<string,string> = {signup:'注册奖励',invite:'邀请充值',topup:'充值赠金',check_in:'每日礼盒',wheel:'幸运转盘',exchange:'星星兑换',packet:'限时红包',ranking:'邀请榜奖励',bargain:'砍价红包',voucher:'体验券返还'}
+export const itemNames = {balance:'余额红包',draw:'额外抽奖',image:'生图券',video:'视频券',group:'分组返还券'}

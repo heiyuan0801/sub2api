@@ -25,6 +25,7 @@ import { isLocaleCode } from '@/i18n/localeConfig'
 import { indexablePublicQuery, localizedSeoCopy, publicRouteSeo, writePageHead } from '@/utils/publicSeo'
 import { DEFAULT_BLOG_COVER } from '@/utils/blogMedia'
 
+const FestivalPromo = defineAsyncComponent(() => import('@/components/festival/FestivalPromo.vue'))
 const AdminComplianceDialog = defineAsyncComponent(
   () => import('@/components/admin/AdminComplianceDialog.vue')
 )
@@ -259,6 +260,7 @@ onMounted(async () => {
 <template>
   <AConfigProvider :locale="arcoLocale">
     <NavigationProgress />
+    <FestivalPromo v-if="['/','/home','/dashboard'].includes(route.path) && !showAnnouncementPopup && !showAdminComplianceDialog" />
     <RouterView />
     <Toast />
     <AnnouncementPopup v-if="showAnnouncementPopup" />

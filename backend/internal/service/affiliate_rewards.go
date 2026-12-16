@@ -53,6 +53,7 @@ func (s *SettingService) affiliateRewards(ctx context.Context) (AffiliateFixedRe
 // AffiliateAccrual separates percentage and fixed awards so they have their
 // own ledger entries in one transaction. PerInviteeCap limits the inviter only.
 type AffiliateAccrual struct {
+	Festival      *FestivalConfig
 	Rebate        float64
 	Fixed         AffiliateRewardPair
 	EveryRecharge bool

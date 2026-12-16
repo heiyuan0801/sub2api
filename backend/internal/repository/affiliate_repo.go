@@ -204,6 +204,28 @@ WHERE action='accrue' AND ((user_id=$1 AND source_user_id=$2) OR (user_id=$2 AND
 // Both legs share the binding or fulfillment transaction. source_user_id is the
 // other party. Suffixes preserve the direction even if one user is later deleted.
 func creditAffiliatePair(ctx context.Context, client *dbent.Client, inviterID, inviteeID int64, grant service.AffiliateAccrual, prefix string) (float64, error) {
+	if grant.Festival != nil {
+		if grant.Festival.Paused {
+			return 0, nil
+		}
+		allowed, err := festivalInviteAllowed(ctx, client, grant.Festival, inviterID, inviteeID, grant.OrderID == nil)
+		if err != nil || !allowed {
+			return 0, err
+		}
+		kind := "signup"
+		if grant.OrderID != nil {
+			kind = "invite"
+		}
+		grant.Fixed.Inviter = math.Floor(grant.Fixed.Inviter*100+1e-7) / 100
+		err = grant.Festival.Reserve(ctx, client, service.FestivalGrant{Kind: kind, Source: prefix, UserID: inviterID, FriendID: inviteeID, Amount: int64(math.Round(grant.Fixed.Inviter * 100)), FriendAmount: int64(math.Round(grant.Fixed.Invitee * 100)), OrderID: grant.OrderID})
+		// Exhaustion must not roll back a registration or paid order.
+		if errors.Is(err, service.ErrFestivalBudget) {
+			return 0, nil
+		}
+		if err != nil {
+			return 0, err
+		}
+	}
 	friend, err := creditAffiliate(ctx, client, inviteeID, inviterID, grant.Fixed.Invitee, grant, prefix+":invitee")
 	if err != nil {
 		return 0, err
