@@ -10,4 +10,5 @@ AND (value::jsonb->>'starts_at')::timestamptz<=statement_timestamp()
 AND (value::jsonb->>'ends_at')::timestamptz>statement_timestamp();
 DROP VIEW IF EXISTS festival_catalog;
 UPDATE settings SET value=jsonb_set(value::jsonb,'{enabled}','false')::text WHERE key='festival_campaign';
+DELETE FROM schema_migrations WHERE filename = '279_festival_operations.sql';
 COMMIT;

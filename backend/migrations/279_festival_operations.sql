@@ -11,8 +11,10 @@ WHERE cfg->>'enabled'='true' AND cfg->>'archived' IS DISTINCT FROM 'true'
 ORDER BY (cfg->>'starts_at')::timestamptz LIMIT 1;
 
 ALTER TABLE festival_grants DROP CONSTRAINT IF EXISTS festival_grants_kind_check;
+-- A rollback retains later payouts. Enforce this intermediate rule on new
+-- writes only. Migration 280 validates the complete ledger including bargains.
 ALTER TABLE festival_grants ADD CONSTRAINT festival_grants_kind_check CHECK(kind IN
- ('signup','invite','topup','check_in','wheel','exchange','voucher','packet','ranking'));
+ ('signup','invite','topup','check_in','wheel','exchange','voucher','packet','ranking')) NOT VALID;
 ALTER TABLE festival_grants ADD COLUMN IF NOT EXISTS expires_at timestamptz;
 ALTER TABLE festival_grants ADD COLUMN IF NOT EXISTS redeemed_at timestamptz;
 ALTER TABLE festival_grants ADD COLUMN IF NOT EXISTS released_at timestamptz;

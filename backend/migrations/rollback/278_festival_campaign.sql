@@ -10,4 +10,5 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_reward_activity_check_in
 DROP INDEX IF EXISTS uq_reward_check_in_campaign;
 ALTER TABLE reward_activity_claims DROP COLUMN IF EXISTS campaign_key;
 UPDATE settings SET value=jsonb_set(value::jsonb,'{enabled}','false')::text WHERE key='festival_campaign';
+DELETE FROM schema_migrations WHERE filename = '278_festival_campaign.sql';
 COMMIT;

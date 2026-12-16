@@ -540,3 +540,43 @@ func TestFestivalShareAndBargain(t *testing.T) {
 	require.NoError(t, json.Unmarshal(report.(json.RawMessage), &stats))
 	require.Equal(t, []int{2, 2, 1, 100, 8}, []int{stats.Social.Boosts, stats.Social.Cuts, stats.Social.Claims, stats.Social.Paid, stats.Social.Stars})
 }
+
+// Only run the rollback rehearsal in a separate empty test database.
+func TestFestivalMigrationReplay(t *testing.T) {
+	dsn := os.Getenv("SUB2API_FESTIVAL_REPLAY_TEST_DSN")
+	if dsn == "" {
+		t.Skip("requires an empty festival replay database")
+	}
+	db, err := sql.Open("postgres", dsn)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	var tables int
+	require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'").Scan(&tables))
+	require.Zero(t, tables, "festival replay requires an empty database")
+	require.NoError(t, ApplyMigrations(ctx, db))
+
+	_, err = db.ExecContext(ctx, `INSERT INTO festival_grants(campaign_key,user_id,kind,source,amount_cents)
+		VALUES ('gift-replay',1,'bargain','cut',100)`)
+	require.NoError(t, err)
+	for _, name := range []string{"280_festival_social.sql", "279_festival_operations.sql", "278_festival_campaign.sql"} {
+		script, err := os.ReadFile("../../migrations/rollback/" + name)
+		require.NoError(t, err)
+		_, err = db.ExecContext(ctx, string(script))
+		require.NoError(t, err, name)
+		var recorded bool
+		require.NoError(t, db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE filename=$1)", name).Scan(&recorded))
+		require.False(t, recorded, name)
+	}
+	require.NoError(t, ApplyMigrations(ctx, db))
+	require.NoError(t, ApplyMigrations(ctx, db))
+	var cents int
+	require.NoError(t, db.QueryRowContext(ctx, `SELECT cost FROM festival_costs
+		WHERE campaign_key='gift-replay' AND kind='bargain' AND source='cut'`).Scan(&cents))
+	require.Equal(t, 100, cents)
+	var valid bool
+	require.NoError(t, db.QueryRowContext(ctx, `SELECT convalidated FROM pg_constraint
+		WHERE conrelid='festival_grants'::regclass AND conname='festival_grants_kind_check'`).Scan(&valid))
+	require.True(t, valid)
+}
