@@ -150,10 +150,10 @@ func loadFestivalFor(ctx context.Context, repo SettingRepository, signup bool) (
 	}
 	now := time.Now()
 	c := PickFestival(all, "", now)
-	if c == nil || (!c.Active(now) && !(signup && c.WarmupSignup(now))) {
-		return nil, nil
+	if c != nil && (c.Active(now) || (signup && c.WarmupSignup(now))) {
+		return c, nil
 	}
-	return c, nil
+	return nil, nil
 }
 
 // Keep admin settings and all ordinary order quotes intact outside the window.
