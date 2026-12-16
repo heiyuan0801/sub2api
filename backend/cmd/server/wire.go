@@ -26,6 +26,7 @@ import (
 )
 
 type Application struct {
+	Rewards       *service.RewardActivityService
 	NodeRuntime   *server.NodeRuntime
 	Settings      *service.SettingService
 	Server        *http.Server
@@ -63,7 +64,7 @@ func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
 		provideCleanup,
 
 		// Application struct
-		wire.Struct(new(Application), "Server", "PromptAudit", "PluginManager", "Cleanup", "NodeRuntime", "Settings", "Updater", "UpdateLock"),
+		wire.Struct(new(Application), "Server", "PromptAudit", "PluginManager", "Cleanup", "NodeRuntime", "Settings", "Rewards", "Updater", "UpdateLock"),
 	)
 	return nil, nil
 }

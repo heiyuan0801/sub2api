@@ -2175,6 +2175,15 @@ function handleGlobalKeydown(event: KeyboardEvent) {
 }
 
 onMounted(async () => {
+  if (new URLSearchParams(window.location.search).get('from') === 'festival') {
+    const greeting = sessionStorage.getItem('festival-greeting')
+    if (greeting) {
+      sessionStorage.removeItem('festival-greeting')
+      switchMode('image')
+      imagePrompt.value = greeting
+      customModelInput.value = 'muse-image'
+    }
+  }
   window.addEventListener('keydown', handleGlobalKeydown)
   loadingInit.value = true
   try {
