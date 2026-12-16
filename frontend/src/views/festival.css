@@ -139,3 +139,14 @@ footer button {margin-left:12px}
 @media(prefers-reduced-motion:reduce){
   .flakes,.shake{animation:none}.spinning{transition:none}
 }
+
+#invite {scroll-margin-top:24px}
+.invite-lines small {display:block}
+.invite-actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.invite-actions button {flex-shrink:0}
+.invite-actions .message {background:#fff7e6;border:1px solid #ead9b6;color:#794618;box-shadow:none}
+.invite-preview {margin-top:18px;background:#f3f7f1;color:#284b3c;line-height:1.75;padding:14px 18px;border-radius:14px}
+.invite-preview p {margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.invite-preview textarea {width:100%;min-height:80px;background:white;border:1px solid #709989;border-radius:8px;padding:8px}
+.invite-hint {color:#a83625;margin-top:12px}
+@media(max-width:520px){.invite-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.invite-actions .action{font-size:13px;padding:0 6px}.invite-preview{font-size:13px;padding:12px}}

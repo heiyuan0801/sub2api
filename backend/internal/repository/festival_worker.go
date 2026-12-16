@@ -5,13 +5,19 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"github.com/Wei-Shaw/sub2api/internal/service"
+	"log/slog"
 	"strconv"
+
+	"github.com/Wei-Shaw/sub2api/internal/service"
 )
 
 // The advisory lock elects a worker for one short batch. Ownership and the
 // payment markers commit together, so a restart can safely replay a tick.
 func (r *rewardActivityRepository) FestivalTick(ctx context.Context) ([]int64, error) {
+	// Keep announcement failures independent of coupon and ranking settlement.
+	if err := r.queueFestivalReminder(ctx); err != nil {
+		slog.Warn("festival reminder queue", "error", err)
+	}
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err

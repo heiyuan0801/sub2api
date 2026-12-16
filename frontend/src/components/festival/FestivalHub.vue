@@ -49,7 +49,7 @@
       <template v-if="tab===2">
         <div class="social">
           <div><h3><Users :size="18"/> 有效注册 {{ progress?.tasks.assisted || 0 }} 人</h3><p>新好友通过邀请链接注册并绑定，审核通过即助力成功。每人只计一次。</p>
-          <button v-if="invite" :disabled="locked" @click="$emit('invite')">复制邀请链接</button>
+          <button v-if="invite" :disabled="!canInvite" @click="$emit('invite')">复制邀请链接</button>
           <button v-if="invite && o.assist" :disabled="locked || !progress?.tasks.friends" @click="take('friends')">领取邀请奖励 · {{ (progress?.tasks.friends || 0)*o.assist }} ★</button></div>
           <div><h3><Trophy :size="18"/> 邀请榜</h3>
           <p v-if="o.ranking.length">结束后按排名发放 {{ o.ranking.map(money).join(' / ') }}，同分按先达成排序。</p>
@@ -75,7 +75,7 @@ import { computed, ref } from 'vue'
 import { CalendarDays, ChevronRight, Code2, Dices, Flame, Gift, Image, Star, Ticket, Trophy, Users, Video, Wallet } from '@lucide/vue'
 import { festivalAction, itemNames, money, shanghai, type FestivalConfig, type FestivalItem, type FestivalOptions, type FestivalProgress } from '@/api/festival'
 import { extractApiErrorMessage } from '@/utils/apiError'
-const props=defineProps<{cfg:FestivalConfig;o:FestivalOptions;progress?:FestivalProgress;now:number;disabled:boolean;signed:boolean;invite:boolean;login:string}>()
+const props=defineProps<{cfg:FestivalConfig;o:FestivalOptions;progress?:FestivalProgress;now:number;disabled:boolean;signed:boolean;invite:boolean;canInvite:boolean;login:string}>()
 const emit=defineEmits<{refresh:[];invite:[]}>()
 const tab=ref(location.hash==='#stars'?1:0)
 defineExpose({openShop(){tab.value=1}})

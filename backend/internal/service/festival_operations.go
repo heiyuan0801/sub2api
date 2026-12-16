@@ -51,30 +51,31 @@ func defaultFestivalSocial() *FestivalSocial {
 }
 
 type FestivalOptions struct {
-	Social        *FestivalSocial `json:"social"`
-	Banner        bool            `json:"banner"`
-	Popup         bool            `json:"popup"`
-	Snow          bool            `json:"snow"`
-	BannerText    string          `json:"banner_text"`
-	PopupText     string          `json:"popup_text"`
-	Background    string          `json:"background"`
-	Warning       int             `json:"warning"`
-	IPLimit       int             `json:"ip_limit"`
-	DeviceLimit   int             `json:"device_limit"`
-	Login         int             `json:"login"`
-	APICall       int             `json:"api_call"`
-	Streak        int             `json:"streak"`
-	Assist        int             `json:"assist"`
-	Calendar      int             `json:"calendar"`
-	Days          []FestivalDay   `json:"days"`
-	Shop          []FestivalItem  `json:"shop"`
-	Badge         string          `json:"badge"`
-	Ranking       []int64         `json:"ranking"`
-	PacketStart   string          `json:"packet_start"`
-	PacketMinutes int             `json:"packet_minutes"`
-	PacketStock   int             `json:"packet_stock"`
-	PacketMin     int64           `json:"packet_min"`
-	PacketMax     int64           `json:"packet_max"`
+	Reminders     *FestivalReminders `json:"reminders"`
+	Social        *FestivalSocial    `json:"social"`
+	Banner        bool               `json:"banner"`
+	Popup         bool               `json:"popup"`
+	Snow          bool               `json:"snow"`
+	BannerText    string             `json:"banner_text"`
+	PopupText     string             `json:"popup_text"`
+	Background    string             `json:"background"`
+	Warning       int                `json:"warning"`
+	IPLimit       int                `json:"ip_limit"`
+	DeviceLimit   int                `json:"device_limit"`
+	Login         int                `json:"login"`
+	APICall       int                `json:"api_call"`
+	Streak        int                `json:"streak"`
+	Assist        int                `json:"assist"`
+	Calendar      int                `json:"calendar"`
+	Days          []FestivalDay      `json:"days"`
+	Shop          []FestivalItem     `json:"shop"`
+	Badge         string             `json:"badge"`
+	Ranking       []int64            `json:"ranking"`
+	PacketStart   string             `json:"packet_start"`
+	PacketMinutes int                `json:"packet_minutes"`
+	PacketStock   int                `json:"packet_stock"`
+	PacketMin     int64              `json:"packet_min"`
+	PacketMax     int64              `json:"packet_max"`
 }
 
 // Older campaigns had two Muse tasks. Prefer the image reward, falling back
@@ -117,6 +118,9 @@ func (c *FestivalConfig) Defaults() {
 	if c.Ops == nil {
 		c.Ops = DefaultFestivalOptions()
 	}
+	if c.Ops.Reminders == nil {
+		c.Ops.Reminders = defaultFestivalReminders(false)
+	}
 	if c.Ops.Social == nil {
 		c.Ops.Social = defaultFestivalSocial()
 	}
@@ -136,6 +140,9 @@ func (c *FestivalConfig) Defaults() {
 func (c *FestivalConfig) CheckOptions() error {
 	c.Defaults()
 	o := c.Ops
+	if err := o.Reminders.validate(); err != nil {
+		return err
+	}
 	g := o.Social
 	if (g.CutEnabled || g.BoostEnabled) && (g.HelpLimit < 1 || g.HelpLimit > 100) {
 		return infraerrors.BadRequest("FESTIVAL_HELP_LIMIT", "每人每种玩法可帮 1 至 100 位好友")

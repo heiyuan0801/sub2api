@@ -35,7 +35,8 @@ func festivalInviteAllowed(ctx context.Context, client *dbent.Client, c *service
 		}
 		if _, err := client.ExecContext(ctx, `INSERT INTO festival_events(campaign_key,user_id,kind,source)
    SELECT $1,$2,'assist',$3::bigint::text WHERE NOT EXISTS(SELECT FROM festival_events WHERE campaign_key=$1 AND user_id=$3 AND kind='risk')
-   AND EXISTS(SELECT FROM active_festival WHERE campaign_key=$1 AND cfg->>'revision'=$4) ON CONFLICT DO NOTHING`, c.Key, owner, friend, c.Revision); err != nil {
+   AND EXISTS(SELECT FROM festival_catalog WHERE campaign_key=$1 AND cfg->>'revision'=$4
+       AND (EXISTS(SELECT FROM active_festival WHERE campaign_key=$1) OR (`+service.FestivalWarmupPredicate+`))) ON CONFLICT DO NOTHING`, c.Key, owner, friend, c.Revision); err != nil {
 			return false, err
 		}
 	}

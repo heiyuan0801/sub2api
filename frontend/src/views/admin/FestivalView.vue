@@ -254,6 +254,12 @@ function create(copy:boolean){
       c.ops.badge='新年收藏家'
       c.ops.banner_text=''
       c.ops.popup_text=''
+      if (c.ops.reminders) {
+        const r = c.ops.reminders
+        r.floating_text = ''
+        r.invite_text = ''
+        for (const stage of [r.warmup, r.started, r.ending]) stage.text = ''
+      }
       c.ops.snow=false
     }
     c.activities.wheel.prizes.forEach((p,i)=>{p.name='新年礼物 '+(i+1)})
