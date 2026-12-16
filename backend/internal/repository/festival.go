@@ -48,7 +48,7 @@ func (r *rewardActivityRepository) SaveFestival(ctx context.Context, c service.F
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if _, err = tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(771027912)"); err != nil {
 		return err
 	}
@@ -162,7 +162,7 @@ func (r *rewardActivityRepository) festivalEntries(ctx context.Context, q string
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	items := []service.FestivalEntry{}
 	for rows.Next() {
 		var e service.FestivalEntry

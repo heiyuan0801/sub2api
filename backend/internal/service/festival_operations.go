@@ -384,7 +384,7 @@ func (c *FestivalConfig) PaymentAvailable(ctx context.Context, s *PaymentConfigS
 	if err != nil {
 		return false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var total, today int64
 	if rows.Next() {
 		if err = rows.Scan(&total, &today); err != nil {

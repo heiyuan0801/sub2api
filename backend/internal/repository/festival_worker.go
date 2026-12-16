@@ -16,7 +16,7 @@ func (r *rewardActivityRepository) FestivalTick(ctx context.Context) ([]int64, e
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	var leader bool
 	if err = tx.QueryRowContext(ctx, "SELECT pg_try_advisory_xact_lock(771027913)").Scan(&leader); err != nil || !leader {
 		return nil, err
@@ -39,16 +39,18 @@ func (r *rewardActivityRepository) FestivalTick(ctx context.Context) ([]int64, e
 		var b []byte
 		var c service.FestivalConfig
 		if err = rows.Scan(&b); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return nil, err
 		}
 		if err = json.Unmarshal(b, &c); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return nil, err
 		}
 		due = append(due, c)
 	}
-	rows.Close()
+	if err = rows.Close(); err != nil {
+		return nil, err
+	}
 	if err = rows.Err(); err != nil {
 		return nil, err
 	}

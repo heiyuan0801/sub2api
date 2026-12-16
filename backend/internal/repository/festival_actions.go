@@ -47,7 +47,7 @@ func (r *rewardActivityRepository) Participate(ctx context.Context, uid int64, a
 	if err != nil {
 		return out, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if err = tx.QueryRowContext(ctx, "SELECT id FROM users WHERE id=$1 AND deleted_at IS NULL FOR UPDATE", uid).Scan(&uid); err != nil {
 		return out, err
 	}

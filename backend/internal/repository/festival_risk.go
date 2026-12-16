@@ -43,7 +43,7 @@ func festivalInviteAllowed(ctx context.Context, client *dbent.Client, c *service
 	if err != nil {
 		return false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var ok bool
 	if !rows.Next() {
 		return false, rows.Err()
