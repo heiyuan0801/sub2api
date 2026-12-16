@@ -351,9 +351,15 @@ func (s *AffiliateService) BindInviterByCode(ctx context.Context, userID int64, 
 	if err != nil {
 		return err
 	}
-	campaign, err := s.settingService.festivalInvite(ctx)
-	if err != nil {
-		return err
+	var campaign *FestivalConfig
+	if s.settingService != nil {
+		campaign, err = loadFestivalFor(ctx, s.settingService.settingRepo, true)
+		if err != nil {
+			return err
+		}
+		if campaign != nil && !campaign.Invite {
+			campaign = nil
+		}
 	}
 	if campaign != nil {
 		rewards = campaign.Rewards

@@ -51,6 +51,33 @@
           </div>
           <button class="history" @click="openHistory"><ScrollText :size="16"/> 我的奖励 <ChevronRight :size="14"/></button>
         </section>
+        <section v-if="cfg.invite && data.affiliate_enabled" id="invite" class="panel extra">
+          <header><span class="stamp"><Users :size="20"/></span><h2>{{ before && data.warmup_invite ? '预热邀请已开启' : '邀请好友，共享好礼' }}</h2></header>
+          <div class="invite-lines">
+            <div>
+              <p v-for="item in invitation" :key="item.title">
+                <strong>{{ item.title }}</strong><span v-if="item.pair.inviter">你得 <b>${{ item.pair.inviter }}</b></span><span v-if="item.pair.invitee">好友得 <b>${{ item.pair.invitee }}</b></span>
+              </p>
+              <small v-if="before">{{ data.warmup_invite ? '现在即可邀请好友，充值奖励在正式开场后生效。' : '当前展示活动期间的奖励，开放后即可邀请。' }}</small>
+              <small>奖励发至返利账户，受预算、上限、冻结期及风控规则限制。<RouterLink to="/affiliate">查看邀请记录 ↗</RouterLink></small>
+            </div>
+            <div class="invite-actions">
+              <button class="action" :disabled="!canInvite" @click="copyInvite()">
+                <Copy :size="16"/>{{ auth.isAuthenticated ? '复制邀请链接' : '登录后邀请' }}
+              </button>
+              <button v-if="auth.isAuthenticated" class="action message" :disabled="!canInvite" @click="copyInvite(true)">
+                <MailOpen :size="16"/>复制邀请语
+              </button>
+            </div>
+          </div>
+          <p v-if="data.exhausted" class="invite-hint">活动剩余预算不足，暂时无法邀请。</p>
+          <p v-else-if="app.cachedPublicSettings?.registration_enabled===false" class="invite-hint">网站暂未开放注册。</p>
+          <div v-if="canInvite && auth.isAuthenticated" class="invite-preview">
+            <small>{{ personalLink ? '邀请语预览 · 已生成你的专属链接' : '邀请语预览 · 复制时自动带上你的专属链接' }}</small>
+            <p>{{ inviteMessage(cfg, personalLink || '〔个人注册链接〕') }}</p>
+            <textarea v-if="manualCopy" aria-label="请手动复制" :value="manualCopy" readonly @focus="($event.target as HTMLTextAreaElement).select()"/>
+          </div>
+        </section>
         <div v-if="notice" class="notice" role="status">{{ notice }} <button @click="load">刷新</button></div>
         <div v-if="cfg.paused" class="notice">活动已暂停，暂时不能领奖或兑换。</div>
         <div v-else-if="data.exhausted && live" class="notice">当前活动预算已用完，暂停发奖。</div>
@@ -109,19 +136,7 @@
         </section>
         <FestivalHub v-if="cfg.ops" :key="cfg.key" ref="hub" :cfg="cfg" :o="cfg.ops" :progress="progress" :now="now"
           :disabled="preview || !!busy || loading || !live || !!cfg.paused || !!notice" :signed="auth.isAuthenticated"
-          :invite="cfg.invite && data.affiliate_enabled" :login="login" @refresh="refreshHub" @invite="copyInvite"/>
-        <section v-if="cfg.invite && data.affiliate_enabled" id="invite" class="panel extra">
-          <header><span class="stamp"><Users :size="20"/></span><h2>邀请好友，共享好礼</h2></header>
-          <div class="invite-lines">
-            <div>
-              <p v-for="item in invitation" :key="item.title">
-                <strong>{{ item.title }}</strong><span v-if="item.pair.inviter">你得 <b>${{ item.pair.inviter }}</b></span><span v-if="item.pair.invitee">好友得 <b>${{ item.pair.invitee }}</b></span>
-              </p>
-              <small>奖励发至返利账户，沿用邀请有效期、上限和冻结规则。<RouterLink to="/affiliate">查看邀请记录 ↗</RouterLink></small>
-            </div>
-            <button class="action" :disabled="preview || !live || cfg.paused || data.exhausted" @click="copyInvite"><Copy :size="16"/>{{ auth.isAuthenticated ? '复制邀请链接' : '登录后邀请' }}</button>
-          </div>
-        </section>
+          :invite="cfg.invite && data.affiliate_enabled" :can-invite="canInvite" :login="login" @refresh="refreshHub" @invite="copyInvite"/>
         <section v-if="cfg.recharge && data.payment_enabled" id="recharge" class="panel extra">
           <header><span class="stamp green"><Wallet :size="19"/></span><h2>节日充值礼遇</h2>
             <RouterLink v-if="live && !preview" to="/purchase">{{ data.exhausted || cfg.paused ? '普通充值' : '去充值' }} <ArrowUpRight :size="16"/></RouterLink>
@@ -189,6 +204,7 @@ import FestivalHub from '@/components/festival/FestivalHub.vue'
 import { getProgress, type SocialGame, type FestivalProgress, grantNames, themes, getFestival, manageFestival, money, shanghai, type Festival } from '@/api/festival'
 import { claimReward, getRewardActivityStatus, type RewardActivityClaim, type RewardActivityKind, type RewardActivityStatus } from '@/api/rewardActivities'
 import { getAffiliateDetail } from '@/api/user'
+import { inviteMessage, registrationLink } from '@/components/festival/promotion'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { useClipboard } from '@/composables/useClipboard'
@@ -371,12 +387,29 @@ async function participate(kind: RewardActivityKind) {
   }
 }
 
-async function copyInvite() {
+const copying = ref(false)
+const manualCopy = ref('')
+const personalLink = ref('')
+const canInvite = computed(() => !preview && !cfg.value?.paused && !data.value?.exhausted &&
+  !notice.value && !copying.value && !!cfg.value?.invite && !!data.value?.affiliate_enabled &&
+  app.cachedPublicSettings?.registration_enabled !== false && (live.value || (before.value && !!data.value.warmup_invite)))
+watch([key, () => cfg.value?.key, () => auth.user?.id], () => { manualCopy.value = ''; personalLink.value = '' })
+async function copyInvite(withMessage = false) {
+  if (!canInvite.value || !cfg.value) return
   if (!auth.isAuthenticated) return router.push(login.value)
+  const campaign = cfg.value
+  const uid = auth.user?.id
+  copying.value = true
+  manualCopy.value = ''
   try {
     const detail = await getAffiliateDetail()
-    await copyToClipboard(location.origin+'/register?aff='+encodeURIComponent(detail.aff_code),'邀请链接已复制')
+    if (!detail.aff_code || uid !== auth.user?.id || campaign.key !== cfg.value?.key) throw new Error('邀请信息已变化，请刷新')
+    const link = registrationLink(campaign, detail.aff_code)
+    personalLink.value = link
+    const text = withMessage ? inviteMessage(campaign, link) : link
+    if (!await copyToClipboard(text, withMessage ? '邀请语和专属链接已复制' : '邀请链接已复制')) manualCopy.value = text
   } catch (e) { app.showError(extractApiErrorMessage(e,'复制失败')) }
+  finally { copying.value = false }
 }
 function makeCard() {
   if (!auth.isAuthenticated) return router.push(login.value)

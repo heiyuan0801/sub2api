@@ -125,11 +125,15 @@ func (r *rewardActivityRepository) Festival(ctx context.Context, userID int64) (
 		}
 	}
 	if userID >= 0 && v.Now.Before(c.StartsAt) {
-		return v, nil
+		selected := service.PickFestival(all, "", v.Now)
+		v.WarmupInvite = v.AffiliateEnabled && c.WarmupSignup(v.Now) && selected != nil && selected.Key == c.Key
+		if !v.WarmupInvite {
+			return v, nil
+		}
 	}
 	stats := &v.Stats
 	// Admission counts reserved orders. Personal activity totals count only settled orders.
-	if userID != 0 {
+	if userID != 0 || v.WarmupInvite {
 		err = r.db.QueryRowContext(ctx, `
  SELECT COALESCE(sum(cost),0),
  COALESCE(sum(cost) FILTER(WHERE grant_day=(NOW() AT TIME ZONE 'Asia/Shanghai')::date),0),
@@ -142,12 +146,20 @@ func (r *rewardActivityRepository) Festival(ctx context.Context, userID int64) (
 		if err != nil {
 			return nil, err
 		}
-		v.Exhausted = stats.Today >= c.Day(v.Now).Budget || stats.Used >= c.TotalCents
+		remaining := min(c.Day(v.Now).Budget-stats.Today, c.TotalCents-stats.Used)
+		v.Exhausted = remaining <= 0 || (v.WarmupInvite && remaining < c.SignupCostCents())
+		if userID == 0 {
+			// Visitors only need the budget decision, never account totals.
+			v.Stats = service.FestivalStats{}
+			return v, nil
+		}
 	}
-	stats.Winners, err = r.festivalEntries(ctx, `SELECT kind,amount_cents,created_at FROM festival_grants
+	if userID < 0 || !v.Now.Before(c.StartsAt) {
+		stats.Winners, err = r.festivalEntries(ctx, `SELECT kind,amount_cents,created_at FROM festival_grants
  WHERE campaign_key=$1 AND kind='wheel' AND amount_cents>0 ORDER BY id DESC LIMIT 12`, c.Key)
-	if err != nil {
-		return nil, err
+		if err != nil {
+			return nil, err
+		}
 	}
 	if userID > 0 {
 		stats.Entries, err = r.festivalEntries(ctx, `SELECT g.kind,CASE WHEN g.user_id=$2 THEN cost-friend_cents+friend_recovered ELSE friend_cents-friend_recovered END,g.created_at

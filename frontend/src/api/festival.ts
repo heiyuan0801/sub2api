@@ -31,6 +31,7 @@ interface Entry {
 }
 
 export interface Festival {
+  warmup_invite?: boolean
   config: FestivalConfig
   now: string
   affiliate_enabled: boolean
@@ -105,7 +106,24 @@ export type FestivalShare = ShareInfo & (
   {kind:'cut';target:number;low:number;high:number}
 )
 
+export type FestivalPhase = 'warmup' | 'started' | 'ending'
+export interface ReminderPhase {
+  popup: boolean
+  notify: boolean
+  frequency: 'once' | 'daily' | 'session' | 'visit'
+  text: string
+}
+export interface FestivalReminders extends Record<FestivalPhase, ReminderPhase> {
+  home: boolean
+  floating: boolean
+  floating_text: string
+  warmup_hours: number
+  end_hours: number
+  warmup_invite: boolean
+  invite_text: string
+}
 export interface FestivalOptions {
+  reminders?: FestivalReminders
   social: FestivalSocial
   banner: boolean
   popup: boolean

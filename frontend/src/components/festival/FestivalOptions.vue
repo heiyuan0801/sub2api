@@ -57,12 +57,13 @@
     <h3>全站宣传</h3>
     <div class="grid-set">
       <label><input v-model="o.banner" type="checkbox"/> 首页横幅与倒计时</label>
-      <label><input v-model="o.popup" type="checkbox"/> 首次进入仪表盘弹窗</label>
+      <label><input v-model="o.popup" type="checkbox"/> 登录后控制台弹窗</label>
       <label><input v-model="o.snow" type="checkbox"/> 活动页飘雪</label>
       <label>横幅文案<input v-model="o.banner_text" maxlength="70" placeholder="默认使用活动标题"/></label>
-      <label>弹窗文案<input v-model="o.popup_text" maxlength="240" placeholder="默认使用活动副标题"/></label>
+      <label>默认弹窗文案<input v-model="o.popup_text" maxlength="240" placeholder="默认使用活动副标题"/></label>
       <label>主视觉背景色<input v-model="o.background" pattern="#[0-9a-fA-F]{6}" placeholder="留空跟随主题，例如 #145648"/></label>
     </div>
+    <FestivalReminders v-if="o.reminders" v-model="o.reminders" :cfg="cfg"/>
     <h3>预算与异常邀请</h3>
     <div class="grid-set">
       <label>预算预警比例 (%)<input v-model.number="o.warning" type="number" min="1" max="100" required/></label>
@@ -76,6 +77,7 @@
 import { Plus } from '@lucide/vue'
 import { itemNames, shanghai, type FestivalConfig, type FestivalOptions } from '@/api/festival'
 import AmountField from './AmountField.vue'
+import FestivalReminders from './FestivalReminders.vue'
 const props=defineProps<{tab:number;cfg:FestivalConfig}>()
 const o=defineModel<FestivalOptions>({required:true})
 const fields=[{key:'login',label:'每日登录'},{key:'api_call',label:'今日首次 API 调用'},{key:'assist',label:'有效邀请'},{key:'streak',label:'七天连续签到'},{key:'calendar',label:'日历每日奖励'}] as const

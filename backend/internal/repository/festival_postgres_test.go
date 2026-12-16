@@ -580,3 +580,124 @@ func TestFestivalMigrationReplay(t *testing.T) {
 		WHERE conrelid='festival_grants'::regclass AND conname='festival_grants_kind_check'`).Scan(&valid))
 	require.True(t, valid)
 }
+
+func TestFestivalReminderDeliveryAndWarmupSignup(t *testing.T) {
+	dsn := os.Getenv("SUB2API_FESTIVAL_REMINDER_TEST_DSN")
+	if dsn == "" {
+		t.Skip("requires an empty reminder test database")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	db, err := sql.Open("postgres", dsn)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+	var tables int
+	require.NoError(t, db.QueryRow("SELECT count(*) FROM information_schema.tables WHERE table_schema='public'").Scan(&tables))
+	require.Zero(t, tables)
+	require.NoError(t, ApplyMigrations(ctx, db))
+	client := dbent.NewClient(dbent.Driver(entsql.OpenDB(dialect.Postgres, db)))
+	settings := NewSettingRepository(client)
+	require.NoError(t, settings.SetMultiple(ctx, map[string]string{
+		service.SettingKeyAffiliateEnabled:      "true",
+		service.SettingKeyAffiliateFixedRewards: `{"signup":{"inviter":4,"invitee":4}}`,
+	}))
+	repo := NewRewardActivityRepository(db).(*rewardActivityRepository)
+	c := service.ChristmasPreset()
+	c.Enabled = true
+	c.Ops.PacketStart = ""
+	c.Ops.Days = nil
+	c.Ops.Reminders.Warmup.Notify = true
+	c.StartsAt = time.Now().Add(time.Hour)
+	c.EndsAt = time.Now().Add(72 * time.Hour)
+	save := func() {
+		require.NoError(t, repo.SaveFestival(ctx, c))
+		view, e := repo.Festival(ctx, -1)
+		require.NoError(t, e)
+		c.Revision = view.Config.Revision
+	}
+	save()
+	var owner, friend, other int64
+	for _, uid := range []*int64{&owner, &friend, &other} {
+		require.NoError(t, db.QueryRow("INSERT INTO users(email,password_hash,balance) VALUES ($1,'test',0) RETURNING id", uuid.NewString()+"@example.invalid").Scan(uid))
+	}
+	svc := service.NewAffiliateService(NewAffiliateRepository(client, db), service.NewSettingService(settings, nil), nil, nil)
+	detail, err := svc.GetAffiliateDetail(ctx, owner)
+	require.NoError(t, err)
+	v, err := repo.Festival(ctx, owner)
+	require.NoError(t, err)
+	require.True(t, v.WarmupInvite)
+	require.False(t, v.Config.Active(v.Now))
+	for range 2 {
+		require.NoError(t, svc.BindInviterByCode(ctx, friend, detail.AffCode))
+	}
+	for _, id := range []int64{owner, friend} {
+		var total float64
+		require.NoError(t, db.QueryRow("SELECT aff_quota+aff_frozen_quota FROM user_affiliates WHERE user_id=$1", id).Scan(&total))
+		require.Equal(t, 1.0, total)
+	}
+	v, err = repo.Festival(ctx, owner)
+	require.NoError(t, err)
+	require.Equal(t, int64(200), v.Stats.Used)
+	require.Equal(t, int64(1), v.Stats.Invited)
+	require.Len(t, v.Stats.Entries, 1)
+	require.Equal(t, "signup", v.Stats.Entries[0].Kind)
+	require.Equal(t, int64(100), v.Stats.Entries[0].Cents)
+	guest, err := repo.Festival(ctx, 0)
+	require.NoError(t, err)
+	require.False(t, guest.Exhausted)
+	require.Empty(t, guest.Stats)
+
+	c.DailyCents = 200
+	c.TotalCents = 200
+	c.Ops.Ranking = nil
+	c.Ops.Shop = nil
+	c.Activities.Wheel.Enabled = false
+	c.Ops.PacketMax = 1
+	c.Ops.PacketMin = 1
+	save()
+	require.NoError(t, svc.BindInviterByCode(ctx, other, detail.AffCode))
+	for _, uid := range []int64{0, owner} {
+		view, e := repo.Festival(ctx, uid)
+		require.NoError(t, e)
+		require.True(t, view.Exhausted)
+	}
+	var extra float64
+	require.NoError(t, db.QueryRow("SELECT aff_quota+aff_frozen_quota FROM user_affiliates WHERE user_id=$1", other).Scan(&extra))
+	require.Zero(t, extra)
+	deliver := NewAnnouncementDeliveryRepository(db)
+	check := func(total int64) {
+		errs := make(chan error, 3)
+		for range 3 {
+			go func() { errs <- repo.queueFestivalReminder(ctx) }()
+		}
+		for range 3 {
+			require.NoError(t, <-errs)
+		}
+		_, e := deliver.Dispatch(ctx, 0)
+		require.NoError(t, e)
+		items, n, unread, e := deliver.ListForUser(ctx, friend, time.Now(), false, false, 0, 20)
+		require.NoError(t, e)
+		require.Equal(t, total, n)
+		require.Equal(t, total, unread)
+		if total > 0 {
+			require.Equal(t, "silent", items[0].Announcement.NotifyMode)
+			require.Contains(t, items[0].Announcement.Content, "/festival?key="+c.Key)
+		}
+	}
+	check(1)
+	save()
+	check(1)
+	c.StartsAt = time.Now().Add(-2 * time.Hour)
+	c.Paused = true
+	save()
+	check(1)
+	c.Paused = false
+	save()
+	check(2)
+	c.EndsAt = time.Now().Add(time.Hour)
+	save()
+	check(3)
+	c.EndsAt = time.Now().Add(-time.Minute)
+	save()
+	check(3)
+}

@@ -58,6 +58,7 @@ type FestivalStats struct {
 	Winners  []FestivalEntry `json:"winners"`
 }
 type FestivalView struct {
+	WarmupInvite     bool           `json:"warmup_invite"`
 	Config           FestivalConfig `json:"config"`
 	Stats            FestivalStats  `json:"stats"`
 	Now              time.Time      `json:"now"`
@@ -69,6 +70,7 @@ type FestivalView struct {
 func ChristmasPreset() FestivalConfig {
 	zone := time.FixedZone("CST", 8*3600)
 	ops := DefaultFestivalOptions()
+	ops.Reminders = defaultFestivalReminders(true)
 	ops.PacketStart = "2026-12-24T20:00:00+08:00"
 	ops.Days = []FestivalDay{{Date: "2026-12-25", Stars: 5, Prize: 4, Boost: 2, Budget: 50000}}
 	ops.Ranking = []int64{1000, 500, 300}
@@ -113,7 +115,7 @@ func (c *FestivalConfig) Validate() error {
 			return infraerrors.BadRequest("FESTIVAL_PRIZE", "请填写奖项名称，金额不得超过每日预算")
 		}
 	}
-	if c.Invite && (festivalCents(c.Rewards.Signup.Inviter+c.Rewards.Signup.Invitee) > c.DailyCents || festivalCents(c.Rewards.Recharge.Inviter+c.Rewards.Recharge.Invitee) > c.DailyCents) {
+	if c.Invite && (c.SignupCostCents() > c.DailyCents || festivalCents(c.Rewards.Recharge.Inviter+c.Rewards.Recharge.Invitee) > c.DailyCents) {
 		return infraerrors.BadRequest("FESTIVAL_LIMIT", "双方奖励合计超出每日预算")
 	}
 	tiers, err := NormalizeRechargeBonusTiers(c.Tiers)
@@ -128,6 +130,10 @@ func (c *FestivalConfig) Validate() error {
 }
 
 func loadFestival(ctx context.Context, repo SettingRepository) (*FestivalConfig, error) {
+	return loadFestivalFor(ctx, repo, false)
+}
+
+func loadFestivalFor(ctx context.Context, repo SettingRepository, signup bool) (*FestivalConfig, error) {
 	if repo == nil {
 		return nil, nil
 	}
@@ -144,10 +150,10 @@ func loadFestival(ctx context.Context, repo SettingRepository) (*FestivalConfig,
 	}
 	now := time.Now()
 	c := PickFestival(all, "", now)
-	if c == nil || !c.Active(now) {
-		return nil, nil
+	if c != nil && (c.Active(now) || (signup && c.WarmupSignup(now))) {
+		return c, nil
 	}
-	return c, nil
+	return nil, nil
 }
 
 // Keep admin settings and all ordinary order quotes intact outside the window.
@@ -206,6 +212,7 @@ func (c *FestivalConfig) Reserve(ctx context.Context, tx festivalExecer, g Festi
  SELECT campaign_key,$3,$4,$5,NULLIF($6::bigint,0),$7,$8,$9 FROM festival_catalog
  WHERE campaign_key=$1 AND cfg->>'revision'=$2 AND cfg->>'paused' IS DISTINCT FROM 'true'
  AND (EXISTS(SELECT 1 FROM active_festival WHERE campaign_key=$1) OR
+      ($3='signup' AND `+FestivalWarmupPredicate+`) OR
       ($3='ranking' AND cfg->>'enabled'='true' AND (cfg->>'ends_at')::timestamptz<=statement_timestamp()))
  AND (SELECT COALESCE(sum(cost),0) FROM festival_costs WHERE campaign_key=$1)+$10 <= (cfg->>'total_cents')::bigint
  AND (SELECT COALESCE(sum(cost),0) FROM festival_costs WHERE campaign_key=$1
