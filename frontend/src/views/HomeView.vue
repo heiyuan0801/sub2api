@@ -90,6 +90,11 @@
 
     <main class="flex min-w-0 flex-1 items-center justify-center px-4 py-16 sm:px-6">
       <div class="min-w-0 max-w-2xl text-center">
+          <div v-if="annualTitle" class="mb-3">
+            <RouterLink class="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-200" to="/annual-report">
+              ✦ {{ annualTitle }} <ArrowRight :size="14" />
+            </RouterLink>
+          </div>
         <img
           :src="siteLogo || '/logo.svg'"
           alt="Logo"
@@ -118,6 +123,11 @@
     <main>
       <section class="gateway-hero" aria-labelledby="hero-heading">
         <div class="gateway-hero-copy">
+          <div v-if="annualTitle" class="mb-3">
+            <RouterLink class="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-200" to="/annual-report">
+              ✦ {{ annualTitle }} <ArrowRight :size="14" />
+            </RouterLink>
+          </div>
           <RouterLink
             v-if="showModelPlazaEntry && featuredModel"
             :to="modelLink(featuredModel)"
@@ -204,6 +214,7 @@
 </template>
 
 <script setup lang="ts">
+import { getAnnualStatus } from '@/api/annual'
 import { ArrowRight, Check, Download, Newspaper } from '@lucide/vue'
 
 import { ref, computed, defineAsyncComponent, onMounted, onBeforeUnmount, watch } from 'vue'
@@ -423,7 +434,11 @@ function initTheme() {
     document.body.setAttribute('arco-theme', 'dark')
   }
 }
+const annualTitle = ref('')
 onMounted(() => {
+  void getAnnualStatus().then(s => {
+    if (s.enabled && s.entry) annualTitle.value = s.year + ' 年度报告 · ' + (s.open ? '查看我的 AI 足迹' : '开启倒计时')
+  }).catch(() => { /* optional */ })
   initTheme()
   authStore.checkAuth()
   if (!appStore.publicSettingsLoaded) appStore.fetchPublicSettings()

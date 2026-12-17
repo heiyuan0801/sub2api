@@ -35,6 +35,7 @@ vi.mock('@/stores/app', () => ({
 
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => authStore }))
 vi.mock('vue-router', async (original) => ({ ...(await original<typeof import('vue-router')>()), useRoute: () => ({ name: 'Home', fullPath: '/home' }), useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('@/api/annual', () => ({ getAnnualStatus: vi.fn().mockResolvedValue({ enabled: false }) }))
 vi.mock('@/api/modelPlaza', () => ({ getModelPlaza: vi.fn().mockResolvedValue({ groups: [] }) }))
 
 vi.mock('vue-i18n', async (importOriginal) => {

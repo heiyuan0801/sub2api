@@ -265,7 +265,7 @@ onMounted(async () => {
   <AConfigProvider :locale="arcoLocale">
     <NavigationProgress />
     <FestivalPromo v-if="showFestivalPromo && !showAnnouncementPopup && !showAdminComplianceDialog" />
-    <RouterView />
+    <RouterView :key="route.path.includes('/annual-report') ? route.path : undefined" />
     <Toast />
     <AnnouncementPopup v-if="showAnnouncementPopup" />
     <AdminComplianceDialog v-if="showAdminComplianceDialog" />

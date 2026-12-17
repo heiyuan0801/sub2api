@@ -172,6 +172,7 @@ func (s RewardActivityStatus) PickReward(kind string) (RewardActivityClaim, int6
 }
 
 type RewardActivityRepository interface {
+	AnnualOperations
 	FestivalOperations
 	Festival(context.Context, int64) (*FestivalView, error)
 	SaveFestival(context.Context, FestivalConfig) error

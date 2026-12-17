@@ -333,6 +333,7 @@ func TestPublicSEOKnownSPARoutesReturn200(t *testing.T) {
 	}, "", nil, nil)
 
 	spaRoutes := []string{
+		"/annual-report", "/annual-report/share/id", "/admin/annual-report", "/admin/annual-report/preview",
 		"/download", "/admin/orders/invoices", "/setup", "/signin", "/signup", "/models", "/model-market", "/home",
 		"/docs", "/blog", "/quickstart", "/status", "/support", "/terms", "/privacy",
 		"/refund-policy", "/login", "/register", "/email-verify",

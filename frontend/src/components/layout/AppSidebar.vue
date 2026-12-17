@@ -403,6 +403,7 @@ import {
   FileText,
   Gauge,
   Gift,
+  Orbit,
   Globe,
   History,
   Image,
@@ -441,6 +442,7 @@ import '@arco-design/web-vue/es/tooltip/style/css.js'
 const ADoption = ADropdown.Option
 import { useAdminSettingsStore, useAppStore, useAuthStore, useOnboardingStore } from '@/stores'
 import { useThemeStore } from '@/stores/theme'
+import { getAnnualStatus } from '@/api/annual'
 import { getFestival } from '@/api/festival'
 import VersionBadge from '@/components/common/VersionBadge.vue'
 import Icon from '@/components/icons/Icon.vue'
@@ -526,6 +528,7 @@ const groupExpandOverrides = ref<Map<string, boolean>>(new Map())
 const personalSectionOverride = ref<boolean | null>(null)
 
 // Site settings from appStore (cached, no flicker)
+const annualTitle = ref('')
 const festivalTitle = ref('')
 const siteName = computed(() => appStore.siteName)
 const siteLogo = computed(() => sanitizeUrl(appStore.siteLogo || '', { allowRelative: true, allowDataUrl: true }))
@@ -586,6 +589,7 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
     { path: '/subscriptions', label: t('nav.mySubscriptions'), icon: CreditCard, hideInSimpleMode: true, featureFlag: flagSubscription, group: 'billing' },
     { path: '/purchase', label: purchaseNavLabel.value, icon: Wallet, hideInSimpleMode: true, featureFlag: flagPayment, group: 'billing' },
     { path: '/orders', label: t('nav.myOrders'), icon: Receipt, hideInSimpleMode: true, featureFlag: flagPayment, group: 'billing' },
+    { path: '/annual-report', label: annualTitle.value, icon: Orbit, featureFlag: () => !!annualTitle.value, hideInSimpleMode: true, group: 'billing' },
     { path: '/festival', label: festivalTitle.value, icon: Gift, featureFlag: () => !!festivalTitle.value, hideInSimpleMode: true, group: 'billing' },
     { path: '/reward-activities', label: t('rewards.title'), icon: Sparkles, hideInSimpleMode: true, group: 'billing' },
     { path: '/redeem', label: t('nav.redeem'), icon: Ticket, hideInSimpleMode: true, group: 'billing' },
@@ -715,6 +719,7 @@ const adminNavGroups = computed((): NavSection[] => {
     },
     { path: '/admin/redeem', label: t('nav.redeemCodes'), icon: Ticket, hideInSimpleMode: true },
     { path: '/admin/promo-codes', label: t('nav.promoCodes'), icon: BadgePercent, hideInSimpleMode: true },
+    { path: '/admin/annual-report', label: '年度报告', icon: Orbit, hideInSimpleMode: true },
     { path: '/admin/festival', label: '节日活动', icon: Gift, hideInSimpleMode: true },
     { path: '/admin/reward-activities', label: t('rewards.adminTitle'), icon: Sparkles, hideInSimpleMode: true },
     {
@@ -906,6 +911,9 @@ watch(
 )
 
 onMounted(() => {
+  void getAnnualStatus().then(s => {
+    if (s.enabled && s.entry) annualTitle.value = s.year + ' 年度报告' + (s.open ? '' : ' · 预热')
+  }).catch(() => { /* optional */ })
   void getFestival().then(data => {
     if (data && Date.parse(data.now) < Date.parse(data.config.ends_at)) festivalTitle.value = data.config.title + (data.config.paused ? ' · 暂停' : Date.parse(data.now)<Date.parse(data.config.starts_at) ? ' · 预热' : ' · 限时')
   }).catch(() => { /* optional campaign */ })
