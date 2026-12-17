@@ -53,7 +53,7 @@ func (r *rewardActivityRepository) AnnualSave(ctx context.Context, c service.Ann
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	// Serialize first-time creation too, when no row exists to lock yet.
 	if _, err = tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(2812026)"); err != nil {
 		return err
@@ -109,7 +109,7 @@ func (r *rewardActivityRepository) AnnualTick(ctx context.Context) (bool, error)
 	if err != nil {
 		return false, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	var ok bool
 	if err = tx.QueryRowContext(ctx, "SELECT pg_try_advisory_xact_lock(2812026)").Scan(&ok); err != nil || !ok {
 		return false, err

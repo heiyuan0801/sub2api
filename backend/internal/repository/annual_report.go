@@ -51,7 +51,7 @@ func annualDetails(ctx context.Context, q rewardActivityQuerier, c service.Annua
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var hits, base, timed, latency, generated, elapsed int64
 	models := map[string]int64{}
 	var wallet service.AnnualWallet
@@ -119,7 +119,7 @@ func annualDetails(ctx context.Context, q rewardActivityQuerier, c service.Annua
 	if err != nil {
 		return nil, err
 	}
-	defer days.Close()
+	defer func() { _ = days.Close() }()
 	for days.Next() {
 		var day string
 		if err = days.Scan(&day); err != nil {
@@ -167,7 +167,7 @@ func (r *rewardActivityRepository) AnnualRead(ctx context.Context, id int64, pre
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	c, err := annualSettings(ctx, tx, false)
 	if err != nil {
 		return nil, err
@@ -226,7 +226,7 @@ func (r *rewardActivityRepository) AnnualAction(ctx context.Context, id int64, y
 	if err != nil {
 		return "", err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if kind == "revoke" {
 		_, err = tx.ExecContext(ctx, `UPDATE annual_report_visits SET share_id=NULL,poster=NULL WHERE user_id=$1 AND report_year=$2`, id, year)
 		if err != nil {
