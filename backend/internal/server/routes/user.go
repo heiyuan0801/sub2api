@@ -92,6 +92,10 @@ func RegisterUserRoutes(
 		}
 
 		if h.RewardActivity != nil {
+			v1.GET("/annual-report", h.RewardActivity.AnnualStatus)
+			v1.GET("/annual-report/share/:token", h.RewardActivity.AnnualPoster)
+			authenticated.POST("/annual-report/me", panelRateLimiter.Heavy(), h.RewardActivity.MyAnnual)
+			authenticated.POST("/annual-report/actions", h.RewardActivity.AnnualAction)
 			v1.GET("/festival", h.RewardActivity.PublicFestival)
 			authenticated.GET("/festival/me", h.RewardActivity.MyFestival)
 			authenticated.GET("/festival/progress", h.RewardActivity.FestivalUser)

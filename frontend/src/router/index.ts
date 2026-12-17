@@ -432,6 +432,18 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/annual-report',
+    name: 'AnnualReport',
+    component: () => import('@/views/AnnualReportView.vue'),
+    meta: { requiresAuth: false, title: '年度报告' },
+  },
+  {
+    path: '/annual-report/share/:token',
+    name: 'AnnualShare',
+    component: () => import('@/views/AnnualReportView.vue'),
+    meta: { requiresAuth: false, title: '年度 AI 足迹' },
+  },
+  {
     path: '/christmas',
     alias: '/festival',
     name: 'Festival',
@@ -870,6 +882,18 @@ const routes: RouteRecordRaw[] = [
       titleKey: 'blog.adminTitle',
       descriptionKey: 'blog.adminDescription'
     }
+  },
+  {
+    path: '/admin/annual-report',
+    name: 'AdminAnnual',
+    component: () => import('@/views/admin/AnnualReportView.vue'),
+    meta: { requiresAdmin: true, requiresAuth: true, title: '年度报告' },
+  },
+  {
+    path: '/admin/annual-report/preview',
+    name: 'AdminAnnualPreview',
+    component: () => import('@/views/AnnualReportView.vue'),
+    meta: { requiresAdmin: true, requiresAuth: true, title: '年度报告预览' },
   },
   {
     path: '/admin/festival/preview',

@@ -180,6 +180,8 @@ func runMainServer() error {
 	defer app.Cleanup()
 	stopFestival := app.Rewards.StartFestivalWorker()
 	defer stopFestival()
+	stopAnnual := app.Rewards.StartAnnualWorker()
+	defer stopAnnual()
 	clusterCtx, stopCluster := context.WithCancel(context.Background())
 	clusterStopped := make(chan struct{})
 	if cfg.Cluster.Enabled {

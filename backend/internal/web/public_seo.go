@@ -41,6 +41,9 @@ const (
 // knownSPARoutes mirrors every static route and alias in frontend/src/router/index.ts
 // (with trailing slash trimmed, so "/" is ""). Dynamic routes are matched in isKnownSPARoute.
 var knownSPARoutes = map[string]struct{}{
+	"/annual-report":                  {},
+	"/admin/annual-report":            {},
+	"/admin/annual-report/preview":    {},
 	"":                                {},
 	"/index.html":                     {},
 	"/setup":                          {},
@@ -152,7 +155,8 @@ func isKnownSPARoute(path string) bool {
 	if _, ok := knownSPARoutes[path]; ok {
 		return true
 	}
-	return isSingleSegmentPath(path, "/legal/") ||
+	return isSingleSegmentPath(path, "/annual-report/share/") ||
+		isSingleSegmentPath(path, "/legal/") ||
 		isSingleSegmentPath(path, "/teams/invite/") ||
 		isSingleSegmentPath(path, "/custom/")
 }

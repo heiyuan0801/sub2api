@@ -89,6 +89,9 @@ func RegisterAdminRoutes(
 		registerSettingsRoutes(admin, h, stepUpAuth)
 
 		if h.RewardActivity != nil {
+			admin.GET("/annual-report", h.RewardActivity.AnnualAdmin)
+			admin.GET("/annual-report/preview", h.RewardActivity.PreviewAnnual)
+			admin.PUT("/annual-report", h.RewardActivity.SaveAnnual)
 			admin.GET("/festival", h.RewardActivity.AdminFestival)
 			admin.GET("/festival/report", h.RewardActivity.FestivalReport)
 			admin.PUT("/festival", h.RewardActivity.UpdateFestival)
