@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/clusterops"
@@ -58,4 +59,41 @@ func (s *durableImageTaskStore) Get(ctx context.Context, id string) (*service.Im
 		return nil, err
 	}
 	return &t, nil
+}
+
+// CompareAndSwap fences uploads to their original worker. A different worker
+// may only time out an abandoned task, never publish a replacement result.
+func (s *durableImageTaskStore) CompareAndSwap(ctx context.Context, before, after *service.ImageTaskRecord, ttl time.Duration) (bool, error) {
+	if before.ID != after.ID || before.UserID != after.UserID || before.APIKeyID != after.APIKeyID {
+		return false, service.ErrImageTaskUnavailable
+	}
+	old, err := json.Marshal(before)
+	if err != nil {
+		return false, err
+	}
+	next, err := json.Marshal(after)
+	if err != nil {
+		return false, err
+	}
+	deadline := before.ExecutionUntil
+	if before.UploadClaim != "" {
+		deadline = before.UploadUntil
+	}
+	timeout := after.Status == service.ImageTaskStatusFailed && after.HTTPStatus == http.StatusGatewayTimeout && deadline > 0 && time.Now().UnixMilli() >= deadline
+	var changed, exists bool
+	err = s.db.QueryRowContext(ctx, `WITH changed AS (
+        UPDATE cluster_image_tasks
+        SET status=$4, payload=$3::jsonb || jsonb_build_object('_cluster_attempt_id',payload->>'_cluster_attempt_id'),
+            expires_at=CASE WHEN $5 THEN $6 ELSE expires_at END, updated_at=NOW()
+        WHERE task_id=$1 AND (instance_id=$7 OR $8) AND status='processing' AND expires_at>NOW()
+            AND payload - '_cluster_attempt_id' = $2::jsonb
+        RETURNING task_id
+    )
+    SELECT EXISTS(SELECT FROM changed), EXISTS(SELECT FROM cluster_image_tasks WHERE task_id=$1)`,
+		before.ID, old, next, after.Status, ttl > 0, time.Unix(after.ExpiresAt, 0), s.instance, timeout).Scan(&changed, &exists)
+	if err != nil || exists {
+		return changed, err
+	}
+	// Older tasks may still be in Redis during a switch to HA.
+	return s.legacy.CompareAndSwap(ctx, before, after, ttl)
 }

@@ -111,8 +111,15 @@ func (s *FrontendServer) Middleware(providers ...PageMetadataProvider) gin.Handl
 			cleanPath = "index.html"
 		}
 
+		if cleanPath != "index.html" && s.tryServeOverride(c, cleanPath) {
+			return
+		}
 		// For index.html or SPA routes, serve with injected settings
 		if cleanPath == "index.html" || !s.fileExists(cleanPath) {
+			if isEmbeddedAssetPath(cleanPath) {
+				serveMissingAsset(c)
+				return
+			}
 			var meta *PageMetadata
 			for _, provider := range providers {
 				if value, ok := provider(c.Request); ok {
@@ -130,11 +137,6 @@ func (s *FrontendServer) Middleware(providers ...PageMetadataProvider) gin.Handl
 				return
 			}
 			s.serveIndexHTML(c, meta)
-			return
-		}
-
-		// Try local override first
-		if s.tryServeOverride(c, cleanPath) {
 			return
 		}
 
@@ -392,12 +394,15 @@ func ServeEmbeddedFrontend() gin.HandlerFunc {
 			cleanPath = "index.html"
 		}
 
+		if cleanPath == "index.html" {
+			serveIndexHTML(c, distFS)
+			return
+		}
+		if tryServeOverrideFile(c, overrideDir, cleanPath) {
+			return
+		}
 		if file, err := distFS.Open(cleanPath); err == nil {
 			_ = file.Close()
-			// Try local override first
-			if tryServeOverrideFile(c, overrideDir, cleanPath) {
-				return
-			}
 			if staticCache.serve(c, distFS, cleanPath) {
 				return
 			}
@@ -407,8 +412,18 @@ func ServeEmbeddedFrontend() gin.HandlerFunc {
 			return
 		}
 
+		if isEmbeddedAssetPath(cleanPath) {
+			serveMissingAsset(c)
+			return
+		}
 		serveIndexHTML(c, distFS)
 	}
+}
+
+func serveMissingAsset(c *gin.Context) {
+	c.Header("Cache-Control", missingAssetCacheControl)
+	c.String(http.StatusNotFound, "asset not found")
+	c.Abort()
 }
 
 // tryServeOverrideFile is a standalone version of tryServeOverride for legacy usage.

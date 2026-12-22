@@ -23,6 +23,7 @@ import (
 	"time"
 
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/sysutil"
 	"golang.org/x/mod/semver"
 )
 
@@ -68,6 +69,7 @@ type UpdateService struct {
 	currentVersion string
 	buildType      string // "source" for manual builds, "release" for CI builds
 	executablePath func() (string, error)
+	verifyBinaryFn func(context.Context, string) error
 	installMu      sync.Mutex
 	restartPending bool
 }
@@ -79,7 +81,7 @@ func NewUpdateService(cache UpdateCache, githubClient GitHubReleaseClient, versi
 		githubClient:   githubClient,
 		currentVersion: version,
 		buildType:      buildType,
-		executablePath: os.Executable,
+		executablePath: sysutil.ExecutablePath,
 	}
 }
 
@@ -250,7 +252,11 @@ func (s *UpdateService) applyReleaseAssets(ctx context.Context, exePath, tag str
 	}
 
 	// Extract binary from archive
-	newBinaryPath := filepath.Join(tempDir, "sub2api")
+	extractedName := "sub2api"
+	if runtime.GOOS == "windows" {
+		extractedName += ".exe"
+	}
+	newBinaryPath := filepath.Join(tempDir, extractedName)
 	if err := s.extractBinary(archivePath, newBinaryPath); err != nil {
 		return fmt.Errorf("extraction failed: %w", err)
 	}
@@ -258,6 +264,10 @@ func (s *UpdateService) applyReleaseAssets(ctx context.Context, exePath, tag str
 	// Set executable permission before replacement
 	if err := os.Chmod(newBinaryPath, 0755); err != nil {
 		return fmt.Errorf("chmod failed: %w", err)
+	}
+
+	if err := s.verifyBinary(ctx, newBinaryPath); err != nil {
+		return fmt.Errorf("binary verification failed: %w", err)
 	}
 
 	if rollback {
@@ -278,6 +288,13 @@ func (s *UpdateService) resolvedExecutablePath() (string, error) {
 		return "", fmt.Errorf("failed to resolve symlinks: %w", err)
 	}
 	return resolved, nil
+}
+
+func (s *UpdateService) verifyBinary(ctx context.Context, path string) error {
+	if s.verifyBinaryFn != nil {
+		return s.verifyBinaryFn(ctx, path)
+	}
+	return sysutil.VerifyBinaryRunnable(ctx, path)
 }
 
 func readAutoUpdateHold(exePath string) (string, error) {
@@ -354,6 +371,9 @@ func (s *UpdateService) Rollback() error {
 	backupFile := exePath + ".backup"
 	if _, err := os.Stat(backupFile); err != nil {
 		return fmt.Errorf("access rollback backup: %w", err)
+	}
+	if err := sysutil.VerifyBinaryForCurrentPlatform(backupFile); err != nil {
+		return fmt.Errorf("backup binary verification failed: %w", err)
 	}
 	if err := writeAutoUpdateHold(exePath, s.currentVersion); err != nil {
 		return err
@@ -638,7 +658,7 @@ func extractUpdateZip(archivePath, destPath string) error {
 		if strings.Contains(file.Name, "..") {
 			return fmt.Errorf("path traversal attempt detected: %s", file.Name)
 		}
-		if !file.Mode().IsRegular() || filepath.Base(file.Name) != "sub2api.exe" {
+		if !file.Mode().IsRegular() || (filepath.Base(file.Name) != "sub2api.exe" && filepath.Base(file.Name) != "sub2api") {
 			continue
 		}
 		if file.UncompressedSize64 == 0 || file.UncompressedSize64 > maxDownloadSize {

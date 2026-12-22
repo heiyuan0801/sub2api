@@ -57,6 +57,32 @@ func TestClusterDurableStoresPostgres(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, service.ImageTaskStatusCompleted, got.Status)
 	require.ErrorIs(t, store.Save(ctx, task, time.Hour), service.ErrImageTaskUnavailable)
+
+	before := *task
+	before.ID, before.Status = "imgtask_compare", service.ImageTaskStatusProcessing
+	require.NoError(t, store.Save(ctx, &before, time.Hour))
+	claim := before
+	claim.UploadClaim = "claim"
+	swapped, err := other.CompareAndSwap(ctx, &before, &claim, 0)
+	require.NoError(t, err)
+	require.False(t, swapped)
+	swapped, err = store.CompareAndSwap(ctx, &before, &claim, 0)
+	require.NoError(t, err)
+	require.True(t, swapped)
+	final := claim
+	final.Status, final.UploadClaim = service.ImageTaskStatusCompleted, ""
+	final.ExpiresAt = time.Now().Add(5 * time.Minute).Unix()
+	swapped, err = store.CompareAndSwap(ctx, &before, &final, 5*time.Minute)
+	require.NoError(t, err)
+	require.False(t, swapped)
+	swapped, err = store.CompareAndSwap(ctx, &claim, &final, 5*time.Minute)
+	require.NoError(t, err)
+	require.True(t, swapped)
+	require.NoError(t, db.QueryRow(`SELECT payload->>'_cluster_attempt_id' FROM cluster_image_tasks WHERE task_id=$1`, before.ID).Scan(&recorded))
+	require.Equal(t, attempt, recorded)
+	got, err = other.Get(ctx, before.ID)
+	require.NoError(t, err)
+	require.Equal(t, &final, got)
 	repo := &usageBillingRepository{db: db}
 	cmd := &service.UsageBillingCommand{RequestID: "bill", APIKeyID: 9, UserID: 7, AccountID: 1, BalanceCost: 1.25}
 	cmd.Normalize()

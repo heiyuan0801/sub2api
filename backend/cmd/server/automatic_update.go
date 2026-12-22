@@ -39,7 +39,7 @@ func runningInContainer() bool {
 }
 
 // runAutomaticUpdates returns before cancellation only after successfully
-// staging a new binary. The caller then drains HTTP and returns to systemd.
+// staging a new binary. The caller requests a supervisor reload or systemd restart.
 func runAutomaticUpdates(ctx context.Context, updater *service.UpdateService, locks *service.SystemOperationLockService) {
 	timer := time.NewTimer(5 * time.Minute)
 	defer timer.Stop()
@@ -52,7 +52,7 @@ func runAutomaticUpdates(ctx context.Context, updater *service.UpdateService, lo
 		version, err := tryAutomaticUpdate(ctx, updater, locks)
 		switch {
 		case err == nil:
-			log.Printf("Installed automatic WeiLai update %s; shutting down for systemd restart", version)
+			log.Printf("Installed automatic WeiLai update %s; requesting service reload", version)
 			return
 		case errors.Is(err, service.ErrUpdateRestartRequired):
 			log.Print("Automatic updates paused until the staged system update is restarted")

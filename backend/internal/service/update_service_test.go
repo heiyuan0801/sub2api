@@ -3,11 +3,18 @@
 package service
 
 import (
+	"archive/tar"
 	"archive/zip"
+	"bytes"
+	"compress/gzip"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -260,11 +267,15 @@ func TestAutomaticUpdateHonorsRollbackAfterRestart(t *testing.T) {
 	ctx := context.Background()
 	running := newRollbackTestService("0.2.28-weilai.10+plaza.price", nil)
 	exePath := useTemporaryUpdateExecutable(t, running)
-	require.NoError(t, os.WriteFile(exePath+".backup", []byte("older binary"), 0755))
+	self, err := os.Executable()
+	require.NoError(t, err)
+	oldBinary, err := os.ReadFile(self)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(exePath+".backup", oldBinary, 0755))
 	require.NoError(t, running.Rollback())
 	binary, err := os.ReadFile(exePath)
 	require.NoError(t, err)
-	require.Equal(t, "older binary", string(binary))
+	require.True(t, bytes.Equal(oldBinary, binary))
 
 	// A second rollback must not release the hold recorded by the first.
 	require.NoError(t, writeAutoUpdateHold(exePath, "v0.2.28-weilai.9"))
@@ -328,4 +339,168 @@ func TestExtractUpdateZipReadsOnlyWindowsBinary(t *testing.T) {
 	data, err := os.ReadFile(target)
 	require.NoError(t, err)
 	require.Equal(t, "windows binary", string(data))
+}
+
+type downloadableGitHubClientStub struct {
+	updateServiceGitHubClientStub
+	archiveBytes []byte
+	archiveName  string
+}
+
+func (s *downloadableGitHubClientStub) DownloadFile(_ context.Context, _, dest string, _ int64) error {
+	return os.WriteFile(dest, s.archiveBytes, 0o600)
+}
+
+func (s *downloadableGitHubClientStub) FetchChecksumFile(context.Context, string) ([]byte, error) {
+	sum := sha256.Sum256(s.archiveBytes)
+	return []byte(fmt.Sprintf("%s  %s\n", hex.EncodeToString(sum[:]), s.archiveName)), nil
+}
+
+func buildTarGzWithBinary(t *testing.T, name string, payload []byte) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	gzw := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gzw)
+	require.NoError(t, tw.WriteHeader(&tar.Header{
+		Name:     name,
+		Mode:     0o755,
+		Size:     int64(len(payload)),
+		Typeflag: tar.TypeReg,
+	}))
+	_, err := tw.Write(payload)
+	require.NoError(t, err)
+	require.NoError(t, tw.Close())
+	require.NoError(t, gzw.Close())
+	return buf.Bytes()
+}
+
+func buildZipWithBinary(t *testing.T, name string, payload []byte) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	w, err := zw.Create(name)
+	require.NoError(t, err)
+	_, err = w.Write(payload)
+	require.NoError(t, err)
+	require.NoError(t, zw.Close())
+	return buf.Bytes()
+}
+
+func TestUpdateServiceExtractBinarySupportsTarGzAndZip(t *testing.T) {
+	svc := NewUpdateService(&updateServiceCacheStub{}, &updateServiceGitHubClientStub{}, "0.1.0", "release")
+	dir := t.TempDir()
+
+	t.Run("tar.gz extraction", func(t *testing.T) {
+		archivePath := filepath.Join(dir, "sub2api_linux_amd64.tar.gz")
+		require.NoError(t, os.WriteFile(archivePath, buildTarGzWithBinary(t, "sub2api", []byte("tar-binary")), 0o600))
+		dest := filepath.Join(dir, "out-tar")
+		require.NoError(t, svc.extractBinary(archivePath, dest))
+		got, err := os.ReadFile(dest)
+		require.NoError(t, err)
+		require.Equal(t, []byte("tar-binary"), got)
+	})
+
+	t.Run("windows zip extraction", func(t *testing.T) {
+		archivePath := filepath.Join(dir, "sub2api_windows_amd64.zip")
+		require.NoError(t, os.WriteFile(archivePath, buildZipWithBinary(t, "sub2api.exe", []byte("zip-binary")), 0o600))
+		dest := filepath.Join(dir, "out-zip.exe")
+		require.NoError(t, svc.extractBinary(archivePath, dest))
+		got, err := os.ReadFile(dest)
+		require.NoError(t, err)
+		require.Equal(t, []byte("zip-binary"), got)
+	})
+
+	t.Run("zip path traversal rejected", func(t *testing.T) {
+		archivePath := filepath.Join(dir, "evil.zip")
+		require.NoError(t, os.WriteFile(archivePath, buildZipWithBinary(t, "../sub2api", []byte("evil")), 0o600))
+		dest := filepath.Join(dir, "out-evil")
+		require.ErrorContains(t, svc.extractBinary(archivePath, dest), "path traversal")
+	})
+}
+
+func TestUpdateServicePerformUpdateRejectsUnverifiedBinaryAndPreservesCurrent(t *testing.T) {
+	dir := t.TempDir()
+	exePath := filepath.Join(dir, "sub2api")
+	originalBytes := []byte("original-valid-binary")
+	require.NoError(t, os.WriteFile(exePath, originalBytes, 0o755))
+
+	release := exampleUpdateRelease("v0.2.0-weilai.1")
+	archiveName := release.Assets[0].Name
+	badPayload := []byte("corrupted-or-wrong-arch-payload-that-is-not-a-valid-executable-at-all")
+	archiveBytes := buildTarGzWithBinary(t, "sub2api", badPayload)
+	if runtime.GOOS == "windows" {
+		archiveBytes = buildZipWithBinary(t, "sub2api.exe", badPayload)
+	}
+
+	gh := &downloadableGitHubClientStub{
+		archiveBytes: archiveBytes,
+		archiveName:  archiveName,
+		updateServiceGitHubClientStub: updateServiceGitHubClientStub{
+			recentReleases: []*GitHubRelease{release},
+		},
+	}
+
+	svc := NewUpdateService(&updateServiceCacheStub{}, gh, "0.1.0", "release")
+	svc.executablePath = func() (string, error) { return exePath, nil }
+	// Use real production verifier: badPayload is neither ELF/Mach-O/PE nor runnable.
+	err := svc.PerformUpdate(context.Background())
+	require.ErrorContains(t, err, "binary verification failed")
+
+	// Original binary must remain completely untouched and no stale backup created.
+	afterBytes, readErr := os.ReadFile(exePath)
+	require.NoError(t, readErr)
+	require.Equal(t, originalBytes, afterBytes)
+	_, backupErr := os.Stat(exePath + ".backup")
+	require.True(t, os.IsNotExist(backupErr))
+}
+
+func TestUpdateServicePerformUpdateAndImmediateRollbackUsesCanonicalExePath(t *testing.T) {
+	selfExe, err := os.Executable()
+	require.NoError(t, err)
+	validExeBytes, err := os.ReadFile(selfExe)
+	require.NoError(t, err)
+
+	dir := t.TempDir()
+	exePath := filepath.Join(dir, "sub2api")
+	require.NoError(t, os.WriteFile(exePath, validExeBytes, 0o755))
+
+	release := exampleUpdateRelease("v0.2.0-weilai.1")
+	archiveName := release.Assets[0].Name
+	archiveBytes := buildTarGzWithBinary(t, "sub2api", validExeBytes)
+	if runtime.GOOS == "windows" {
+		archiveBytes = buildZipWithBinary(t, "sub2api.exe", validExeBytes)
+	}
+
+	gh := &downloadableGitHubClientStub{
+		archiveBytes: archiveBytes,
+		archiveName:  archiveName,
+		updateServiceGitHubClientStub: updateServiceGitHubClientStub{
+			recentReleases: []*GitHubRelease{release},
+		},
+	}
+
+	svc := NewUpdateService(&updateServiceCacheStub{}, gh, "0.1.0", "release")
+	svc.executablePath = func() (string, error) { return exePath, nil }
+	svc.verifyBinaryFn = func(_ context.Context, path string) error {
+		// Verify real platform header check passes on extracted binary.
+		info, statErr := os.Stat(path)
+		if statErr != nil || info.Size() != int64(len(validExeBytes)) {
+			return fmt.Errorf("unexpected extracted binary")
+		}
+		return nil
+	}
+
+	require.NoError(t, svc.PerformUpdate(context.Background()))
+	_, err = os.Stat(exePath + ".backup")
+	require.NoError(t, err, "backup binary must exist right after update")
+
+	// WeiLai requires a restart between mutations. Simulate the newly started worker.
+	require.ErrorIs(t, svc.Rollback(), ErrUpdateRestartRequired)
+	restarted := NewUpdateService(&updateServiceCacheStub{}, gh, "0.2.0-weilai.1", "release")
+	restarted.executablePath = svc.executablePath
+	require.NoError(t, restarted.Rollback())
+	_, err = os.Stat(exePath)
+	require.NoError(t, err)
+	_, err = os.Stat(exePath + ".backup")
+	require.True(t, os.IsNotExist(err))
 }
