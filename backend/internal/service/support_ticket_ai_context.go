@@ -54,12 +54,16 @@ type ticketAIContext struct {
 var (
 	ticketRequestID     = regexp.MustCompile(`(?i)(?:(?:x-(?:client-)?)?request[ _-]?id|请求\s*ID|請求\s*ID)["']?\s*[:=：]\s*["']?([a-z0-9_.:/-]{1,128})|\b((?:client:|local:|req[_-])[a-z0-9_.:/-]{3,120})`)
 	ticketManualRequest = regexp.MustCompile(`(?i)转人工|轉人工|人工客服|真人客服|human (?:agent|support)|speak (?:to|with) (?:a )?human`)
+	// Ticket text goes to an external AI provider. Unlike the internal
+	// moderation log, it must not retain URLs, even without credentials.
+	ticketURL           = regexp.MustCompile(`(?i)https?://[^\s"'<>，。；、]+`)
 	ticketSensitiveText = regexp.MustCompile(`(?i)(?:\b(?:authorization|x-api-key|cookie|set-cookie|api[_ -]?key|password|secret|token)\s*["']?\s*[:=]|密钥[：:]|密码[：:])[^\r\n]*|\bbearer\s+\S+|(?:sk[-_]|bk_live_|rk_live_)[a-z0-9._~+/=-]+|[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b(?:\d{1,3}\.){3}\d{1,3}\b`)
 	ticketSafeModel     = regexp.MustCompile(`^[a-zA-Z0-9_./:@+-]{1,100}$`)
 )
 
 func ticketAIText(raw string, limit int) string {
-	masked := ticketSensitiveText.ReplaceAllString(raw, "[redacted]")
+	masked := ticketURL.ReplaceAllString(raw, "[redacted]")
+	masked = ticketSensitiveText.ReplaceAllString(masked, "[redacted]")
 	masked = ticketRequestID.ReplaceAllString(masked, "[request id]")
 	masked = redactContentModerationSecrets(logredact.RedactText(masked, "api_key", "authorization", "cookie"))
 	return truncateRunes(masked, limit)

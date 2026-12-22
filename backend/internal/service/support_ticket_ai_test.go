@@ -106,6 +106,7 @@ func TestSupportTicketAITextAndAnswers(t *testing.T) {
 		require.NotContains(t, clean, secret)
 	}
 	require.Contains(t, clean, "429")
+	require.Equal(t, "地址[redacted]，错误 429", ticketAIText("地址HTTPS://internal.example/tenant/42?ref=private，错误 429", 500))
 	for _, bad := range []string{"", "model error", `{"reply":""}`, `{"reply":"open https://bad.test"}`, `{"reply":"sk-verysecretkey"}`, `{"reply":"a\u0000b"}`} {
 		_, err := parseTicketAIAnswer(bad)
 		require.ErrorIs(t, err, errTicketAIProvider)
