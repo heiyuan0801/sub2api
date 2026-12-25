@@ -126,8 +126,8 @@ func (s *SupportTicketAI) processNext(ctx context.Context) (bool, error) {
 
 func (s *SupportTicketAI) diagnose(ctx context.Context, j ticketAIJob) (ticketAIAnswer, error) {
 	manual := ticketAIAnswer{Handoff: true}
-	if j.attempt > 2 || j.role != "user" || ticketManualRequest.MatchString(j.body) ||
-		ticketManualRequest.MatchString(j.initialBody) || ticketManualRequest.MatchString(j.subject) {
+	if j.attempt > 2 || j.role != "user" || RequestsTicketHandoff(j.body) ||
+		RequestsTicketHandoff(j.initialBody) || RequestsTicketHandoff(j.subject) {
 		return manual, nil
 	}
 	ok, err := s.reserve(ctx, j.ownerID)
@@ -136,6 +136,10 @@ func (s *SupportTicketAI) diagnose(ctx context.Context, j ticketAIJob) (ticketAI
 	}
 	if j.routing {
 		manual.route = s.routeTicket(ctx, j)
+		// Do not share diagnostic history with chat for billing or unclassified tickets.
+		if manual.route != "engineering" {
+			return manual, nil
+		}
 	}
 	if !j.chat || strings.TrimSpace(j.body) == "" {
 		return manual, nil
@@ -170,7 +174,7 @@ func (s *SupportTicketAI) routeTicket(ctx context.Context, j ticketAIJob) string
 	if latest, err := s.routingConfig(ctx); err != nil || latest != c {
 		return "failed"
 	}
-	return result.Choice
+	return result.staffRoute()
 }
 
 func (s *SupportTicketAI) diagnoseChat(ctx context.Context, j ticketAIJob) (ticketAIAnswer, error) {

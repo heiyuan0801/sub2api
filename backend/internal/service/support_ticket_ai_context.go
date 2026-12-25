@@ -53,19 +53,32 @@ type ticketAIContext struct {
 
 var (
 	ticketRequestID     = regexp.MustCompile(`(?i)(?:(?:x-(?:client-)?)?request[ _-]?id|请求\s*ID|請求\s*ID)["']?\s*[:=：]\s*["']?([a-z0-9_.:/-]{1,128})|\b((?:client:|local:|req[_-])[a-z0-9_.:/-]{3,120})`)
-	ticketManualRequest = regexp.MustCompile(`(?i)转人工|轉人工|人工客服|真人客服|human (?:agent|support)|speak (?:to|with) (?:a )?human`)
+	ticketManualRequest = regexp.MustCompile(`(?i)(?:转|轉|接通|联系|聯繫|找)\s*(?:一下\s*)?人工|` +
+		`要人工(?:协助|協助|支持|帮忙|幫忙|[\s\p{P}]|$)|(?:人工|真人)\s*(?:客服|处理|處理|服务|服務)|` +
+		`\b(?:human (?:agent|support|representative)|live agent|(?:speak|talk|connect me|transfer me) (?:to|with) (?:a |an )?(?:human|real person|live agent|agent)|human[, ]+please)\b`)
 	// Ticket text goes to an external AI provider. Unlike the internal
 	// moderation log, it must not retain URLs, even without credentials.
 	ticketURL           = regexp.MustCompile(`(?i)https?://[^\s"'<>，。；、]+`)
-	ticketSensitiveText = regexp.MustCompile(`(?i)(?:\b(?:authorization|x-api-key|cookie|set-cookie|api[_ -]?key|password|secret|token)\s*["']?\s*[:=]|密钥[：:]|密码[：:])[^\r\n]*|\bbearer\s+\S+|(?:sk[-_]|bk_live_|rk_live_)[a-z0-9._~+/=-]+|[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b(?:\d{1,3}\.){3}\d{1,3}\b`)
-	ticketSafeModel     = regexp.MustCompile(`^[a-zA-Z0-9_./:@+-]{1,100}$`)
+	ticketSensitiveText = regexp.MustCompile(`(?i)(?:\b(?:authorization|x-api-key|cookie|set-cookie|api[_ -]?key|password|secret|token)\s*["']?\s*[:=：]|(?:密钥|密鑰|密码|密碼)\s*[：:=])[^\r\n]*|\bbearer\s+\S+|(?:sk[-_]|bk_live_|rk_live_)[a-z0-9._~+/=-]+|[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b(?:\d{1,3}\.){3}\d{1,3}\b`)
+	// Common payment references, phone numbers, card numbers and one-time codes.
+	ticketPrivateData = regexp.MustCompile(`(?i)(?:订单号|訂單號|交易号|交易號|流水号|验证码|驗證碼|\b(?:order|transaction|invoice|payment)[ _-]?(?:id|number|no\.?)|` +
+		`\b(?:otp|cvv|cvc|verification code|cf-ray))["']?\s*(?:[:=：#]|是|为|為|\s)\s*["']?[a-z0-9_./-]+|\+?\d(?:[ ()-]*\d){9,}`)
+	ticketSafeModel = regexp.MustCompile(`^[a-zA-Z0-9_./:@+-]{1,100}$`)
 )
+
+// RequestsTicketHandoff is checked when accepting a message so a subsequent
+// follow-up cannot hide the request before the worker claims the ticket.
+func RequestsTicketHandoff(text string) bool {
+	return ticketManualRequest.MatchString(text)
+}
 
 func ticketAIText(raw string, limit int) string {
 	masked := ticketURL.ReplaceAllString(raw, "[redacted]")
 	masked = ticketSensitiveText.ReplaceAllString(masked, "[redacted]")
 	masked = ticketRequestID.ReplaceAllString(masked, "[request id]")
 	masked = redactContentModerationSecrets(logredact.RedactText(masked, "api_key", "authorization", "cookie"))
+	// Mask numeric spans last so they cannot split an otherwise recognizable token.
+	masked = ticketPrivateData.ReplaceAllString(masked, "[redacted]")
 	return truncateRunes(masked, limit)
 }
 

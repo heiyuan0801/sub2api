@@ -370,7 +370,7 @@ export function useTicketWorkspace(options: {
 
   const handleHandoff = async () => {
     const ticket = activeTicket.value
-    if (!ticket || !['pending', 'replied'].includes(ticket.ai_state ?? '') ||
+    if (!ticket || (ticket.ai_route !== 'pending' && !['pending', 'replied'].includes(ticket.ai_state ?? '')) ||
         ticket.status === 'closed' || !detailReady.value || detailLoading.value ||
         handingOff.value || replySubmitting.value || closingTicket.value) return
     const request = ++detailRequest
