@@ -145,6 +145,9 @@
               class="line-clamp-2 break-words text-sm font-medium leading-snug text-[var(--app-text-primary)]"
               :data-testid="mode === 'admin' ? `admin-ticket-subject-${row.id}` : `ticket-row-subject-${row.id}`"
             >
+              <ATag v-if="mode === 'admin' && row.ai_route" :color="routeColors[row.ai_route]" size="small" class="mr-1">
+                {{ t(`tickets.routing.${row.ai_route}`) }}
+              </ATag>
               {{ row.subject }}
             </p>
 
@@ -326,6 +329,9 @@
             class="break-words text-base font-semibold leading-snug text-[var(--app-text-primary)]"
             data-testid="ticket-detail-subject"
           >
+            <ATag v-if="mode === 'admin' && activeTicket.ai_route" :color="routeColors[activeTicket.ai_route]" size="small" class="mr-1">
+              {{ t(`tickets.routing.${activeTicket.ai_route}`) }}
+            </ATag>
             {{ activeTicket.subject }}
           </h2>
 
@@ -820,6 +826,8 @@ const previewItems = ref<TicketPreviewImageItem[]>([])
 const previewIndex = ref(0)
 
 const totalPages = computed(() => Math.max(1, Math.ceil(props.total / Math.max(1, props.pageSize))))
+
+const routeColors = { billing: 'gold', engineering: 'blue', pending: 'gray', failed: 'orange' }
 
 const statusFilterOptions = computed(() => [
   { value: '', label: t('tickets.filters.allStatuses') },

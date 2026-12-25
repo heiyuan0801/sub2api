@@ -125,6 +125,7 @@ var auditSensitiveReads = map[string]string{
 	"GET /api/v1/admin/data-management/s3/config":   "admin.data_management.s3_config.read",
 
 	"GET /api/v1/admin/support/tickets/ai":                            "admin.support_tickets.ai.read",
+	"GET /api/v1/admin/support/tickets/ai/routing":                    "admin.support_tickets.ai.routing.read",
 	"GET /api/v1/admin/support/tickets":                               "admin.support_tickets.list",
 	"GET /api/v1/admin/support/tickets/:id":                           "admin.support_tickets.read",
 	"GET /api/v1/admin/support/tickets/:id/attachments/:attachmentId": "admin.support_tickets.attachment.read",
@@ -184,7 +185,9 @@ var auditBodyOmittedRoutes = map[string]struct{}{
 	"POST /api/v1/admin/prompt-audit/events/delete-preview":     {},
 	"POST /api/v1/admin/prompt-audit/events/delete-by-filter":   {},
 	"PUT /api/v1/admin/support/tickets/ai":                      {},
+	"PUT /api/v1/admin/support/tickets/ai/routing":              {},
 	"POST /api/v1/admin/support/tickets/ai/test":                {},
+	"POST /api/v1/admin/support/tickets/ai/routing/test":        {},
 	"POST /api/v1/support/tickets":                              {},
 	"POST /api/v1/support/tickets/:id/messages":                 {},
 	"POST /api/v1/support/tickets/:id/close":                    {},

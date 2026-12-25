@@ -8,8 +8,8 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/service"
 )
 
-const supportTicketColumns = `id, user_id, subject, request_id, status, ai_state, created_at, updated_at`
-const supportTicketListScope = ` FROM support_tickets WHERE ($1 OR user_id = $2) AND ($3 = '' OR status = $3)`
+const supportTicketColumns = `id, user_id, subject, request_id, status, ai_state, ai_route, created_at, updated_at`
+const supportTicketListScope = ` FROM support_tickets WHERE ($1 OR user_id = $2) AND ($3 = '' OR status = $3) AND ($4 = '' OR ai_route = $4)`
 const supportTicketDetailScope = ` FROM support_tickets WHERE id = $1 AND ($2 OR user_id = $3)`
 
 type supportTicketRepository struct {
@@ -20,9 +20,9 @@ func NewSupportTicketRepository(db *sql.DB) service.SupportTicketRepository {
 	return &supportTicketRepository{db: db}
 }
 
-func (r *supportTicketRepository) List(ctx context.Context, actor service.SupportTicketActor, status string, offset int64, limit int) ([]service.SupportTicket, int64, error) {
+func (r *supportTicketRepository) List(ctx context.Context, actor service.SupportTicketActor, status, route string, offset int64, limit int) ([]service.SupportTicket, int64, error) {
 	var total int64
-	if err := r.db.QueryRowContext(ctx, `SELECT COUNT(*)`+supportTicketListScope, actor.Staff, actor.UserID, status).Scan(&total); err != nil {
+	if err := r.db.QueryRowContext(ctx, `SELECT COUNT(*)`+supportTicketListScope, actor.Staff, actor.UserID, status, route).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 	items := make([]service.SupportTicket, 0, limit)
@@ -30,7 +30,7 @@ func (r *supportTicketRepository) List(ctx context.Context, actor service.Suppor
 		return items, total, nil
 	}
 	rows, err := r.db.QueryContext(ctx, `SELECT `+supportTicketColumns+supportTicketListScope+
-		` ORDER BY updated_at DESC, id DESC LIMIT $4 OFFSET $5`, actor.Staff, actor.UserID, status, limit, offset)
+		` ORDER BY updated_at DESC, id DESC LIMIT $5 OFFSET $6`, actor.Staff, actor.UserID, status, route, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -66,10 +66,11 @@ func (r *supportTicketRepository) Create(ctx context.Context, userID int64, inpu
 	return r.mutate(ctx, actor, func(tx *sql.Tx) (int64, error) {
 		var id int64
 		err := tx.QueryRowContext(ctx, `INSERT INTO support_tickets
-            (user_id, subject, request_id, ai_state, ai_due_at)
+            (user_id, subject, request_id, ai_state, ai_route, ai_due_at)
             VALUES ($1, $2, $3, CASE WHEN $4 THEN 'pending' ELSE 'off' END,
-                CASE WHEN $4 THEN clock_timestamp() + interval '1 second' END) RETURNING id`,
-			userID, input.Subject, input.RequestID, input.UseAI).Scan(&id)
+                CASE WHEN $5 THEN 'pending' ELSE '' END,
+                CASE WHEN $4 OR $5 THEN clock_timestamp() + interval '1 second' END) RETURNING id`,
+			userID, input.Subject, input.RequestID, input.UseAI, input.UseRouting).Scan(&id)
 		if err != nil {
 			return 0, err
 		}
@@ -98,7 +99,8 @@ func (r *supportTicketRepository) Reply(ctx context.Context, actor service.Suppo
 		_, err := tx.ExecContext(ctx, `UPDATE support_tickets SET status = $2, updated_at = clock_timestamp(),
             ai_state = CASE WHEN ai_state NOT IN ('pending','replied') THEN ai_state
                 WHEN $3 THEN 'human' ELSE 'pending' END,
-            ai_due_at = CASE WHEN NOT $3 AND ai_state IN ('pending','replied')
+            ai_route = CASE WHEN $3 AND ai_route = 'pending' THEN '' ELSE ai_route END,
+            ai_due_at = CASE WHEN NOT $3 AND (ai_state IN ('pending','replied') OR ai_route = 'pending')
                 THEN clock_timestamp() + interval '1 second' END,
             ai_attempts = 0 WHERE id = $1`, id, newStatus, actor.Staff)
 		return id, err
@@ -117,7 +119,8 @@ func (r *supportTicketRepository) Handoff(ctx context.Context, actor service.Sup
 			return 0, service.ErrSupportTicketClosed
 		}
 		_, err = tx.ExecContext(ctx, `UPDATE support_tickets SET ai_state='human', ai_due_at=NULL,
-            status='open', updated_at=clock_timestamp() WHERE id=$1 AND ai_state IN ('pending','replied')`, id)
+            ai_route=CASE WHEN ai_route='pending' THEN '' ELSE ai_route END,
+            status='open', updated_at=clock_timestamp() WHERE id=$1 AND (ai_state IN ('pending','replied') OR ai_route='pending')`, id)
 		return id, err
 	})
 }
@@ -125,7 +128,8 @@ func (r *supportTicketRepository) Handoff(ctx context.Context, actor service.Sup
 func (r *supportTicketRepository) Close(ctx context.Context, actor service.SupportTicketActor, id int64) (*service.SupportTicketDetail, error) {
 	return r.mutate(ctx, actor, func(tx *sql.Tx) (int64, error) {
 		var closedID int64
-		err := tx.QueryRowContext(ctx, `UPDATE support_tickets SET status = 'closed', ai_state = 'off', ai_due_at = NULL, updated_at = CASE
+		err := tx.QueryRowContext(ctx, `UPDATE support_tickets SET status = 'closed', ai_state = 'off', ai_due_at = NULL,
+            ai_route = CASE WHEN ai_route='pending' THEN '' ELSE ai_route END, updated_at = CASE
 			WHEN status = 'closed' THEN updated_at ELSE clock_timestamp() END
 			WHERE id = $1 AND ($2 OR user_id = $3) RETURNING id`, id, actor.Staff, actor.UserID).Scan(&closedID)
 		return closedID, supportTicketLookupError(err)
@@ -241,7 +245,7 @@ func loadSupportTicketAttachments(ctx context.Context, tx *sql.Tx, ticketID int6
 
 func scanSupportTicket(row interface{ Scan(...any) error }) (service.SupportTicket, error) {
 	var ticket service.SupportTicket
-	err := row.Scan(&ticket.ID, &ticket.UserID, &ticket.Subject, &ticket.RequestID, &ticket.Status, &ticket.AIState, &ticket.CreatedAt, &ticket.UpdatedAt)
+	err := row.Scan(&ticket.ID, &ticket.UserID, &ticket.Subject, &ticket.RequestID, &ticket.Status, &ticket.AIState, &ticket.AIRoute, &ticket.CreatedAt, &ticket.UpdatedAt)
 	return ticket, err
 }
 

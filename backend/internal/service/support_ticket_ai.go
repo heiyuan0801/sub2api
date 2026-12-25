@@ -68,9 +68,13 @@ func (c ticketAIConfig) public() TicketAISettings {
 }
 
 func (s *SupportTicketAI) config(ctx context.Context) (ticketAIConfig, error) {
-	raw, err := s.settings.GetValue(ctx, ticketAISetting)
+	return s.readConfig(ctx, ticketAISetting, ticketAIConfig{BaseURL: "https://api.openai.com/v1", Model: "gpt-4.1-mini"})
+}
+
+func (s *SupportTicketAI) readConfig(ctx context.Context, setting string, defaults ticketAIConfig) (ticketAIConfig, error) {
+	raw, err := s.settings.GetValue(ctx, setting)
 	if errors.Is(err, ErrSettingNotFound) || (err == nil && raw == "") {
-		return ticketAIConfig{BaseURL: "https://api.openai.com/v1", Model: "gpt-4.1-mini"}, nil
+		return defaults, nil
 	}
 	if err != nil {
 		return ticketAIConfig{}, err
@@ -122,6 +126,11 @@ func (s *SupportTicketAI) prepare(ctx context.Context, in TicketAISettingsInput)
 	if err != nil {
 		return ticketAIConfig{}, err
 	}
+	return s.prepareConfig(in, prev)
+}
+
+func (s *SupportTicketAI) prepareConfig(in TicketAISettingsInput, prev ticketAIConfig) (ticketAIConfig, error) {
+	var err error
 	c := ticketAIConfig{Enabled: in.Enabled, Model: strings.TrimSpace(in.Model)}
 	c.BaseURL, err = s.baseURL(in.BaseURL)
 	if err != nil || c.Model == "" || len(c.Model) > 150 || strings.IndexFunc(c.Model, unicode.IsControl) >= 0 {
@@ -151,11 +160,15 @@ func (s *SupportTicketAI) Save(ctx context.Context, in TicketAISettingsInput) (T
 	if err != nil {
 		return TicketAISettings{}, err
 	}
+	return s.saveConfig(ctx, ticketAISetting, c)
+}
+
+func (s *SupportTicketAI) saveConfig(ctx context.Context, setting string, c ticketAIConfig) (TicketAISettings, error) {
 	raw, err := json.Marshal(c)
 	if err != nil {
 		return TicketAISettings{}, err
 	}
-	if err = s.settings.Set(ctx, ticketAISetting, string(raw)); err != nil {
+	if err = s.settings.Set(ctx, setting, string(raw)); err != nil {
 		return TicketAISettings{}, err
 	}
 	return c.public(), nil
@@ -178,14 +191,6 @@ func (s *SupportTicketAI) Test(ctx context.Context, in TicketAISettingsInput) er
 }
 
 func (s *SupportTicketAI) complete(ctx context.Context, c ticketAIConfig, system, question string) (string, error) {
-	base, err := s.baseURL(c.BaseURL)
-	if err != nil || base != c.BaseURL || !c.Enabled || c.Ciphertext == "" {
-		return "", errTicketAIConfig
-	}
-	key, err := s.encryptor.Decrypt(c.Ciphertext)
-	if err != nil || key == "" {
-		return "", errTicketAIConfig
-	}
 	body, err := json.Marshal(map[string]any{
 		"model": c.Model, "stream": false, "max_completion_tokens": 1400,
 		"messages": []map[string]string{
@@ -196,22 +201,10 @@ func (s *SupportTicketAI) complete(ctx context.Context, c ticketAIConfig, system
 	if err != nil {
 		return "", errTicketAIProvider
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/chat/completions", bytes.NewReader(body))
+	raw, key, err := s.post(ctx, c, "/chat/completions", body)
 	if err != nil {
-		return "", errTicketAIProvider
+		return "", err
 	}
-	req.Header.Set("Authorization", "Bearer "+key)
-	req.Header.Set("Content-Type", "application/json")
-	res, err := s.client.Do(req)
-	if err != nil {
-		return "", errTicketAIProvider
-	}
-	defer func() { _ = res.Body.Close() }()
-	if res.StatusCode != http.StatusOK {
-		return "", errTicketAIProvider
-	}
-	const maxResponse = 256 << 10
-	raw, err := io.ReadAll(io.LimitReader(res.Body, maxResponse+1))
 	var response struct {
 		Choices []struct {
 			Finish  string `json:"finish_reason"`
@@ -220,7 +213,7 @@ func (s *SupportTicketAI) complete(ctx context.Context, c ticketAIConfig, system
 			} `json:"message"`
 		} `json:"choices"`
 	}
-	if err != nil || len(raw) > maxResponse || json.Unmarshal(raw, &response) != nil || len(response.Choices) == 0 {
+	if json.Unmarshal(raw, &response) != nil || len(response.Choices) == 0 {
 		return "", errTicketAIProvider
 	}
 	choice := response.Choices[0]
@@ -231,4 +224,35 @@ func (s *SupportTicketAI) complete(ctx context.Context, c ticketAIConfig, system
 		return "", errTicketAIProvider
 	}
 	return answer, nil
+}
+
+func (s *SupportTicketAI) post(ctx context.Context, c ticketAIConfig, path string, body []byte) ([]byte, string, error) {
+	base, err := s.baseURL(c.BaseURL)
+	if err != nil || base != c.BaseURL || !c.Enabled || c.Ciphertext == "" {
+		return nil, "", errTicketAIConfig
+	}
+	key, err := s.encryptor.Decrypt(c.Ciphertext)
+	if err != nil || key == "" {
+		return nil, "", errTicketAIConfig
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+path, bytes.NewReader(body))
+	if err != nil {
+		return nil, "", errTicketAIProvider
+	}
+	req.Header.Set("Authorization", "Bearer "+key)
+	req.Header.Set("Content-Type", "application/json")
+	res, err := s.client.Do(req)
+	if err != nil {
+		return nil, "", errTicketAIProvider
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		return nil, "", errTicketAIProvider
+	}
+	const maxResponse = 256 << 10
+	raw, err := io.ReadAll(io.LimitReader(res.Body, maxResponse+1))
+	if err != nil || len(raw) > maxResponse {
+		return nil, "", errTicketAIProvider
+	}
+	return raw, key, nil
 }

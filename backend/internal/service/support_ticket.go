@@ -26,6 +26,7 @@ type SupportTicket struct {
 	RequestID string    `json:"request_id"`
 	Status    string    `json:"status"`
 	AIState   string    `json:"ai_state"`
+	AIRoute   string    `json:"ai_route,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
@@ -58,9 +59,10 @@ type SupportTicketDetail struct {
 }
 
 type NewSupportTicket struct {
-	UseAI     bool   `json:"use_ai"`
-	Subject   string `json:"subject"`
-	RequestID string `json:"request_id"`
+	UseAI      bool   `json:"use_ai"`
+	UseRouting bool   `json:"use_routing"`
+	Subject    string `json:"subject"`
+	RequestID  string `json:"request_id"`
 	NewSupportTicketMessage
 }
 
@@ -75,7 +77,7 @@ type SupportTicketActor struct {
 }
 
 type SupportTicketRepository interface {
-	List(ctx context.Context, actor SupportTicketActor, status string, offset int64, limit int) ([]SupportTicket, int64, error)
+	List(ctx context.Context, actor SupportTicketActor, status, route string, offset int64, limit int) ([]SupportTicket, int64, error)
 	Get(ctx context.Context, actor SupportTicketActor, id int64) (*SupportTicketDetail, error)
 	Create(ctx context.Context, userID int64, input NewSupportTicket) (*SupportTicketDetail, error)
 	Reply(ctx context.Context, actor SupportTicketActor, id int64, input NewSupportTicketMessage) (*SupportTicketDetail, error)

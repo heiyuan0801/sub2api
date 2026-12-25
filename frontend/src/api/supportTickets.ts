@@ -2,6 +2,8 @@ import { apiClient } from './client'
 
 export type SupportTicketStatus = 'open' | 'answered' | 'closed'
 export type SupportTicketMessageRole = 'user' | 'staff' | 'ai'
+export type TicketRoute = 'pending' | 'billing' | 'engineering' | 'failed'
+export type TicketRouteResult = { choice: 'billing' | 'engineering'; confidence?: number }
 export type TicketAIState = 'off' | 'pending' | 'replied' | 'human'
 
 export interface TicketAISettings {
@@ -29,6 +31,7 @@ export interface SupportTicket {
   request_id: string
   status: SupportTicketStatus
   ai_state?: TicketAIState
+  ai_route?: TicketRoute
   created_at: string
   updated_at: string
 }
@@ -58,10 +61,12 @@ export interface SupportTicketListParams {
   page?: number
   page_size?: number
   status?: SupportTicketStatus | ''
+  route?: TicketRoute | ''
 }
 
 export interface CreateSupportTicketPayload {
   use_ai?: boolean
+  use_routing?: boolean
   subject: string
   body?: string
   request_id?: string
@@ -104,6 +109,7 @@ function buildListParams(params?: SupportTicketListParams): Record<string, strin
     page: params?.page ?? 1,
     page_size: params?.page_size ?? 20,
   }
+  if (params?.route) query.route = params.route
   if (params?.status) {
     query.status = params.status
   }
@@ -150,8 +156,8 @@ export function extractTicketErrorMessage(error: unknown, fallback: string): str
 }
 
 export const userTicketsAPI = {
-  async aiAvailability(): Promise<{ enabled: boolean }> {
-    const { data } = await apiClient.get<{ enabled: boolean }>('/support/tickets/ai')
+  async aiAvailability(): Promise<{ enabled: boolean; routing_enabled: boolean }> {
+    const { data } = await apiClient.get<{ enabled: boolean; routing_enabled: boolean }>('/support/tickets/ai')
     return data
   },
 
@@ -178,6 +184,7 @@ export const userTicketsAPI = {
       const form = new FormData()
       form.append('subject', subject)
       if (payload.use_ai) form.append('use_ai', 'true')
+      if (payload.use_routing) form.append('use_routing', 'true')
       if (body) {
         form.append('body', body)
       }
@@ -195,6 +202,7 @@ export const userTicketsAPI = {
 
     const jsonBody: CreateSupportTicketPayload = {
       ...(payload.use_ai && { use_ai: true }),
+      ...(payload.use_routing && { use_routing: true }),
       subject,
       body,
     }
@@ -251,6 +259,21 @@ export const userTicketsAPI = {
 }
 
 export const adminTicketsAPI = {
+  async routingSettings(): Promise<TicketAISettings> {
+    const { data } = await apiClient.get<TicketAISettings>('/admin/support/tickets/ai/routing')
+    return data
+  },
+
+  async saveRouting(payload: TicketAIInput): Promise<TicketAISettings> {
+    const { data } = await apiClient.put<TicketAISettings>('/admin/support/tickets/ai/routing', payload)
+    return data
+  },
+
+  async testRouting(payload: TicketAIInput): Promise<TicketRouteResult> {
+    const { data } = await apiClient.post<TicketRouteResult>('/admin/support/tickets/ai/routing/test', payload, { timeout: 15000 })
+    return data
+  },
+
   async aiSettings(): Promise<TicketAISettings> {
     const { data } = await apiClient.get<TicketAISettings>('/admin/support/tickets/ai')
     return data

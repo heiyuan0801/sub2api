@@ -8,6 +8,7 @@ import {
   type SupportTicketListResponse,
   type SupportTicketMessage,
   type SupportTicketStatus,
+  type TicketRoute,
   type TicketReplyPayload,
 } from '@/api/supportTickets'
 import { useAppStore } from '@/stores/app'
@@ -42,6 +43,7 @@ function hasDetailChanged(
     prevTicket.id !== nextTicket.id ||
     prevTicket.status !== nextTicket.status ||
     prevTicket.ai_state !== nextTicket.ai_state ||
+    prevTicket.ai_route !== nextTicket.ai_route ||
     prevTicket.updated_at !== nextTicket.updated_at ||
     prevTicket.subject !== nextTicket.subject ||
     prevTicket.request_id !== nextTicket.request_id
@@ -70,6 +72,7 @@ export function useTicketWorkspace(options: {
   const listError = ref('')
   let listRequest = 0
   const statusFilter = ref<SupportTicketStatus | ''>('')
+  const routeFilter = ref<TicketRoute | ''>('')
   const pagination = reactive({
     page: 1,
     page_size: 20,
@@ -93,7 +96,8 @@ export function useTicketWorkspace(options: {
   let unmounted = false
 
   const syncTicketIntoList = (updated: SupportTicket) => {
-    const matchesFilter = !statusFilter.value || statusFilter.value === updated.status
+    const matchesFilter = (!statusFilter.value || statusFilter.value === updated.status) &&
+      (!routeFilter.value || routeFilter.value === updated.ai_route)
     const idx = tickets.value.findIndex((item) => item.id === updated.id)
     if (!matchesFilter) {
       if (idx !== -1) {
@@ -124,6 +128,7 @@ export function useTicketWorkspace(options: {
         page: pagination.page,
         page_size: pagination.page_size,
         status: statusFilter.value,
+        ...(routeFilter.value && { route: routeFilter.value }),
       })
       if (unmounted || request !== listRequest) return
       tickets.value = res.items ?? []
@@ -140,6 +145,28 @@ export function useTicketWorkspace(options: {
         loading.value = false
       }
     }
+  }
+
+  // A route is computed asynchronously. Refresh only while this staff page
+  // contains unresolved rows, even if no conversation has been selected.
+  if (mode === 'admin') {
+    watch(
+      () => tickets.value.some(ticket => ticket.ai_route === 'pending'),
+      (pending, _, onCleanup) => {
+        if (!pending) return
+        let refreshing = false
+        const timer = setInterval(async () => {
+          if (!isPageVisible() || loading.value || refreshing) return
+          refreshing = true
+          try {
+            await loadTickets({ silent: true })
+          } finally {
+            refreshing = false
+          }
+        }, TICKET_POLL_INTERVAL_MS)
+        onCleanup(() => clearInterval(timer))
+      },
+    )
   }
 
   const stopPolling = () => {
@@ -181,11 +208,11 @@ export function useTicketWorkspace(options: {
       const nextMessages = res.messages ?? []
       const prevTicket = activeTicket.value
       if (hasDetailChanged(prevTicket, activeMessages.value, res.ticket, nextMessages)) {
-        const statusChanged = prevTicket?.status !== res.ticket.status
+        const filterChanged = prevTicket?.status !== res.ticket.status || prevTicket?.ai_route !== res.ticket.ai_route
         activeTicket.value = res.ticket
         activeMessages.value = nextMessages
         syncTicketIntoList(res.ticket)
-        if (statusChanged) {
+        if (filterChanged) {
           void loadTickets({ silent: true })
         }
         if (res.ticket.status === 'closed') {
@@ -429,6 +456,7 @@ export function useTicketWorkspace(options: {
     loading,
     listError,
     statusFilter,
+    routeFilter,
     pagination,
     activeTicket,
     activeMessages,

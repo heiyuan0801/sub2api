@@ -8,6 +8,9 @@ import type { SupportTicket, SupportTicketDetailResponse } from '@/api/supportTi
 const {
   listTickets,
   aiSettings,
+  routingSettings,
+  saveRouting,
+  testRouting,
   saveAI,
   testAI,
   getTicket,
@@ -19,6 +22,9 @@ const {
 } = vi.hoisted(() => ({
   listTickets: vi.fn(),
   aiSettings: vi.fn(),
+  routingSettings: vi.fn(),
+  saveRouting: vi.fn(),
+  testRouting: vi.fn(),
   saveAI: vi.fn(),
   testAI: vi.fn(),
   getTicket: vi.fn(),
@@ -46,7 +52,7 @@ vi.mock('@/api/supportTickets', async () => {
   return {
     ...actual,
     adminTicketsAPI: {
-      aiSettings, saveAI, testAI,
+      aiSettings, saveAI, testAI, routingSettings, saveRouting, testRouting,
       list: listTickets,
       getById: getTicket,
       reply: replyTicket,
@@ -135,6 +141,45 @@ describe('admin AdminTicketsView (inline chat workspace)', () => {
     vi.useRealTimers()
     URL.createObjectURL = originalCreateObjectURL
     URL.revokeObjectURL = originalRevokeObjectURL
+  })
+
+  it('refreshes pending routes without opening a ticket and stops when resolved', async () => {
+    vi.useFakeTimers()
+    listTickets.mockResolvedValueOnce({ items: [makeTicket({ ai_route: 'pending' })], total: 1 })
+    listTickets.mockResolvedValueOnce({ items: [makeTicket({ ai_route: 'billing' })], total: 1 })
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.text()).toContain('tickets.routing.pending')
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(wrapper.text()).toContain('tickets.routing.billing')
+    await vi.advanceTimersByTimeAsync(8000)
+    expect(listTickets).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows and filters the staff routing queue and tests System One independently', async () => {
+    const stored = { enabled: true, base_url: 'https://app.vllm-sr.ai/v1', model: 'vllm-sr/mobius-1', has_api_key: true }
+    routingSettings.mockResolvedValueOnce(stored)
+    testRouting.mockResolvedValueOnce({ choice: 'engineering', confidence: 0.9992 })
+    saveRouting.mockResolvedValueOnce(stored)
+    listTickets.mockResolvedValue({ items: [makeTicket({ ai_route: 'engineering' })], total: 1 })
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.get('[data-testid="admin-ticket-subject-55"]').text()).toContain('tickets.routing.engineering')
+    await wrapper.get('[data-testid="admin-tickets-route-filter"]').setValue('engineering')
+    await flushPromises()
+    expect(listTickets).toHaveBeenLastCalledWith(expect.objectContaining({ route: 'engineering', page: 1 }))
+    await wrapper.get('[data-testid="ticket-routing-settings"]').trigger('click')
+    await flushPromises()
+    expect(document.body.querySelector<HTMLInputElement>('#ticket-ai-url')!.disabled).toBe(true)
+    document.body.querySelector<HTMLButtonElement>('[data-testid="ticket-ai-test"]')!.click()
+    await flushPromises()
+    const payload = { enabled: true, base_url: stored.base_url, model: stored.model }
+    expect(testRouting).toHaveBeenCalledWith(payload)
+    expect(saveRouting).not.toHaveBeenCalled()
+    expect(document.body.querySelector('[data-testid="ticket-ai-tested"]')?.textContent).toContain('tickets.routing.tested')
+    document.body.querySelector<HTMLFormElement>('[data-testid="ticket-ai-form"]')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await flushPromises()
+    expect(saveRouting).toHaveBeenCalledWith(payload)
   })
 
   it('uses saved credentials only on the same endpoint and tests without saving', async () => {

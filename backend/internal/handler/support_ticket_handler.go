@@ -35,9 +35,20 @@ func (h *SupportTicketHandler) List(staff bool) gin.HandlerFunc {
 			response.BadRequest(c, "Unknown ticket status")
 			return
 		}
+		route := c.Query("route")
+		if route != "" && !staff {
+			response.BadRequest(c, "Routing filters are for staff only")
+			return
+		}
+		switch route {
+		case "", "billing", "engineering", "pending", "failed":
+		default:
+			response.BadRequest(c, "Unknown ticket route")
+			return
+		}
 		page, pageSize := response.ParsePagination(c)
 		pageSize = min(pageSize, 100)
-		items, total, err := h.tickets.List(c.Request.Context(), actor, status, int64(page-1)*int64(pageSize), pageSize)
+		items, total, err := h.tickets.List(c.Request.Context(), actor, status, route, int64(page-1)*int64(pageSize), pageSize)
 		if !response.ErrorFrom(c, err) {
 			response.Paginated(c, items, total, page, pageSize)
 		}
@@ -61,6 +72,7 @@ func (h *SupportTicketHandler) Create(c *gin.Context) {
 	case !validTicketText(input.RequestID, 0, 128):
 		response.BadRequest(c, "Request ID must be at most 128 characters")
 	default:
+		input.UseRouting = input.UseRouting && h.ai.RoutingAvailable(c.Request.Context())
 		input.UseAI = input.UseAI && h.ai.Available(c.Request.Context())
 		detail, err := h.tickets.Create(c.Request.Context(), actor.UserID, input)
 		if !response.ErrorFrom(c, err) {
@@ -171,20 +183,26 @@ func (h *SupportTicketHandler) AIAvailability(c *gin.Context) {
 	if _, ok := supportTicketActor(c, false); !ok {
 		return
 	}
-	response.Success(c, gin.H{"enabled": h.ai.Available(c.Request.Context())})
+	response.Success(c, gin.H{"enabled": h.ai.Available(c.Request.Context()), "routing_enabled": h.ai.RoutingAvailable(c.Request.Context())})
 }
 
-func (h *SupportTicketHandler) AISettings(c *gin.Context) {
-	if _, ok := supportTicketActor(c, true); !ok {
-		return
-	}
-	settings, err := h.ai.Settings(c.Request.Context())
-	if !response.ErrorFrom(c, err) {
-		response.Success(c, settings)
+func (h *SupportTicketHandler) AISettings(routing bool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if _, ok := supportTicketActor(c, true); !ok {
+			return
+		}
+		read := h.ai.Settings
+		if routing {
+			read = h.ai.RoutingSettings
+		}
+		settings, err := read(c.Request.Context())
+		if !response.ErrorFrom(c, err) {
+			response.Success(c, settings)
+		}
 	}
 }
 
-func (h *SupportTicketHandler) ConfigureAI(test bool) gin.HandlerFunc {
+func (h *SupportTicketHandler) ConfigureAI(test, routing bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if _, ok := supportTicketActor(c, true); !ok {
 			return
@@ -195,13 +213,24 @@ func (h *SupportTicketHandler) ConfigureAI(test bool) gin.HandlerFunc {
 			response.BadRequest(c, "Invalid AI settings")
 			return
 		}
+		if test && routing {
+			result, err := h.ai.TestRouting(c.Request.Context(), input)
+			if !response.ErrorFrom(c, err) {
+				response.Success(c, result)
+			}
+			return
+		}
 		if test {
 			if !response.ErrorFrom(c, h.ai.Test(c.Request.Context(), input)) {
 				response.Success(c, gin.H{"ok": true})
 			}
 			return
 		}
-		settings, err := h.ai.Save(c.Request.Context(), input)
+		save := h.ai.Save
+		if routing {
+			save = h.ai.SaveRouting
+		}
+		settings, err := save(c.Request.Context(), input)
 		if !response.ErrorFrom(c, err) {
 			response.Success(c, settings)
 		}

@@ -19,9 +19,12 @@ type ticketAISettingStub struct {
 	enabled bool
 }
 
-func (r *ticketAISettingStub) GetValue(context.Context, string) (string, error) {
+func (r *ticketAISettingStub) GetValue(_ context.Context, setting string) (string, error) {
 	if !r.enabled {
 		return "", service.ErrSettingNotFound
+	}
+	if setting == "support_ticket_ai_routing" {
+		return `{"enabled":true,"model":"vllm-sr/mobius-1","base_url":"https://app.vllm-sr.ai/v1","ciphertext":"secret-2"}`, nil
 	}
 	return `{"enabled":true,"model":"hidden-model","base_url":"https://private.example.test/v1","ciphertext":"encrypted-secret"}`, nil
 }
@@ -72,12 +75,17 @@ func TestSupportTicketAIRoutes(t *testing.T) {
 	call("GET", admin+"/ai", "api_key", "", http.StatusForbidden)
 	call("POST", admin+"/ai/test", "api_key", "{}", http.StatusForbidden)
 	call("PUT", admin+"/ai", "api_key", "{}", http.StatusForbidden)
+	call("GET", admin+"/ai/routing", "api_key", "", http.StatusForbidden)
+	call("PUT", admin+"/ai/routing", "api_key", "{}", http.StatusForbidden)
+	call("POST", admin+"/ai/routing/test", "api_key", "{}", http.StatusForbidden)
+	call("GET", user+"?route=engineering", jwt, "", http.StatusBadRequest)
+	call("GET", admin+"?route=unsupported", jwt, "", http.StatusBadRequest)
 	const body = `{"user_id":99,"subject":"help","body":"why?","use_ai":true}`
 	call("POST", user, jwt, body, http.StatusCreated)
 	require.False(t, tickets.input.UseAI)
 	settings.enabled = true
 	availability := call("GET", user+"/ai", jwt, "", http.StatusOK)
-	require.JSONEq(t, `{"code":0,"message":"success","data":{"enabled":true}}`, availability)
+	require.JSONEq(t, `{"code":0,"message":"success","data":{"enabled":true,"routing_enabled":true}}`, availability)
 	result := call("GET", admin+"/ai", jwt, "", http.StatusOK)
 	require.Contains(t, result, "hidden-model")
 	require.NotContains(t, result, "encrypted-secret")
@@ -85,6 +93,13 @@ func TestSupportTicketAIRoutes(t *testing.T) {
 	call("POST", user, jwt, body, http.StatusCreated)
 	require.Equal(t, int64(51), tickets.owner)
 	require.True(t, tickets.input.UseAI)
+	require.False(t, tickets.input.UseRouting)
+	call("POST", user, jwt, `{"subject":"help","body":"why?","use_routing":true}`, http.StatusCreated)
+	require.True(t, tickets.input.UseRouting)
+	require.False(t, tickets.input.UseAI)
+	router := call("GET", admin+"/ai/routing", jwt, "", http.StatusOK)
+	require.Contains(t, router, "vllm-sr/mobius-1")
+	require.NotContains(t, router, "secret-2")
 	call("POST", user+"/18/handoff", jwt, `{"staff":true}`, http.StatusOK)
 	require.Equal(t, service.SupportTicketActor{UserID: 51}, tickets.actor)
 	call("POST", admin+"/18/handoff", jwt, "{}", http.StatusOK)

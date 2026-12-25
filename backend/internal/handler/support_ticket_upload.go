@@ -78,17 +78,19 @@ func bindSupportTicketInput(c *gin.Context, input *service.NewSupportTicket, cre
 }
 
 func readSupportTicketParts(reader *multipart.Reader, input *service.NewSupportTicket, create bool) error {
-	var useAI string
+	var useAI, useRouting string
 	fields := map[string]*string{"body": &input.Body}
 	if create {
 		fields["subject"] = &input.Subject
 		fields["request_id"] = &input.RequestID
 		fields["use_ai"] = &useAI
+		fields["use_routing"] = &useRouting
 	}
 	for {
 		part, err := reader.NextPart()
 		if err == io.EOF {
 			input.UseAI = useAI == "true"
+			input.UseRouting = useRouting == "true"
 			return nil
 		}
 		if err != nil {

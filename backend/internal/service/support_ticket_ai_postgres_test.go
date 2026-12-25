@@ -244,4 +244,71 @@ func TestSupportTicketAIPostgres(t *testing.T) {
 	inspect = nil
 	run(id)
 	require.Equal(t, "human", detail(id).Ticket.AIState)
+
+	exec("DELETE FROM support_ticket_ai_limits WHERE user_id=$1", owner)
+	routingKey := "separate-route-credential"
+	_, err = ai.SaveRouting(ctx, service.TicketAISettingsInput{Enabled: true, APIKey: &routingKey})
+	require.NoError(t, err)
+	require.True(t, peer.RoutingAvailable(ctx))
+	require.Empty(t, detail(off).Ticket.AIRoute, "historical tickets are not routed")
+
+	route := func(chat bool, choice string, takeover bool) int64 {
+		t.Helper()
+		created, err := tickets.Create(ctx, owner, service.NewSupportTicket{
+			UseRouting: true, UseAI: chat, Subject: "Refund my payment", RequestID: "sample-123",
+			NewSupportTicketMessage: service.NewSupportTicketMessage{Body: "I paid twice sample-123 https://private-url.test user@example.org\nAuthorization: Bearer private-token"},
+		})
+		require.NoError(t, err)
+		rid := created.Ticket.ID
+		require.Equal(t, "pending", created.Ticket.AIRoute)
+		reply(rid, actor, "private-followup")
+		exec("UPDATE support_tickets SET ai_due_at=now() WHERE id=$1", rid)
+		var calls []string
+		ok, err := peer.ProcessTestJob(ctx, func(r *http.Request) (*http.Response, error) {
+			calls = append(calls, r.URL.Path)
+			if r.URL.Path == "/v1/chat/completions" {
+				require.Equal(t, "Bearer "+key, r.Header.Get("Authorization"))
+				return nil, context.DeadlineExceeded
+			}
+			require.Equal(t, "https://app.vllm-sr.ai/v1/systemone", r.URL.String())
+			require.Equal(t, "Bearer "+routingKey, r.Header.Get("Authorization"))
+			b, err := io.ReadAll(r.Body)
+			require.NoError(t, err)
+			require.Contains(t, string(b), "I paid twice")
+			for _, secret := range []string{"sample-123", "private-", "user@example.org", "test-model", "usage", "429"} {
+				require.NotContains(t, string(b), secret)
+			}
+			if takeover {
+				reply(rid, staff, "I'll take it")
+			}
+			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"answers":{"route":{"type":"choice","choice":"` + choice + `","confidence":0.98}}}`))}, nil
+		})
+		require.NoError(t, err)
+		require.True(t, ok)
+		expected := []string{"/v1/systemone"}
+		if chat && !takeover {
+			expected = append(expected, "/v1/chat/completions")
+		}
+		require.Equal(t, expected, calls)
+		return rid
+	}
+	billing := route(false, "billing", false)
+	require.Equal(t, "billing", detail(billing).Ticket.AIRoute)
+	require.Equal(t, "off", detail(billing).Ticket.AIState)
+	require.Equal(t, "open", detail(billing).Ticket.Status)
+	require.Len(t, detail(billing).Messages, 2)
+	reply(billing, actor, "No further classification")
+	require.Equal(t, "billing", detail(billing).Ticket.AIRoute)
+	engineering := route(true, "engineering", false)
+	require.Equal(t, "engineering", detail(engineering).Ticket.AIRoute, "routing survives a chat error")
+	require.Equal(t, "human", detail(engineering).Ticket.AIState)
+	require.Equal(t, "failed", detail(route(false, "bogus", false)).Ticket.AIRoute)
+	taken := route(true, "engineering", true)
+	require.Empty(t, detail(taken).Ticket.AIRoute)
+	require.Equal(t, "answered", detail(taken).Ticket.Status)
+	items, total, err := tickets.List(ctx, staff, "open", "billing", 0, 10)
+	require.NoError(t, err)
+	require.Equal(t, int64(1), total)
+	require.Len(t, items, 1)
+	require.Equal(t, billing, items[0].ID)
 }

@@ -167,7 +167,9 @@ func TestInvoiceAdminAuditOmitsCredentialsAndReasons(t *testing.T) {
 func TestSupportTicketAuditProtectsConversationBodies(t *testing.T) {
 	for _, route := range []string{
 		"PUT /api/v1/admin/support/tickets/ai",
+		"PUT /api/v1/admin/support/tickets/ai/routing",
 		"POST /api/v1/admin/support/tickets/ai/test",
+		"POST /api/v1/admin/support/tickets/ai/routing/test",
 		"POST /api/v1/support/tickets",
 		"POST /api/v1/support/tickets/:id/messages",
 		"POST /api/v1/support/tickets/:id/close",

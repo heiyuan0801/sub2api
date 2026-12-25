@@ -115,6 +115,18 @@
           </p>
         </div>
 
+        <div
+          v-if="routingAvailable"
+          class="rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] p-3"
+        >
+          <ACheckbox v-model="useRouting" :disabled="creating" data-testid="ticket-use-routing">
+            <span class="text-sm font-medium">{{ t('tickets.routing.optIn') }}</span>
+          </ACheckbox>
+          <p class="mt-1 pl-6 text-xs leading-relaxed text-muted-foreground">
+            {{ t('tickets.routing.disclosure') }}
+          </p>
+        </div>
+
         <!-- Optional initial images upload / paste -->
         <div class="space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -274,6 +286,8 @@ const {
   api: userTicketsAPI,
 })
 
+const routingAvailable = ref(false)
+const useRouting = ref(false)
 const aiAvailable = ref(false)
 const useAI = ref(true)
 const createModalVisible = ref(false)
@@ -305,6 +319,7 @@ const resetCreateErrors = () => {
 }
 
 const openCreateModal = (prefillRequestId?: string) => {
+  useRouting.value = false
   resetCreateErrors()
   if (typeof prefillRequestId === 'string') {
     createForm.request_id = prefillRequestId.trim().slice(0, TICKET_LIMITS.requestIdMax)
@@ -403,6 +418,7 @@ const submitCreateTicket = async () => {
       request_id: createForm.request_id,
       ...(files.length > 0 && { images: files }),
       ...(aiAvailable.value && useAI.value && { use_ai: true }),
+      ...(routingAvailable.value && useRouting.value && { use_routing: true }),
     })
     createForm.subject = ''
     createForm.request_id = ''
@@ -436,7 +452,8 @@ const applyQueryPrefill = () => {
 watch(() => route.query.request_id, applyQueryPrefill)
 
 onMounted(() => {
-  void userTicketsAPI.aiAvailability().then(({ enabled }) => {
+  void userTicketsAPI.aiAvailability().then(({ enabled, routing_enabled }) => {
+    routingAvailable.value = !!routing_enabled
     aiAvailable.value = enabled
   }).catch(() => { /* Keep human support usable if AI settings are unavailable. */ })
   applyQueryPrefill()

@@ -57,6 +57,21 @@ describe('supportTickets API contract', () => {
     })
   })
 
+  it('sends routing consent without enabling diagnosis and forwards staff filters', async () => {
+    apiPost.mockResolvedValue({ data: {} })
+    apiGet.mockResolvedValue({ data: {} })
+    const ticket = { subject: 'invoice', body: 'payment', use_routing: true }
+    await userTicketsAPI.create(ticket)
+    expect(apiPost).toHaveBeenCalledWith('/support/tickets', ticket)
+    await userTicketsAPI.create({ ...ticket, images: [new File([PNG_BYTES], 'invoice.png')] })
+    expect(apiPost.mock.calls[1][1].get('use_routing')).toBe('true')
+    expect(apiPost.mock.calls[1][1].has('use_ai')).toBe(false)
+    await adminTicketsAPI.list({ status: 'open', route: 'billing' })
+    expect(apiGet).toHaveBeenCalledWith('/admin/support/tickets', {
+      params: expect.objectContaining({ status: 'open', route: 'billing' }),
+    })
+  })
+
   it('sends AI opt-in on both JSON and multipart creates and uses scoped transfer paths', async () => {
     apiPost.mockResolvedValue({ data: {} })
     await userTicketsAPI.create({ subject: 'failure', body: 'error', use_ai: true })

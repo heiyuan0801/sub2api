@@ -122,3 +122,62 @@ func TestSupportTicketAITextAndAnswers(t *testing.T) {
 	require.Contains(t, body, "https://test.invalid/tickets")
 	require.NotContains(t, body, "admin")
 }
+
+func TestSupportTicketRoutingSettingsAndProvider(t *testing.T) {
+	ctx := context.Background()
+	repo := &panelRateLimitSettingRepo{}
+	ai := NewSupportTicketAI(nil, repo, ticketTestCipher{}, nil)
+	key := "test-router-credential"
+	in := TicketAISettingsInput{Enabled: true, APIKey: &key}
+	require.False(t, ai.RoutingAvailable(ctx))
+	result, err := ai.RoutingSettings(ctx)
+	require.NoError(t, err)
+	require.Equal(t, TicketAISettings{BaseURL: "https://app.vllm-sr.ai/v1", Model: "vllm-sr/mobius-1"}, result)
+	status := 200
+	response := `{"answers":{"route":{"type":"choice","choice":"engineering","confidence":0.9992211111173588,"probabilities":{"billing":0.0004,"engineering":0.9996}}}}`
+	ai.client.Transport = ticketTransport(func(req *http.Request) (*http.Response, error) {
+		require.Equal(t, "POST", req.Method)
+		require.Equal(t, "https://app.vllm-sr.ai/v1/systemone", req.URL.String())
+		require.Equal(t, "Bearer "+key, req.Header.Get("Authorization"))
+		require.Equal(t, "application/json", req.Header.Get("Content-Type"))
+		body, err := io.ReadAll(req.Body)
+		require.NoError(t, err)
+		require.JSONEq(t, `{"model":"vllm-sr/mobius-1","state":"Our app has returned 500 errors since the 09:00 deploy.",
+			"questions":{"route":{"type":"choice","instructions":"Which team should handle this ticket?",
+			"criteria":{"billing":"Payments and refunds","engineering":"Outages and bugs"}}}}`, string(body))
+		return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(response))}, nil
+	})
+	test, err := ai.TestRouting(ctx, in)
+	require.NoError(t, err)
+	require.Equal(t, "engineering", test.Choice)
+	require.NotNil(t, test.Confidence)
+	require.InDelta(t, 0.99922, *test.Confidence, 0.00001)
+	require.Empty(t, repo.values)
+	saved, err := ai.SaveRouting(ctx, in)
+	require.NoError(t, err)
+	require.True(t, saved.HasAPIKey)
+	require.True(t, ai.RoutingAvailable(ctx))
+	require.False(t, ai.Available(ctx))
+	require.NotContains(t, repo.values[ticketRoutingSetting], key)
+	in.APIKey = nil
+	_, err = ai.TestRouting(ctx, in)
+	require.NoError(t, err)
+	for _, bad := range []string{`{}`, `{"answers":{"route":{"type":"choice","choice":"other"}}}`,
+		`{"answers":{"route":{"type":"text","choice":"billing"}}}`,
+		`{"answers":{"route":{"type":"choice","choice":"billing","confidence":1.5}}}`, strings.Repeat("x", 257<<10)} {
+		response = bad
+		_, err = ai.TestRouting(ctx, in)
+		require.ErrorIs(t, err, errTicketAIProvider)
+	}
+	status, response = 401, key
+	_, err = ai.TestRouting(ctx, in)
+	require.ErrorIs(t, err, errTicketAIProvider)
+	require.NotContains(t, err.Error(), key)
+	in.BaseURL = "https://other.example.test"
+	_, err = ai.TestRouting(ctx, in)
+	require.ErrorIs(t, err, errTicketAIConfig)
+	empty := ""
+	_, err = ai.SaveRouting(ctx, TicketAISettingsInput{APIKey: &empty})
+	require.NoError(t, err)
+	require.False(t, ai.RoutingAvailable(ctx))
+}

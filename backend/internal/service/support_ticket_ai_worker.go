@@ -15,9 +15,12 @@ type ticketAIJob struct {
 	id, ownerID, messageID         int64
 	subject, requestID, body, role string
 	attempt                        int
+	chat, routing                  bool
+	initialBody                    string
 }
 
 type ticketAIAnswer struct {
+	route   string // Never populated from a chat completion.
 	Reply   string `json:"reply"`
 	Handoff bool   `json:"handoff"`
 }
@@ -64,16 +67,19 @@ func (s *SupportTicketAI) Stop() {
 func (s *SupportTicketAI) claim(ctx context.Context) (ticketAIJob, error) {
 	var j ticketAIJob
 	err := s.db.QueryRowContext(ctx, `WITH candidate AS (
-        SELECT id FROM support_tickets WHERE ai_state='pending' AND status='open' AND ai_due_at<=now()
+        SELECT id FROM support_tickets WHERE (ai_state='pending' OR ai_route='pending') AND status='open' AND ai_due_at<=now()
         ORDER BY ai_due_at,id LIMIT 1 FOR UPDATE SKIP LOCKED
     ), claimed AS (
         UPDATE support_tickets t SET ai_due_at=now()+interval '90 seconds',ai_attempts=t.ai_attempts+1
-        FROM candidate c WHERE t.id=c.id RETURNING t.id,t.user_id,t.subject,t.request_id,t.ai_attempts
+        FROM candidate c WHERE t.id=c.id RETURNING t.id,t.user_id,t.subject,t.request_id,t.ai_attempts,t.ai_state,t.ai_route
     )
-    SELECT c.id,c.user_id,c.subject,c.request_id,c.ai_attempts,m.id,m.body,m.role
+    SELECT c.id,c.user_id,c.subject,c.request_id,c.ai_attempts,m.id,m.body,m.role,
+        c.ai_state='pending',c.ai_route='pending',
+        CASE WHEN c.ai_route='pending' THEN (SELECT body FROM support_ticket_messages
+            WHERE ticket_id=c.id ORDER BY id LIMIT 1) ELSE '' END
     FROM claimed c JOIN LATERAL (SELECT id,body,role FROM support_ticket_messages
         WHERE ticket_id=c.id ORDER BY id DESC LIMIT 1) m ON true`).
-		Scan(&j.id, &j.ownerID, &j.subject, &j.requestID, &j.attempt, &j.messageID, &j.body, &j.role)
+		Scan(&j.id, &j.ownerID, &j.subject, &j.requestID, &j.attempt, &j.messageID, &j.body, &j.role, &j.chat, &j.routing, &j.initialBody)
 	return j, err
 }
 
@@ -111,7 +117,7 @@ func (s *SupportTicketAI) processNext(ctx context.Context) (bool, error) {
 	} // a replacement worker can recover the lease
 	if err != nil {
 		slog.Warn("Support AI unavailable, leaving ticket open for staff", "ticket_id", job.id)
-		answer = ticketAIAnswer{Handoff: true}
+		answer = ticketAIAnswer{Handoff: true, route: answer.route}
 	}
 	saveCtx, stop := context.WithTimeout(ctx, 5*time.Second)
 	defer stop()
@@ -120,28 +126,64 @@ func (s *SupportTicketAI) processNext(ctx context.Context) (bool, error) {
 
 func (s *SupportTicketAI) diagnose(ctx context.Context, j ticketAIJob) (ticketAIAnswer, error) {
 	manual := ticketAIAnswer{Handoff: true}
-	if j.attempt > 2 || j.role != "user" || strings.TrimSpace(j.body) == "" ||
-		ticketManualRequest.MatchString(j.body) || ticketManualRequest.MatchString(j.subject) {
+	if j.attempt > 2 || j.role != "user" || ticketManualRequest.MatchString(j.body) ||
+		ticketManualRequest.MatchString(j.initialBody) || ticketManualRequest.MatchString(j.subject) {
 		return manual, nil
-	}
-	c, err := s.config(ctx)
-	if err != nil || !c.Enabled {
-		return manual, err
 	}
 	ok, err := s.reserve(ctx, j.ownerID)
 	if !ok || err != nil {
+		return manual, err
+	}
+	if j.routing {
+		manual.route = s.routeTicket(ctx, j)
+	}
+	if !j.chat || strings.TrimSpace(j.body) == "" {
+		return manual, nil
+	}
+	answer, err := s.diagnoseChat(ctx, j)
+	answer.route = manual.route
+	return answer, err
+}
+
+// Recheck the lease immediately before each external call. Staff takeover,
+// closing a ticket or posting a newer message supersedes the old job.
+func (s *SupportTicketAI) current(ctx context.Context, j ticketAIJob) (bool, error) {
+	var current bool
+	err := s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM support_tickets WHERE id=$1 AND user_id=$2
+        AND status='open' AND (ai_state='pending' OR ai_route='pending') AND ai_attempts=$3 AND
+        (SELECT max(id) FROM support_ticket_messages WHERE ticket_id=$1)=$4)`, j.id, j.ownerID, j.attempt, j.messageID).Scan(&current)
+	return current, err
+}
+
+func (s *SupportTicketAI) routeTicket(ctx context.Context, j ticketAIJob) string {
+	c, err := s.routingConfig(ctx)
+	if err != nil || !c.Enabled {
+		return "failed"
+	}
+	if current, err := s.current(ctx, j); err != nil || !current {
+		return "failed"
+	}
+	result, err := s.classify(ctx, c, ticketRouteText(j))
+	if err != nil {
+		return "failed"
+	}
+	if latest, err := s.routingConfig(ctx); err != nil || latest != c {
+		return "failed"
+	}
+	return result.Choice
+}
+
+func (s *SupportTicketAI) diagnoseChat(ctx context.Context, j ticketAIJob) (ticketAIAnswer, error) {
+	manual := ticketAIAnswer{Handoff: true}
+	c, err := s.config(ctx)
+	if err != nil || !c.Enabled {
 		return manual, err
 	}
 	question, err := s.question(ctx, j)
 	if err != nil {
 		return manual, err
 	}
-	// Do not send a stale conversation after a takeover, close or follow-up.
-	var current bool
-	err = s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM support_tickets WHERE id=$1 AND user_id=$2
-        AND status='open' AND ai_state='pending' AND ai_attempts=$3 AND
-        (SELECT max(id) FROM support_ticket_messages WHERE ticket_id=$1)=$4)`, j.id, j.ownerID, j.attempt, j.messageID).Scan(&current)
-	if err != nil || !current {
+	if current, err := s.current(ctx, j); err != nil || !current {
 		return manual, err
 	}
 	content, err := s.complete(ctx, c, ticketAIInstructions, question)
@@ -178,7 +220,7 @@ func (s *SupportTicketAI) finish(ctx context.Context, j ticketAIJob, answer tick
 	// Same lock order as a staff reply or a user closing the conversation.
 	var locked, latest int64
 	err = tx.QueryRowContext(ctx, `SELECT id FROM support_tickets WHERE id=$1 AND user_id=$2
-        AND status='open' AND ai_state='pending' AND ai_attempts=$3 FOR UPDATE`, j.id, j.ownerID, j.attempt).Scan(&locked)
+        AND status='open' AND (ai_state='pending' OR ai_route='pending') AND ai_attempts=$3 FOR UPDATE`, j.id, j.ownerID, j.attempt).Scan(&locked)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil
 	}
@@ -205,8 +247,12 @@ func (s *SupportTicketAI) finish(ctx context.Context, j ticketAIJob, answer tick
 	if answer.Handoff || answer.Reply == "" {
 		state, status = "human", SupportTicketOpen
 	}
+	if !j.chat {
+		state = "off"
+	}
 	_, err = tx.ExecContext(ctx, `UPDATE support_tickets SET status=$2,ai_state=$3,ai_due_at=NULL,
-        updated_at=clock_timestamp() WHERE id=$1`, j.id, status, state)
+        ai_route=CASE WHEN ai_route='pending' THEN COALESCE(NULLIF($4,''),'failed') ELSE ai_route END,
+        updated_at=clock_timestamp() WHERE id=$1`, j.id, status, state, answer.route)
 	if err != nil {
 		return err
 	}

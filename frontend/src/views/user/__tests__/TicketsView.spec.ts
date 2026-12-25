@@ -295,27 +295,33 @@ describe('user TicketsView (inline chat workspace)', () => {
     expect((input.element as HTMLTextAreaElement).value).toBe('draft in progress')
   })
 
-  it.each([true, false])('honors the AI diagnosis checkbox, selected = %s', async (useAI) => {
-    aiAvailability.mockResolvedValueOnce({ enabled: true })
-    mockRoute.query = { request_id: 'client:test' }
-    createTicket.mockResolvedValueOnce({ ticket: makeTicket(), messages: [] })
-    mountView()
-    await flushPromises()
-    const checkbox = document.body.querySelector<HTMLInputElement>('[data-testid="ticket-use-ai"] input')!
-    expect(checkbox.checked).toBe(true)
-    if (!useAI) checkbox.click()
-    for (const selector of ['[data-testid="ticket-subject-input"] input', '[data-testid="ticket-body-input"] textarea']) {
-      const input = document.body.querySelector<HTMLInputElement>(selector)!
-      input.value = 'help'
-      input.dispatchEvent(new Event('input'))
-    }
-    await flushPromises()
-    document.body.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
-    await flushPromises()
-    expect(createTicket).toHaveBeenCalledWith({
-      subject: 'help', body: 'help', request_id: 'client:test', ...(useAI && { use_ai: true }),
-    })
-  })
+  it.each([[true, false], [false, true], [false, false], [true, true]])(
+    'separates consent for AI diagnosis (%s) and ticket routing (%s)', async (useAI, useRouting) => {
+      aiAvailability.mockResolvedValueOnce({ enabled: true, routing_enabled: true })
+      mockRoute.query = { request_id: 'client:test' }
+      createTicket.mockResolvedValueOnce({ ticket: makeTicket(), messages: [] })
+      mountView()
+      await flushPromises()
+      const checkbox = document.body.querySelector<HTMLInputElement>('[data-testid="ticket-use-ai"] input')!
+      expect(checkbox.checked).toBe(true)
+      if (!useAI) checkbox.click()
+      const routing = document.body.querySelector<HTMLInputElement>('[data-testid="ticket-use-routing"] input')!
+      expect(routing.checked).toBe(false)
+      if (useRouting) routing.click()
+      for (const selector of ['[data-testid="ticket-subject-input"] input', '[data-testid="ticket-body-input"] textarea']) {
+        const input = document.body.querySelector<HTMLInputElement>(selector)!
+        input.value = 'help'
+        input.dispatchEvent(new Event('input'))
+      }
+      await flushPromises()
+      document.body.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+      await flushPromises()
+      expect(createTicket).toHaveBeenCalledWith({
+        subject: 'help', body: 'help', request_id: 'client:test', ...(useAI && { use_ai: true }),
+        ...(useRouting && { use_routing: true }),
+      })
+    },
+  )
 
   it('renders plain-text multiline stacks safely, handles Enter/Shift+Enter/IME, image paste/upload, preview modal, blob cleanup, and close', async () => {
     const multilineError = '<img src=x onerror="window.__xss=1">\nError: 502\n    at fetch (/app/index.ts:12:3)'

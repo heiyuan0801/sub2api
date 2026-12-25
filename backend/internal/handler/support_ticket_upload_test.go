@@ -21,10 +21,11 @@ func TestSupportTicketUpload(t *testing.T) {
 
 	t.Run("image only with canonical format", func(t *testing.T) {
 		var saved service.NewSupportTicket
-		res := testSupportTicketMulti(t, true, map[string]string{"subject": "Screenshot", "use_ai": "true"}, [][]byte{pngBytes.Bytes()}, &saved)
+		res := testSupportTicketMulti(t, true, map[string]string{"subject": "Screenshot", "use_ai": "true", "use_routing": "true"}, [][]byte{pngBytes.Bytes()}, &saved)
 		require.Equal(t, http.StatusOK, res.Code)
 		require.Equal(t, "Screenshot", saved.Subject)
 		require.True(t, saved.UseAI)
+		require.True(t, saved.UseRouting)
 		require.Empty(t, saved.Body)
 		require.Len(t, saved.Images, 1)
 		expected := service.SupportTicketAttachment{
