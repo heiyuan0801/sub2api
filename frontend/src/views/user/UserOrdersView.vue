@@ -61,6 +61,7 @@
           </template>
           <template #actions="{ row }">
             <div class="flex items-center gap-2">
+              <CryptoOrderCheck v-if="row.payment_type === 'bepusdt' && row.out_trade_no" :trade="row.out_trade_no" @checked="fetchOrders" />
               <button
                 v-if="row.status === 'PENDING'"
                 type="button"
@@ -388,6 +389,7 @@ import { ref, reactive, computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAppStore, useAuthStore } from '@/stores'
+import CryptoOrderCheck from '@/components/payment/CryptoOrderCheck.vue'
 import { paymentAPI, type RefundQuote } from '@/api/payment'
 import { invoiceAPI } from '@/api/invoice'
 import { useInvoiceAvailability } from '@/composables/useInvoiceAvailability'

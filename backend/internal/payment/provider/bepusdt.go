@@ -197,13 +197,14 @@ func (b *BEpusdt) CreatePayment(ctx context.Context, req payment.CreatePaymentRe
 }
 
 type bepusdtOrderData struct {
-	TradeID    string          `json:"trade_id"`
-	OrderID    string          `json:"order_id"`
-	Fiat       string          `json:"fiat"`
-	Amount     json.RawMessage `json:"amount"`
-	Money      json.RawMessage `json:"money"`
-	Status     json.RawMessage `json:"status"`
-	PaymentURL string          `json:"payment_url"`
+	BlockTransactionID string          `json:"block_transaction_id"`
+	TradeID            string          `json:"trade_id"`
+	OrderID            string          `json:"order_id"`
+	Fiat               string          `json:"fiat"`
+	Amount             json.RawMessage `json:"amount"`
+	Money              json.RawMessage `json:"money"`
+	Status             json.RawMessage `json:"status"`
+	PaymentURL         string          `json:"payment_url"`
 }
 
 // QueryOrder uses the cashier info endpoint. BEpusdt may bind a cashier order
@@ -243,9 +244,13 @@ func (b *BEpusdt) QueryOrder(ctx context.Context, tradeNo string) (*payment.Quer
 	default:
 		return nil, errors.New("bepusdt query order: unknown status")
 	}
+	metadata := bepusdtMetadata(data.OrderID, data.TradeID, currency, status)
+	if data.BlockTransactionID != "" {
+		metadata["block_transaction_id"] = data.BlockTransactionID
+	}
 	return &payment.QueryOrderResponse{
 		TradeNo: data.TradeID, Status: providerStatus, Amount: amount,
-		Metadata: bepusdtMetadata(data.OrderID, data.TradeID, currency, status),
+		Metadata: metadata,
 	}, nil
 }
 

@@ -20,6 +20,7 @@ import (
 
 // RateLimitService 处理限流和过载状态管理
 type RateLimitService struct {
+	operations            *OperationsService
 	accountRepo           AccountRepository
 	usageRepo             UsageLogRepository
 	cfg                   *config.Config
@@ -599,7 +600,7 @@ func (s *RateLimitService) HandleUpstreamError(ctx context.Context, account *Acc
 		} else if statusCode >= 500 {
 			// 未启用自定义错误码时：仅记录5xx错误
 			slog.Warn("account_upstream_error", "account_id", account.ID, "status_code", statusCode)
-			shouldDisable = false
+			shouldDisable = s.tripTransientBreaker(ctx, account, statusCode)
 		}
 	}
 

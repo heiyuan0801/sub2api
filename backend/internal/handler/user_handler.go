@@ -18,6 +18,7 @@ import (
 
 // UserHandler handles user-related requests
 type UserHandler struct {
+	operations            *service.OperationsService
 	userService           *service.UserService
 	authService           *service.AuthService
 	emailService          *service.EmailService
@@ -43,6 +44,26 @@ func NewUserHandler(
 		affiliateService:      affiliateService,
 		userPlatformQuotaRepo: userPlatformQuotaRepo,
 	}
+}
+
+func ProvideUserHandler(operations *service.OperationsService, u *service.UserService, a *service.AuthService, e *service.EmailService, cache service.EmailCache, affiliate *service.AffiliateService, quota service.UserPlatformQuotaRepository) *UserHandler {
+	h := NewUserHandler(u, a, e, cache, affiliate, quota)
+	h.operations = operations
+	return h
+}
+
+func (h *UserHandler) BalanceRunway(c *gin.Context) {
+	subject, ok := middleware2.GetAuthSubjectFromContext(c)
+	if !ok {
+		response.Unauthorized(c, "User not authenticated")
+		return
+	}
+	data, err := h.operations.Runway(c.Request.Context(), subject.UserID)
+	if response.ErrorFrom(c, err) {
+		return
+	}
+	c.Header("Cache-Control", "private, no-store")
+	response.Success(c, data)
 }
 
 // GetMyPlatformQuotas GET /user/platform-quotas

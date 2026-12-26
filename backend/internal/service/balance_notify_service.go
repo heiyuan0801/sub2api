@@ -42,6 +42,7 @@ type AccountQuotaReader interface {
 
 // BalanceNotifyService handles balance and quota threshold notifications.
 type BalanceNotifyService struct {
+	operations               *OperationsService
 	emailService             *EmailService
 	settingRepo              SettingRepository
 	accountRepo              AccountQuotaReader
@@ -107,6 +108,9 @@ func (s *BalanceNotifyService) checkBalanceTransitionWithKey(ctx context.Context
 		return
 	}
 	if !crossedDownward(oldBalance, newBalance, effectiveThreshold) {
+		if newBalance >= effectiveThreshold && newBalance < oldBalance {
+			s.maybeNotifyRunway(ctx, user)
+		}
 		return
 	}
 	if s.emailService != nil {
@@ -572,4 +576,30 @@ func (s *BalanceNotifyService) buildQuotaAlertEmailBody(ctx context.Context, acc
 		FooterNoteHTML: "This email was sent automatically by " + escapedSite + ". 此邮件由系统自动发送，请勿回复。",
 		BrandFooter:    buildEmailBrandFooterHTML(brand),
 	})
+}
+
+// Runway alerts use the same opt-ins and verified recipient list as balance
+// alerts. A shared cooldown avoids duplicate mail on multiple gateway nodes.
+func (s *BalanceNotifyService) maybeNotifyRunway(ctx context.Context, user *User) {
+	op := s.operations
+	if op == nil || op.cache == nil || s.emailService == nil || !op.Policy(ctx).RunwayAlerts {
+		return
+	}
+	recipients := s.collectBalanceNotifyRecipients(user)
+	if len(recipients) == 0 {
+		return
+	}
+	key := "ops:runway:" + strconv.FormatInt(user.ID, 10)
+	if ok, err := op.cache.Claim(ctx, key+":check", time.Minute); err != nil || !ok {
+		return
+	}
+	runway, err := op.Runway(ctx, user.ID)
+	if err != nil || runway.Minutes == nil || *runway.Minutes > 60 || *runway.Minutes <= 0 {
+		return
+	}
+	if ok, err := op.cache.Claim(ctx, key+":mail", time.Hour); err != nil || !ok {
+		return
+	}
+	body := fmt.Sprintf("<p>按最近一小时的消费速度估算，当前余额约可使用 %.1f 分钟。实际可用时间会随请求量和模型价格变化。</p>", *runway.Minutes)
+	s.sendEmails(ctx, recipients, "余额预计可用时间不足一小时", body, "user_id", user.ID)
 }

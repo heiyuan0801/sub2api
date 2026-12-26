@@ -202,3 +202,31 @@ func TestWebSearch_RejectsWhenInflightExceedsBalance(t *testing.T) {
 	require.Contains(t, w.Body.String(), "balance")
 	require.Equal(t, 1, cache.count(), "rejected request must not leave a reservation behind")
 }
+
+type pricingPolicyReader struct{ service.SettingRepository }
+
+func (pricingPolicyReader) GetValue(context.Context, string) (string, error) {
+	return `{"pricing":"warn","groups":{"42":"block"}}`, nil
+}
+
+func TestReserveInflightPricingGuardIndependentOfReservations(t *testing.T) {
+	ops := service.NewOperationsService(nil, nil, pricingPolicyReader{})
+	billing := service.ProvideBillingCacheService(ops, nil, nil, nil, nil, nil, nil, &config.Config{}, nil)
+	t.Cleanup(billing.Stop)
+	est := &countingEstimator{}
+	id := int64(42)
+	key := &service.APIKey{User: &service.User{ID: 1}, GroupID: &id}
+	req := tokenInflightEstimate("unknown", []byte("{}"))
+	_, err := reserveInflightBalance(newInflightTestGinContext(), billing, est, key, nil, req)
+	require.ErrorIs(t, err, service.ErrMissingRequestPrice)
+	status, code, _, _ := billingErrorDetails(err)
+	require.Equal(t, http.StatusServiceUnavailable, status)
+	require.Equal(t, "model_price_missing", code)
+	est.priced = true
+	_, err = reserveInflightBalance(newInflightTestGinContext(), billing, est, key, nil, req)
+	require.NoError(t, err)
+	est.priced = false
+	id = 43
+	_, err = reserveInflightBalance(newInflightTestGinContext(), billing, est, key, nil, req)
+	require.NoError(t, err)
+}

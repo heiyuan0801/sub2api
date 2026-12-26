@@ -779,3 +779,25 @@ func sanitizePaymentOrderForResponse(order *dbent.PaymentOrder) *PaymentOrderRes
 func isWeChatBrowser(c *gin.Context) bool {
 	return strings.Contains(strings.ToLower(c.GetHeader("User-Agent")), "micromessenger")
 }
+
+// CheckCrypto never treats a client-supplied transaction hash as evidence of payment.
+func (h *PaymentHandler) CheckCrypto(c *gin.Context) {
+	subject, ok := requireAuth(c)
+	if !ok {
+		return
+	}
+	var req struct {
+		Trade string `json:"out_trade_no" binding:"required,max=128"`
+		Tx    string `json:"tx_id" binding:"required,max=128"`
+	}
+	if c.ShouldBindJSON(&req) != nil {
+		response.BadRequest(c, "Invalid order or transaction ID")
+		return
+	}
+	state, err := h.paymentService.CheckCryptoReceipt(c.Request.Context(), subject.UserID, req.Trade, req.Tx)
+	if response.ErrorFrom(c, err) {
+		return
+	}
+	c.Header("Cache-Control", "private, no-store")
+	response.Success(c, gin.H{"state": state})
+}

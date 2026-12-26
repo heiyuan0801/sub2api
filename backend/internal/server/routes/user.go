@@ -66,6 +66,7 @@ func RegisterUserRoutes(
 			}
 
 			// 低余额告警 Webhook 测试
+			user.GET("/balance-notify/runway", h.User.BalanceRunway)
 			user.POST("/balance-notify/test-webhook", h.User.TestBalanceNotifyWebhook)
 
 			// TOTP 双因素认证

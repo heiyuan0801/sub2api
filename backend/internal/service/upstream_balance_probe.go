@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"math"
 	"net/http"
 	"strconv"
@@ -70,6 +71,10 @@ func upstreamBalanceBaseURL(account *Account) string {
 // ProbeAccountBalance uses the same bounded transport and identity-CAS as rate
 // probes. It is manual so visiting a table does not fan out upstream usage scans.
 func (s *UpstreamBillingProbeService) ProbeAccountBalance(ctx context.Context, id int64) (*UpstreamBillingProbeSnapshot, error) {
+	return s.probeBalance(ctx, id, false)
+}
+
+func (s *UpstreamBillingProbeService) probeBalance(ctx context.Context, id int64, scheduled bool) (*UpstreamBillingProbeSnapshot, error) {
 	if s == nil || s.accountRepo == nil || s.accountTestService == nil || s.accountTestService.httpUpstream == nil {
 		return nil, ErrUpstreamBillingProbeUnavailable
 	}
@@ -84,7 +89,7 @@ func (s *UpstreamBillingProbeService) ProbeAccountBalance(ctx context.Context, i
 		if err != nil {
 			return nil, err
 		}
-		if !isUpstreamBillingProbeAccount(account) {
+		if !isUpstreamBillingProbeAccount(account) || (scheduled && (!account.IsActive() || !upstreamBillingProbeEnabled(account))) {
 			return nil, ErrUpstreamBillingProbeAccountInvalid
 		}
 		snapshot := decodeUpstreamBillingProbeSnapshot(account.Extra)
@@ -98,6 +103,14 @@ func (s *UpstreamBillingProbeService) ProbeAccountBalance(ctx context.Context, i
 		snapshot.Balance = balance
 		if err := s.updateSnapshot(ctx, account, snapshot, nil, BillingGroupInfo{}); err != nil {
 			return nil, err
+		}
+		if err := s.sampleAsset(ctx, account, balance, nil); err != nil {
+			slog.Warn("asset_sample_failed", "account_id", account.ID, "error", err)
+		}
+		if s.operations != nil {
+			s.operations.mu.Lock()
+			s.operations.last = nil
+			s.operations.mu.Unlock()
 		}
 		return snapshot, nil
 	})

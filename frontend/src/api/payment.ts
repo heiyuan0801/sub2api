@@ -31,6 +31,10 @@ export interface RefundQuote {
 }
 
 export const paymentAPI = {
+  checkCrypto(trade: string, tx: string) {
+    return apiClient.post<{ state: string }>('/payment/orders/crypto-check', { out_trade_no: trade, tx_id: tx })
+  },
+
   /** Get payment configuration (enabled types, limits, etc.) */
   getConfig() {
     return apiClient.get<PaymentConfig>('/payment/config')

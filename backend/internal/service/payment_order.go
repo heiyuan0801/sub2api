@@ -932,6 +932,19 @@ func classifyCreatePaymentError(req CreateOrderRequest, providerKey string, err 
 }
 
 func buildCreateOrderResponse(order *dbent.PaymentOrder, req CreateOrderRequest, payAmount float64, sel *payment.InstanceSelection, pr *payment.CreatePaymentResponse, resultType payment.CreatePaymentResultType) *CreateOrderResponse {
+	// Include custom EasyPay methods in the desktop in-page checkout. Keep
+	// provider mode and payment references unchanged in the persisted order.
+	mode, qr := sel.PaymentMode, pr.QRCode
+	if !req.IsMobile && !req.IsWeChatBrowser && sel.ProviderKey == payment.TypeEasyPay && pr.ClientSecret == "" && pr.OAuth == nil && pr.JSAPI == nil {
+		if qr == "" {
+			if u, err := url.Parse(pr.PayURL); err == nil && u.Host != "" && (u.Scheme == "https" || u.Scheme == "http") {
+				qr = pr.PayURL
+			}
+		}
+		if qr != "" {
+			mode = "qrcode"
+		}
+	}
 	return &CreateOrderResponse{
 		OrderID:      order.ID,
 		Amount:       order.Amount,
@@ -943,7 +956,7 @@ func buildCreateOrderResponse(order *dbent.PaymentOrder, req CreateOrderRequest,
 		PaymentType:  req.PaymentType,
 		OutTradeNo:   order.OutTradeNo,
 		PayURL:       pr.PayURL,
-		QRCode:       pr.QRCode,
+		QRCode:       qr,
 		ClientSecret: pr.ClientSecret,
 		IntentID:     pr.IntentID,
 		Currency:     pr.Currency,
@@ -953,7 +966,7 @@ func buildCreateOrderResponse(order *dbent.PaymentOrder, req CreateOrderRequest,
 		JSAPI:        pr.JSAPI,
 		JSAPIPayload: pr.JSAPI,
 		ExpiresAt:    order.ExpiresAt,
-		PaymentMode:  sel.PaymentMode,
+		PaymentMode:  mode,
 	}
 }
 

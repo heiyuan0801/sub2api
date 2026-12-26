@@ -1920,6 +1920,9 @@ func (s *OpenAIGatewayService) handleNonStreamingResponse(ctx context.Context, r
 		return nil, fmt.Errorf("parse response: invalid json response")
 	}
 	usage := &usageValue
+	if account != nil && account.IsOpenAI() && !c.Writer.Written() && !isOpenAIResponsesCompactPath(c) && emptyBufferedTurn(body) {
+		return nil, newOpenAIResponsesEmptyCompletedFailoverError(c, account, resp.Header.Get("x-request-id"))
+	}
 	logOpenAISuccessMissingUsage(ctx, c, account, resp, usage, "json", false)
 	MarkOpenAIUpstreamSafetyEvent(c, resp.StatusCode, body, resp.Header.Get("x-request-id"))
 

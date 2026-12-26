@@ -155,6 +155,13 @@ func (s *PaymentService) confirmPayment(ctx context.Context, oid int64, tradeNo 
 		s.writeAuditLog(ctx, o.ID, "PAYMENT_AMOUNT_MISMATCH", pk, map[string]any{"expected": o.PayAmount, "paid": paid, "tradeNo": tradeNo})
 		return fmt.Errorf("amount mismatch: expected %s, got %s", strconv.FormatFloat(o.PayAmount, 'f', -1, 64), strconv.FormatFloat(paid, 'f', -1, 64))
 	}
+	if pk == payment.TypeBEpusdt && s.operations != nil {
+		if tx := normalizeChainTx(metadata["block_transaction_id"]); tx != "" {
+			if err := s.operations.recordReceipt(ctx, o.ID, tx); err != nil {
+				return err
+			}
+		}
+	}
 	return s.toPaid(ctx, o, tradeNo, paid, pk)
 }
 

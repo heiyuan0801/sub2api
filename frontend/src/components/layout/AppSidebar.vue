@@ -683,6 +683,7 @@ const adminNavGroups = computed((): NavSection[] => {
   const monitor: NavItem = { path: '/admin/channels/monitor', label: t('nav.channelMonitor'), icon: Signal, featureFlag: flagChannelMonitor }
   const overviewItems: NavItem[] = [
     { path: '/admin/dashboard', label: t('nav.dashboard'), icon: Activity },
+    { path: '/admin/upstream-assets', label: t('upstreamAssets.title'), icon: Activity },
     { path: '/admin/cluster', label: t('cluster.title'), icon: Cpu },
     { path: '/admin/ops', label: t('nav.ops'), icon: Gauge, featureFlag: flagOpsMonitoring },
   ]

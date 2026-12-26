@@ -158,13 +158,24 @@ func reserveInflightBalanceCtx(
 	subscription *service.UserSubscription,
 	req service.InflightEstimateRequest,
 ) (context.Context, func(), error) {
-	if billing == nil || estimator == nil || apiKey == nil || apiKey.User == nil || !billing.InflightReservationEnabled() {
+	if billing == nil || estimator == nil || apiKey == nil || apiKey.User == nil {
 		return ctx, inflightNoop, nil
 	}
 	if apiKey.Group != nil && apiKey.Group.IsSubscriptionType() && subscription != nil {
 		return ctx, inflightNoop, nil
 	}
+	enabled := billing.InflightReservationEnabled()
+	guard := billing.PricingGuard(ctx, apiKey.GroupID)
+	if !enabled && guard == "off" {
+		return ctx, inflightNoop, nil
+	}
 	estimate, priced := estimator.EstimateInflightReservation(ctx, apiKey, req)
+	if !priced && req.Model != "" && guard == "block" {
+		return ctx, inflightNoop, service.ErrMissingRequestPrice
+	}
+	if !enabled {
+		return ctx, inflightNoop, nil
+	}
 	if !priced && billing.InflightReservationFailClosedOnUnpriced() {
 		return ctx, inflightNoop, service.ErrInsufficientBalance
 	}

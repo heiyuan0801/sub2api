@@ -24,6 +24,10 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 	if openaivideo.File(ctx) != nil {
 		return s.forwardOpenAICodexVideoRead(ctx, c, account, body)
 	}
+	probe := s.modalityProbe(account, body)
+	if !c.Writer.Written() && probe.skip(ctx) {
+		return nil, unsupportedInputFailover()
+	}
 	beginUpstreamResponseModelObservation(c)
 	ClearActualOpenAIUpstreamEndpoint(c)
 	if shouldForwardOpenAIResponsesViaRawChatCompletions(account) {
@@ -1305,6 +1309,9 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 					account.Name, fromModel, fallbackModel, upstreamCode,
 				)
 				continue
+			}
+			if !c.Writer.Written() && probe.rejected(ctx, resp.StatusCode, upstreamMsg) {
+				return nil, unsupportedInputFailover()
 			}
 			if !isClaudeSafeguardForAccount(account, resp.StatusCode, respBody, originalModel, billingModel, upstreamModel) &&
 				s.shouldFailoverOpenAIUpstreamResponse(account, resp.StatusCode, upstreamMsg, respBody) {

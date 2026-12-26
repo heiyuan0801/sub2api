@@ -83,3 +83,13 @@ export const formatUsageOutputRate = (row: Pick<UsageLog,
   }
   return `${(outputTokens * 1000 / durationMs).toFixed(1)} tok/s`
 }
+
+// Estimate generation speed only for streamed text with a measured first token.
+export function formatGenerationRate(row: Pick<UsageLog,
+  'output_tokens' | 'duration_ms' | 'first_token_ms' | 'image_count' | 'image_output_tokens' | 'billing_mode' | 'request_type'
+>): string {
+  if (!['stream', 'ws_v2'].includes(row.request_type || '') || row.output_tokens < 20
+    || !row.first_token_ms || row.first_token_ms <= 0 || !row.duration_ms) return '—'
+  const duration = row.duration_ms - row.first_token_ms
+  return duration >= 200 ? formatUsageOutputRate({ ...row, duration_ms: duration }) : '—'
+}

@@ -847,6 +847,9 @@ func registerChannelRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 	channels := admin.Group("/channels")
 	{
 		channels.GET("", h.Admin.Channel.List)
+		channels.GET("/operations", h.Admin.Channel.Operations)
+		channels.PUT("/operations", h.Admin.Channel.SaveOperations)
+		channels.GET("/pricing-check", h.Admin.Channel.CheckPricing)
 		channels.GET("/model-pricing", h.Admin.Channel.GetModelDefaultPricing)
 		channels.GET("/pricing/sync-models", h.Admin.Channel.SyncPricingModels)
 		channels.GET("/pricing/pool-models", h.Admin.Channel.SyncPoolModels)

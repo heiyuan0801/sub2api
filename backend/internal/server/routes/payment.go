@@ -52,6 +52,7 @@ func RegisterPaymentRoutes(
 		{
 			orders.POST("", paymentHandler.CreateOrder)
 			orders.POST("/verify", paymentHandler.VerifyOrder)
+			orders.POST("/crypto-check", ratelimit.NewRateLimiter(redisClient).Limit("crypto-check", 10, time.Minute), paymentHandler.CheckCrypto)
 			orders.GET("/my", paymentHandler.GetMyOrders)
 			orders.GET("/:id", paymentHandler.GetOrder)
 			orders.GET("/:id/receipt", paymentHandler.GetOrderReceipt)

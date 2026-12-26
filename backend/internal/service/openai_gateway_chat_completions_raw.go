@@ -74,6 +74,10 @@ func (s *OpenAIGatewayService) forwardAsRawChatCompletionsWithStartTime(
 	startTime time.Time,
 ) (*OpenAIForwardResult, error) {
 
+	probe := s.modalityProbe(account, body)
+	if !c.Writer.Written() && probe.skip(ctx) {
+		return nil, unsupportedInputFailover()
+	}
 	// 1. Parse minimal fields needed for routing/billing
 	originalModel := gjson.GetBytes(body, "model").String()
 	if originalModel == "" {
@@ -270,6 +274,9 @@ func (s *OpenAIGatewayService) forwardAsRawChatCompletionsWithStartTime(
 				}
 			}
 			return s.handleChatCompletionsErrorResponse(resp, c, account, billingModel)
+		}
+		if !c.Writer.Written() && probe.rejected(ctx, resp.StatusCode, upstreamMsg) {
+			return nil, unsupportedInputFailover()
 		}
 		if foErr := s.failoverOpenAIUpstreamHTTPError(ctx, c, account, resp, respBody, upstreamMsg, upstreamModel); foErr != nil {
 			return nil, foErr
@@ -605,6 +612,9 @@ func (s *OpenAIGatewayService) bufferRawChatCompletions(
 	observer := upstreamResponseModelObserverFromContext(c)
 	if observer == nil {
 		observer = beginUpstreamResponseModelObservation(c)
+	}
+	if account != nil && account.IsOpenAI() && !c.Writer.Written() && emptyBufferedTurn(respBody) {
+		return nil, newOpenAIResponsesEmptyCompletedFailoverError(c, account, requestID)
 	}
 	observer.ObserveOpenAI(respBody, strings.TrimSpace(gjson.GetBytes(respBody, "type").String()))
 	MarkOpenAIUpstreamSafetyEvent(c, resp.StatusCode, respBody, requestID)

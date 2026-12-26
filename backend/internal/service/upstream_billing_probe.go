@@ -245,6 +245,7 @@ func normalizeUpstreamBillingProbeSettings(settings *UpstreamBillingProbeSetting
 
 // UpstreamBillingProbeService discovers a remote Sub2API billing snapshot.
 type UpstreamBillingProbeService struct {
+	operations         *OperationsService
 	accountRepo        AccountRepository
 	accountTestService *AccountTestService
 	settingService     *SettingService
@@ -300,6 +301,7 @@ func (s *UpstreamBillingProbeService) SetLeaderLock(lockCache LeaderLockCache, d
 
 // ProvideUpstreamBillingProbeService starts the process-wide periodic runner.
 func ProvideUpstreamBillingProbeService(
+	operations *OperationsService,
 	accountRepo AccountRepository,
 	accountTestService *AccountTestService,
 	settingService *SettingService,
@@ -309,6 +311,7 @@ func ProvideUpstreamBillingProbeService(
 ) *UpstreamBillingProbeService {
 	svc := NewUpstreamBillingProbeService(accountRepo, accountTestService, settingService)
 	svc.SetLeaderLock(lockCache, db)
+	svc.operations = operations
 	if cfg.RunsBackgroundJobs() {
 		svc.Start()
 	}
@@ -347,6 +350,14 @@ func (s *UpstreamBillingProbeService) Stop() {
 
 func (s *UpstreamBillingProbeService) runLoop() {
 	defer s.wg.Done()
+	prune := time.NewTicker(24 * time.Hour)
+	defer prune.Stop()
+	cleanup := func() {
+		if s.db != nil {
+			_, _ = s.db.ExecContext(s.parentCtx, "DELETE FROM upstream_asset_samples WHERE bucket<now()-interval '30 days'")
+		}
+	}
+	cleanup()
 	_ = s.RunDue(s.parentCtx)
 	ticker := time.NewTicker(upstreamBillingProbeCycleInterval)
 	defer ticker.Stop()
@@ -354,6 +365,8 @@ func (s *UpstreamBillingProbeService) runLoop() {
 		select {
 		case <-s.parentCtx.Done():
 			return
+		case <-prune.C:
+			cleanup()
 		case <-ticker.C:
 			if err := s.RunDue(s.parentCtx); err != nil {
 				logger.LegacyPrintf("service.upstream_billing_probe", "run_due_failed: err=%v", err)
@@ -437,8 +450,12 @@ func (s *UpstreamBillingProbeService) RunDue(ctx context.Context) error {
 	for i := range due {
 		accountID := due[i].ID
 		group.Go(func() error {
-			if _, probeErr := s.probeScheduledAccount(ctx, accountID, settings.IntervalMinutes); probeErr != nil {
+			if result, probeErr := s.probeScheduledAccount(ctx, accountID, settings.IntervalMinutes); probeErr != nil {
 				logger.LegacyPrintf("service.upstream_billing_probe", "probe_due_failed: account_id=%d err=%v", accountID, probeErr)
+			} else if result != nil && s.operations.Policy(ctx).ProbeBalances {
+				if _, err := s.probeBalance(ctx, accountID, true); err != nil {
+					slog.Warn("scheduled_balance_failed", "account_id", accountID, "error", err)
+				}
 			}
 			return nil
 		})
@@ -910,7 +927,10 @@ func (s *UpstreamBillingProbeService) updateSnapshot(
 	if !ok {
 		return ErrUpstreamBillingProbeUnavailable
 	}
-	return writer.UpdateUpstreamBillingProbeSnapshot(ctx, account, snapshot, rateMultiplier, group)
+	if err := writer.UpdateUpstreamBillingProbeSnapshot(ctx, account, snapshot, rateMultiplier, group); err != nil {
+		return err
+	}
+	return nil
 }
 
 func parseUpstreamBillingProbeResponse(body []byte) (map[string]any, error) {

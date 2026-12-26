@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-4">
+  <div class="mx-auto w-full max-w-[620px] space-y-3.5">
     <!-- ═══ Terminal States: show result, user clicks to return ═══ -->
 
     <!-- Success -->
@@ -172,30 +172,33 @@
 
     <!-- QR Code Mode -->
     <template v-else-if="showQRCode">
-      <div class="card p-6">
+      <div class="rounded-2xl border bg-card p-6 shadow-sm">
         <div class="flex flex-col items-center space-y-4">
-          <p class="text-lg font-semibold text-gray-900 dark:text-white">{{ scanTitle }}</p>
-          <div :class="['relative rounded-lg border-2 p-4', qrBorderClass]">
-            <canvas ref="qrCanvas" class="mx-auto"></canvas>
+          <p class="text-base font-semibold text-gray-900 dark:text-white">{{ scanTitle }}</p>
+          <div v-if="!qrFailed" :class="['relative max-w-full rounded-2xl border-2 p-4', qrBorderClass]">
+            <canvas ref="qrCanvas" class="mx-auto !h-auto max-w-full"></canvas>
             <!-- Brand logo overlay -->
             <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <span :class="['rounded-full p-2 shadow ring-2 ring-white', qrLogoBgClass]">
+              <img v-if="isCrypto" :src="cryptoIcon" class="h-9 w-9 rounded-full bg-white ring-2 ring-white" alt="" />
+              <span v-else :class="['rounded-full p-2 shadow ring-2 ring-white', qrLogoBgClass]">
                 <img :src="qrLogoIcon" alt="" class="h-5 w-5 brightness-0 invert" />
               </span>
             </div>
           </div>
-          <p v-if="scanHint" class="text-center text-sm text-gray-500 dark:text-gray-400">{{ scanHint }}</p>
-          <button v-if="payUrl" class="btn btn-secondary text-sm" @click="reopenPopup">
-            {{ t('payment.qr.openPayWindow') }}
+          <p v-if="qrFailed" class="text-sm text-destructive">{{ t('payment.qr.renderFailed') }}</p>
+          <p v-else-if="scanHint" class="text-center text-sm text-gray-500 dark:text-gray-400">{{ scanHint }}</p>
+          <button v-if="payUrl && (qrFailed || isCrypto)" class="btn btn-secondary text-sm" @click="openHere">
+            {{ t('payment.qr.openHere') }}
           </button>
         </div>
       </div>
-      <div class="card p-4 text-center">
+      <div class="rounded-2xl border bg-card p-4 text-center shadow-sm">
         <p class="text-sm text-gray-500 dark:text-gray-400">{{ t('payment.qr.expiresIn') }}</p>
         <p class="mt-1 text-2xl font-bold tabular-nums text-gray-900 dark:text-white">{{ countdownDisplay }}</p>
         <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">{{ t('payment.qr.waitingPayment') }}</p>
       </div>
-      <button class="btn btn-secondary w-full" :disabled="cancelling" @click="handleCancel">
+      <CryptoOrderCheck v-if="isCrypto && outTradeNo" :trade="outTradeNo" @checked="pollStatus" />
+      <button class="btn btn-secondary w-full !rounded-2xl" :disabled="cancelling" @click="handleCancel">
         {{ cancelling ? t('common.processing') : t('payment.qr.cancelOrder') }}
       </button>
     </template>
@@ -234,8 +237,10 @@ import { currencySymbol, formatPaymentAmount, normalizePaymentCurrency } from '@
 import type { PaymentOrder } from '@/types/payment'
 import Icon from '@/components/icons/Icon.vue'
 import QRCode from 'qrcode'
+import CryptoOrderCheck from './CryptoOrderCheck.vue'
 import alipayIcon from '@/assets/icons/alipay.svg'
 import wxpayIcon from '@/assets/icons/wxpay.svg'
+import cryptoIcon from '@/assets/icons/bepusdt.svg'
 import paymentIcon from '@/assets/icons/payment.svg'
 import {
   createAlipayDeepLinkLauncher,
@@ -296,12 +301,18 @@ let alipayLauncher: AlipayDeepLinkLauncher | null = null
 const VERIFY_RETRY_INTERVAL_MS = 15000
 const VERIFY_RETRY_MAX_ATTEMPTS = 6
 
+const isCrypto = computed(() => props.paymentType === 'bepusdt')
+const qrFailed = ref(false)
+function openHere() {
+  if (props.payUrl && /^https?:\/\//i.test(props.payUrl)) window.location.assign(props.payUrl)
+}
 const isAlipay = computed(() => isBuiltInAlipayMethod(props.paymentType))
 const isWxpay = computed(() => isBuiltInWxpayMethod(props.paymentType))
 const isMobileAlipayDeepLink = computed(() => props.mobileAlipayDeepLink === true && isAlipay.value && !!qrUrl.value)
 const showQRCode = computed(() => !!qrUrl.value && (!isMobileAlipayDeepLink.value || deepLinkFallbackVisible.value))
 
 const qrBorderClass = computed(() => {
+  if (isCrypto.value) return 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/30'
   if (isAlipay.value) return 'border-[#00AEEF] bg-blue-50 dark:border-[#00AEEF]/70 dark:bg-blue-950/20'
   if (isWxpay.value) return 'border-[#2BB741] bg-green-50 dark:border-[#2BB741]/70 dark:bg-green-950/20'
   return 'border-gray-200 bg-white dark:border-dark-600 dark:bg-dark-800'
@@ -320,12 +331,14 @@ const qrLogoIcon = computed(() => {
 })
 
 const scanTitle = computed(() => {
+  if (isCrypto.value) return t('payment.qr.cryptoTitle')
   if (isAlipay.value) return t('payment.qr.scanAlipay')
   if (isWxpay.value) return t('payment.qr.scanWxpay')
   return t('payment.qr.scanToPay')
 })
 
 const scanHint = computed(() => {
+  if (isCrypto.value) return t('payment.qr.cryptoHint')
   if (isAlipay.value) return t('payment.qr.scanAlipayHint')
   if (isWxpay.value) return t('payment.qr.scanWxpayHint')
   return ''
@@ -366,10 +379,13 @@ function setOutcome(next: PaymentOutcome) {
 async function renderQR() {
   await nextTick()
   if (!showQRCode.value || !qrCanvas.value || !qrUrl.value) return
-  await QRCode.toCanvas(qrCanvas.value, qrUrl.value, {
-    width: 220, margin: 2,
-    errorCorrectionLevel: 'M',
-  })
+  try {
+    await QRCode.toCanvas(qrCanvas.value, qrUrl.value, {
+      width: 220, margin: 4, errorCorrectionLevel: 'H',
+    })
+  } catch {
+    qrFailed.value = true
+  }
 }
 
 function updateDeepLinkState(state: AlipayDeepLinkState) {

@@ -100,7 +100,7 @@ describe('PaymentStatusPanel', () => {
     expect(wrapper.emitted('success')).toHaveLength(1)
   })
 
-  it('shows reopen button in QR mode when payUrl is also available', async () => {
+  it('keeps the original QR in the checkout when both payment references exist', async () => {
     const openSpy = vi.spyOn(window, 'open').mockReturnValue({ closed: false } as Window)
 
     const wrapper = mount(PaymentStatusPanel, {
@@ -120,15 +120,11 @@ describe('PaymentStatusPanel', () => {
     })
 
     await flushPromises()
-    expect(wrapper.text()).toContain('payment.qr.openPayWindow')
-
-    await wrapper.get('button.btn.btn-secondary.text-sm').trigger('click')
-    expect(openSpy).toHaveBeenCalledWith(
-      'https://pay.example.com/session/42',
-      'paymentPopup',
-      expect.any(String),
-    )
-
+    expect(wrapper.find('canvas').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('payment.qr.openPayWindow')
+    expect(wrapper.text()).toContain('payment.qr.cancelOrder')
+    expect(openSpy).not.toHaveBeenCalled()
+    wrapper.unmount()
     openSpy.mockRestore()
   })
 

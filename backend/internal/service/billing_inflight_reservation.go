@@ -505,7 +505,7 @@ func logInflightUnpriced(model string, groupID *int64) {
 	if groupID != nil {
 		gid = *groupID
 	}
-	logger.LegacyPrintf("service.billing_cache", "Warning: inflight reservation cannot price model=%q group=%d; request admitted without reservation (fail-open, throttled log)", model, gid)
+	logger.LegacyPrintf("service.billing_cache", "Warning: inflight reservation cannot price model=%q group=%d; check configured unpriced policy (throttled log)", model, gid)
 }
 
 // inflightBillingModelCandidates 与计费路径一致地挑选计费模型：
@@ -835,6 +835,9 @@ func (d inflightEstimateDeps) estimate(ctx context.Context, apiKey *APIKey, req 
 	}
 	best := d.estimateForContext(ctx, apiKey, req, textRate, imageRate, composite)
 	if best <= 0 {
+		if d.zeroPriceConfigured(ctx, apiKey, req.Model) {
+			return 0, true
+		}
 		logInflightUnpriced(req.Model, apiKey.GroupID)
 		return 0, false
 	}

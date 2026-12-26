@@ -222,6 +222,15 @@ export function decidePaymentLaunch(
   const effectiveMobile = (context.forceQRCode && !context.mobilePrecreateDeepLink && visibleMethod === 'alipay')
     ? false
     : context.isMobile
+  // A hosted checkout URL can itself be scanned when the provider does
+  // not issue a native payload. Never turn OAuth/Stripe credentials into QR codes.
+  if (!effectiveMobile && !context.isWechatBrowser && ['alipay', 'wxpay', 'bepusdt'].includes(visibleMethod)) {
+    const qrCode = baseState.qrCode || (/^https?:\/\//i.test(baseState.payUrl) ? baseState.payUrl : '')
+    if (qrCode) {
+      const paymentState = { ...baseState, qrCode, paymentMode: 'qrcode' }
+      return { kind: 'qr_waiting', paymentState, recovery: paymentState }
+    }
+  }
   const prefersRedirect = normalizedPaymentMode === 'redirect'
     || normalizedPaymentMode === 'popup'
     || (effectiveMobile && !!baseState.payUrl)

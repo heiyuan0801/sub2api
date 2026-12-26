@@ -659,6 +659,12 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/admin/upstream-assets',
+    name: 'AdminUpstreamAssets',
+    component: () => import('@/views/admin/OperationsView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, title: 'Upstream assets', titleKey: 'upstreamAssets.title' }
+  },
+  {
     path: '/admin/cluster',
     name: 'AdminCluster',
     component: () => import('@/views/admin/ClusterView.vue'),

@@ -143,21 +143,22 @@ describe('decidePaymentLaunch', () => {
     expect(decision.paymentState.paymentEnv).toBe('demo')
   })
 
-  it('keeps hosted redirect metadata for recovery flows', () => {
+  it.each(['wxpay', 'alipay', 'bepusdt'])('renders hosted %s as an inline QR and persists it', (method) => {
     const decision = decidePaymentLaunch(createOrderResult({
       pay_url: 'https://pay.example.com/session/abc',
       payment_mode: 'popup',
       resume_token: 'resume-2',
       out_trade_no: 'sub2_abc',
     }), {
-      visibleMethod: 'wxpay',
+      visibleMethod: method,
       orderType: 'balance',
       isMobile: false,
     })
 
-    expect(decision.kind).toBe('redirect_waiting')
+    expect(decision.kind).toBe('qr_waiting')
     expect(decision.paymentState.payUrl).toBe('https://pay.example.com/session/abc')
-    expect(decision.recovery.paymentMode).toBe('popup')
+    expect(decision.recovery.qrCode).toBe(decision.paymentState.payUrl)
+    expect(decision.recovery.paymentMode).toBe('qrcode')
     expect(decision.recovery.outTradeNo).toBe('sub2_abc')
     expect(decision.recovery.resumeToken).toBe('resume-2')
   })

@@ -61,6 +61,7 @@
                   >
                     ${{ Number.isFinite(user?.balance) ? user!.balance.toFixed(2) : '0.00' }}
                   </p>
+                  <BalanceRunway />
                 </div>
               </div>
             </div>
@@ -352,6 +353,7 @@ import { isMobileDevice } from '@/utils/device'
 import { hasPeakRate, formatPeakRateWindow, serverTimezoneLabel, type PeakRateFields } from '@/utils/peak-rate'
 import type { SubscriptionPlan, CheckoutInfoResponse, CreateOrderResult, OrderType } from '@/types/payment'
 import { formatBalanceRechargeMultiplier, formatRechargeBonusNumber, hasActiveFirstRechargeBonus, normalizeFirstRechargeBonusMode, normalizeRechargeBonusMode, normalizeRechargeBonusTiers, quoteRechargeBonus, roundRechargeAmount, type FirstRechargeBonusOption } from '@/utils/rechargeBonus'
+import BalanceRunway from '@/components/payment/BalanceRunway.vue'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import AmountInput from '@/components/payment/AmountInput.vue'
 import AutoTopUpCard from '@/components/payment/AutoTopUpCard.vue'
