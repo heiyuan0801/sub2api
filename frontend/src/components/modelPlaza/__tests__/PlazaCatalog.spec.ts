@@ -30,15 +30,25 @@ function group(id: number, platform: string, name: string): ModelPlazaGroup {
 function catalog() {
   return mount(PlazaCatalog, {
     props: { loading: false, response: { description: '', groups: [group(1, 'openai', 'gpt-test'), group(2, 'gemini', 'gemini-test')] } },
-    global: { stubs: { RouterLink: true, PlazaModelPricingTable: true, PlazaGroupSection: true, PlatformIcon: true, Icon: true } }
+    global: {
+      stubs: {
+        RouterLink: true,
+        PlazaModelPerformance: { props: ['initialGroupId'], template: '<div data-testid="performance-group">{{ initialGroupId }}</div>' },
+        PlazaModelPricingTable: true,
+        PlazaGroupSection: true,
+        PlatformIcon: true,
+        Icon: true,
+      },
+    },
   })
 }
 
 describe('PlazaCatalog provider navigation', () => {
   it('opens model details with the three tabs and all matching groups despite a catalog search', async () => {
     const wrapper = catalog()
+    const peakGroup = { ...group(1, 'openai', 'gpt-test'), peak_rate_enabled: true }
     await wrapper.setProps({
-      response: { description: '', groups: [group(1, 'openai', 'gpt-test'), group(2, 'openai', 'gpt-test'), group(3, 'gemini', 'gpt-test')] }
+      response: { description: '', groups: [peakGroup, group(2, 'openai', 'gpt-test'), group(3, 'gemini', 'gpt-test')] }
     })
     const showModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal')
     Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: vi.fn() })
@@ -57,6 +67,12 @@ describe('PlazaCatalog provider navigation', () => {
       const overview = wrapper.getComponent(PlazaModelOverview)
       expect(overview.props('groups').map(item => item.id)).toEqual([1, 2])
       expect(overview.getComponent(Select).props('modelValue')).toBe(2)
+      expect(dialog.get('.model-billing').text()).toBe('publicSite.models.tokenBilling')
+      overview.getComponent(Select).vm.$emit('update:modelValue', 1)
+      await nextTick()
+      expect(dialog.get('.model-billing').text()).toBe('publicSite.modelDetail.dynamicBilling')
+      await dialog.findAll('[role="tab"]')[1].trigger('click')
+      expect(dialog.get('[data-testid="performance-group"]').text()).toBe('1')
       await dialog.get('.model-close').trigger('click')
       expect(wrapper.find('.model-detail').exists()).toBe(false)
     } finally {
@@ -101,7 +117,7 @@ describe('PlazaCatalog provider navigation', () => {
     expect(vendorButtons.map(button => button.text())).toEqual(['publicSite.models.allProviders', 'Gemini', 'OpenAI'])
     await vendorButtons[2].trigger('click')
     expect(wrapper.findAll('.offer-detail').map(node => node.text())).toEqual(['gpt-test'])
-    expect(wrapper.get('tbody').text()).toContain('Group 1')
+    expect(wrapper.get('.group-heading h3').text()).toBe('Group 1')
     expect(wrapper.get('.catalog-totals').findAll('dd').map(node => node.text())).toEqual(['1', '1', '1'])
   })
 
@@ -166,7 +182,7 @@ describe('PlazaCatalog provider navigation', () => {
 
     const rows = wrapper.findAll('tbody tr')
     expect(rows).toHaveLength(3)
-    expect(rows[0].text()).toContain('Group 1')
+    expect(wrapper.findAll('.group-heading h3').map(heading => heading.text())).toEqual(['Group 1', 'Group 3', 'Group 2'])
     expect(rows[0].findAll('.offer-price .quote-value').map(node => node.text())).toEqual(['$0.50', '$1.00', '$0.00'])
     expect(rows[0].findAll('.offer-price .quote-discounted-original').map(node => node.text())).toEqual(['$1.00', '$2.00'])
     expect(rows[0].findAll('.offer-price .quote-label').map(node => node.text())).toEqual([
@@ -175,13 +191,84 @@ describe('PlazaCatalog provider navigation', () => {
     expect(rows[1].get('.offer-unit .quote-value').text()).toBe('$0.01')
     expect(rows[1].get('.offer-unit .quote-discounted-original').text()).toBe('$0.04')
     expect(rows[1].get('.offer-unit small').text()).toBe('modelPlaza.table.perUnitImage')
-    expect(rows[1].findAll('.offer-price').map(node => node.text())).toEqual(['—', '—', '—'])
-    expect(wrapper.get('thead').text()).toContain('publicSite.market.unitPrice')
+    expect(rows[1].findAll('.offer-price')).toHaveLength(0)
+    expect(wrapper.findAll('thead')[1].text()).toContain('publicSite.market.unitPrice')
+    expect(wrapper.findAll('thead')[0].text()).not.toContain('publicSite.market.unitPrice')
     expect(rows[2].findAll('.offer-price .quote-value').map(node => node.text())).toEqual(['$2.00', '$4.00', '$0.00'])
     expect(rows[2].findAll('.offer-price .quote-label').map(node => node.text())).toEqual([
       'publicSite.market.appliedPrice', 'publicSite.market.appliedPrice',
     ])
     expect(rows[2].find('.quote-discounted-original').exists()).toBe(false)
+  })
+
+  it('keeps each DeepSeek group and its price in both views, with the same selection as the group filter', async () => {
+    const low = { ...group(56, 'deepseek', 'deepseek-v4-pro'), name: 'DEEPSEEK低价', rate_multiplier: 0.25 }
+    const standard = { ...group(47, 'deepseek', 'deepseek-v4-pro'), name: 'DeepSeek 管key' }
+    for (const item of [low, standard]) {
+      item.models[0].pricing = {
+        billing_mode: 'token', input_price: 1e-6, output_price: 2e-6, cache_read_price: 0, cache_write_price: null,
+        image_input_price: null, image_output_price: null, per_request_price: null, intervals: [],
+      }
+    }
+    const wrapper = catalog()
+    await wrapper.setProps({ embedded: true, response: { description: '', groups: [standard, low, group(13, 'openai', 'gpt-test')] } })
+    await wrapper.findAll('.provider-navigation button').find(button => button.text() === 'DeepSeek')!.trigger('click')
+    const headings = () => wrapper.findAll('.group-heading h3').map(node => node.text())
+    expect(headings()).toEqual([low.name, standard.name])
+    expect(wrapper.findAll('.catalog-group').map(section => section.get('.offer-price .quote-value').text())).toEqual(['$0.25', '$1.00'])
+    expect(wrapper.findAll('.catalog-stat dd').map(node => node.text())).toEqual(['1', '1', '2'])
+    await wrapper.get('[aria-label="publicSite.models.cardView"]').trigger('click')
+    expect(wrapper.findAll('.card-group').map(node => node.text())).toEqual([low.name, standard.name])
+    expect(wrapper.findAll('.catalog-card').map(card => card.get('.quote-value').text())).toEqual(['$0.25', '$1.00'])
+    const filter = wrapper.findAllComponents(Select).find(select => select.props('ariaLabel') === 'publicSite.models.group')!
+    await wrapper.findAll('.group-navigation button').find(button => button.text() === standard.name)!.trigger('click')
+    expect(filter.props('modelValue')).toBe(standard.id)
+    expect(headings()).toEqual([standard.name])
+    filter.vm.$emit('update:modelValue', low.id)
+    await nextTick()
+    expect(wrapper.get('.group-navigation button[aria-pressed="true"]').text()).toBe(low.name)
+    await wrapper.get('.group-navigation button').trigger('click')
+    expect(headings()).toEqual([low.name, standard.name])
+    await wrapper.findAll('.group-navigation button')[1].trigger('click')
+    await wrapper.get('.provider-navigation button').trigger('click')
+    expect(filter.props('modelValue')).toBe('all')
+    expect(headings()).toHaveLength(3)
+    await wrapper.findAll('.provider-navigation button').find(button => button.text() === 'OpenAI')!.trigger('click')
+    expect(wrapper.find('.group-navigation').exists()).toBe(false)
+    expect(headings()).toEqual(['Group 13'])
+  })
+
+  it('keeps small groups intact when paginating and preserves the current page across view changes', async () => {
+    const first = group(1, 'deepseek', 'shared')
+    const second = group(2, 'deepseek', 'shared')
+    first.models.push(...Array.from({ length: 22 }, (_, i) => ({ ...first.models[0], name: `test-${i}` })))
+    second.models.push({ ...second.models[0], name: 'other' })
+    const wrapper = catalog()
+    await wrapper.setProps({ response: { description: '', groups: [first, second] } })
+    expect(wrapper.findAll('.offer-detail')).toHaveLength(23)
+    await wrapper.get('[aria-label="pagination.next"]').trigger('click')
+    expect(wrapper.get('.group-heading h3').text()).toBe(second.name)
+    expect(wrapper.findAll('.offer-detail').map(node => node.text())).toEqual(['shared', 'other'])
+    await wrapper.get('[aria-label="publicSite.models.cardView"]').trigger('click')
+    expect(wrapper.findAll('.card-group').map(node => node.text())).toEqual([second.name, second.name])
+    await wrapper.get('input[type="search"]').setValue('shared')
+    expect(wrapper.findAll('.catalog-card')).toHaveLength(2)
+    expect(wrapper.find('.catalog-pagination').exists()).toBe(false)
+  })
+
+  it('keeps the group on each offer when sorting across groups', async () => {
+    const first = group(1, 'deepseek', 'shared')
+    const second = group(2, 'deepseek', 'shared')
+    second.models.push({ ...second.models[0], name: 'a-first' })
+    const wrapper = catalog()
+    await wrapper.setProps({ response: { description: '', groups: [first, second] } })
+    const sort = wrapper.findAllComponents(Select).find(select => select.props('ariaLabel') === 'publicSite.market.sort')!
+    sort.vm.$emit('update:modelValue', 'name')
+    await nextTick()
+    expect(wrapper.findAll('.offer-detail').map(node => node.text())).toEqual(['a-first', 'shared', 'shared'])
+    expect(wrapper.findAll('tbody tr').map(row => row.findAll('td')[1].text())).toEqual([second.name, first.name, second.name])
+    await wrapper.get('[aria-label="publicSite.models.cardView"]').trigger('click')
+    expect(wrapper.findAll('.card-group').map(node => node.text())).toEqual([second.name, first.name, second.name])
   })
 
   it('identifies the per-second video tier used in market and detail summaries', async () => {

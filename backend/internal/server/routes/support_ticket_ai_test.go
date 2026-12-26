@@ -71,6 +71,10 @@ func TestSupportTicketAIRoutes(t *testing.T) {
 	const user = "/support/tickets"
 	const admin = "/admin/support/tickets"
 	const jwt = service.AuditAuthMethodJWT
+	// 旧版单一管理密钥没有可独立授权的 Principal。
+	call("GET", admin, service.AuditAuthMethodAdminAPIKey, "", http.StatusForbidden)
+	call("POST", admin+"/18/messages", service.AuditAuthMethodAdminAPIKey, `{"body":"reply"}`, http.StatusForbidden)
+	call("POST", admin+"/18/close", service.AuditAuthMethodAdminAPIKey, "", http.StatusForbidden)
 	call("GET", user+"/ai", "", "", http.StatusUnauthorized)
 	call("GET", admin+"/ai", "api_key", "", http.StatusForbidden)
 	call("POST", admin+"/ai/test", "api_key", "{}", http.StatusForbidden)

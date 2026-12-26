@@ -10,6 +10,10 @@ A tag push is rejected in `prepare`, before anything is built or published, unle
 
 All build jobs use the commit resolved by `prepare`, including a manual release's selected tag. Helper scripts come from the workflow revision and are passed as a run-local artifact, so older application tags do not need to contain the new scripts. The workflow serializes release runs to prevent simultaneous updates to moving image tags.
 
+## Linux amd64 server release
+
+End the subject of an annotated version tag with `[linux-amd64-only]` to publish just the Linux amd64 server archive and `checksums.txt`. Put the release notes in the tag body. This mode uses the same embedded frontend, version check and archive verification as a full release. It skips other platforms and container images. Ordinary tags and dry runs retain their existing behavior.
+
 ## Validate without publication
 
 From a branch containing this workflow:

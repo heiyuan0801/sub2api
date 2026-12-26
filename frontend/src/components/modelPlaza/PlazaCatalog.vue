@@ -40,11 +40,31 @@
           <span v-for="idx in 4" :key="idx" class="provider-chip-skeleton catalog-skeleton-box" />
         </div>
         <nav v-else-if="!loading && !error && platforms.length" class="provider-navigation" :aria-label="t('publicSite.models.provider')">
-          <button type="button" :aria-pressed="selectedPlatform === 'all'" @click="selectedPlatform = 'all'">{{ t('publicSite.models.allProviders') }}</button>
-          <button v-for="platform in platforms" :key="platform" type="button" :aria-pressed="selectedPlatform === platform" @click="selectedPlatform = platform">
+          <button type="button" :aria-pressed="selectedPlatform === 'all'" @click="selectPlatform('all')">{{ t('publicSite.models.allProviders') }}</button>
+          <button v-for="platform in platforms" :key="platform" type="button" :aria-pressed="selectedPlatform === platform" @click="selectPlatform(platform)">
             <PlatformIcon :platform="platform as GroupPlatform" size="sm" />{{ platformLabel(platform) }}
           </button>
         </nav>
+        <div
+          v-if="!loading && !error && selectedPlatform !== 'all' && facetGroups.length > 1"
+          class="group-navigation"
+          role="group"
+          :aria-label="t('publicSite.models.group')"
+        >
+          <span class="group-navigation-label">{{ t('publicSite.models.group') }}</span>
+          <button type="button" :aria-pressed="selectedGroupId === 'all'" @click="selectedGroupId = 'all'">
+            {{ t('publicSite.models.allGroups') }}
+          </button>
+          <button
+            v-for="group in facetGroups"
+            :key="group.id"
+            type="button"
+            :aria-pressed="selectedGroupId === group.id"
+            @click="selectedGroupId = group.id"
+          >
+            {{ group.name }}
+          </button>
+        </div>
         <div
           v-if="!embedded && !loading && !error && platforms.length"
           class="provider-hub-strip"
@@ -97,7 +117,7 @@
         </div>
         <div v-else-if="!loading && !error" class="catalog-toolbar">
           <h2 id="catalog-results-title" ref="resultsTitle" tabindex="-1" class="model-count" aria-live="polite">
-            {{ viewMode === 'cards' ? t('publicSite.models.modelCount', { count: n(uniqueModelCount) }) : t('publicSite.market.offerCount', { count: n(entries.length) }) }}
+            {{ t('publicSite.market.offerCount', { count: n(entries.length) }) }}
           </h2>
           <div class="summary-actions">
             <Select
@@ -162,126 +182,146 @@
             <p>{{ filtersActive ? t('modelPlaza.noSearchResult') : t('modelPlaza.empty') }}</p>
             <Button v-if="filtersActive" variant="outline" size="sm" @click="resetFilters">{{ t('publicSite.models.clearFilters') }}</Button>
           </div>
-          <div v-else-if="viewMode === 'cards'" class="catalog-grid">
-            <article v-for="{ entry, groupCount } in visibleCards" :key="entry.key" class="catalog-card">
-              <div class="market-card-heading">
-                <button type="button" class="card-main" @click="selectedEntry = entry">
-                  <span class="card-brand"><PlatformIcon :platform="entry.model.platform as GroupPlatform" size="md" /></span>
-                  <h3>{{ entry.model.name }}</h3>
-                </button>
-                <button type="button" class="market-copy" :aria-label="t('publicSite.models.copyNameLabel', { model: entry.model.name })" :title="t('publicSite.models.copyName')" @click="copyToClipboard(entry.model.name)"><Icon name="copy" size="sm" /></button>
+          <section
+            v-for="{ group, offers, hasTokenOffers, hasUnitOffers } in visibleSections"
+            :key="group?.id ?? 'comparison'"
+            class="catalog-section"
+            :class="{ 'catalog-group': group }"
+            :aria-labelledby="group ? `catalog-group-${group.id}` : 'catalog-results-title'"
+          >
+            <header v-if="group" class="catalog-group-header">
+              <span class="group-brand"><PlatformIcon :platform="group.platform as GroupPlatform" size="md" aria-hidden="true" /></span>
+              <div class="group-info">
+                <div class="group-heading">
+                  <h3 :id="`catalog-group-${group.id}`">{{ group.name }}</h3>
+                  <GroupDisplayTags :tags="group.display_tags" :custom-tags="group.custom_display_tags" />
+                  <span v-if="group.is_exclusive" class="offer-dynamic">{{ t('modelPlaza.badges.exclusive') }}</span>
+                  <span v-if="group.subscription_type === 'subscription'" class="offer-dynamic">{{ t('modelPlaza.badges.subscription') }}</span>
+                </div>
+                <p v-if="group.description && group.description !== group.name">{{ group.description }}</p>
               </div>
-              <div class="card-badges">
-                <span>{{ platformLabel(entry.model.platform) }}</span><span>{{ modeLabel(entry.prices.mode) }}</span>
-                <span v-if="entry.model.time_pricing?.periods.length || entry.group.peak_rate_enabled">{{ t('publicSite.modelDetail.dynamicBilling') }}</span>
-                <span v-if="entry.group.is_exclusive">{{ t('publicSite.models.exclusive') }}</span>
-              </div>
-              <p class="card-description">{{ entry.group.description || entry.group.name }}</p>
-              <dl class="market-metrics">
-                <template v-if="entry.prices.mode === BILLING_MODE_TOKEN">
-                  <div v-for="column in tokenColumns" :key="column.key">
-                    <dt>{{ t(column.label) }}</dt>
+              <span class="group-model-count">{{ t('publicSite.models.modelCount', { count: n(group.models.length) }) }}</span>
+            </header>
+            <div v-if="viewMode === 'cards'" class="catalog-grid">
+              <article v-for="entry in offers" :key="entry.key" class="catalog-card">
+                <div class="market-card-heading">
+                  <button type="button" class="card-main" @click="selectedEntry = entry">
+                    <span class="card-brand"><PlatformIcon :platform="entry.model.platform as GroupPlatform" size="md" /></span>
+                    <h3>{{ entry.model.name }}</h3>
+                  </button>
+                  <button type="button" class="market-copy" :aria-label="t('publicSite.models.copyNameLabel', { model: entry.model.name })" :title="t('publicSite.models.copyName')" @click="copyToClipboard(entry.model.name)"><Icon name="copy" size="sm" /></button>
+                </div>
+                <div class="card-badges">
+                  <span>{{ platformLabel(entry.model.platform) }}</span><span>{{ modeLabel(entry.prices.mode) }}</span>
+                  <span v-if="entry.model.time_pricing?.periods.length || entry.group.peak_rate_enabled">{{ t('publicSite.modelDetail.dynamicBilling') }}</span>
+                  <span v-if="!group && entry.group.is_exclusive">{{ t('publicSite.models.exclusive') }}</span>
+                </div>
+                <p v-if="!group && entry.group.description" class="card-description">{{ entry.group.description }}</p>
+                <dl class="market-metrics">
+                  <template v-if="entry.prices.mode === BILLING_MODE_TOKEN">
+                    <div v-for="column in tokenColumns" :key="column.key">
+                      <dt>{{ t(column.label) }} <small v-if="entry.prices[column.key] != null">{{ t('publicSite.modelDetail.perMillionTokens') }}</small></dt>
+                      <dd>
+                        <PlazaPriceQuote :base-price="entry.prices.base[column.key]" :price="entry.prices[column.key]" :scale="1_000_000" />
+                      </dd>
+                    </div>
+                  </template>
+                  <div v-else>
+                    <dt>{{ billingLabel(entry.model) }}<template v-if="entry.prices.requestTierLabel"> · {{ entry.prices.requestTierLabel }}</template></dt>
                     <dd>
-                      <PlazaPriceQuote :base-price="entry.prices.base[column.key]" :price="entry.prices[column.key]" :scale="1_000_000" />
-                      <small v-if="entry.prices[column.key] != null">/M</small>
+                      <PlazaPriceQuote :base-price="entry.prices.base.request" :price="entry.prices.request" />
+                      <small v-if="entry.prices.request != null">{{ t(unitPriceSuffixKey(entry.prices.mode)) }}</small>
                     </dd>
                   </div>
-                </template>
-                <div v-else>
-                  <dt>{{ billingLabel(entry.model) }}<template v-if="entry.prices.requestTierLabel"> · {{ entry.prices.requestTierLabel }}</template></dt>
-                  <dd>
-                    <PlazaPriceQuote :base-price="entry.prices.base.request" :price="entry.prices.request" />
-                    <small v-if="entry.prices.request != null">{{ t(unitPriceSuffixKey(entry.prices.mode)) }}</small>
-                  </dd>
-                </div>
-                <div class="metric-meta"><dt>{{ t(showRate ? 'publicSite.models.rate' : 'publicSite.market.billing') }}</dt><dd>{{ showRate ? entryRate(entry) + 'x' : billingLabel(entry.model) }}</dd></div>
-              </dl>
-              <footer class="card-footer">
-                <span class="card-group" :title="entry.group.name">{{ entry.group.name }}<template v-if="groupCount > 1"> · {{ t('publicSite.models.groupCount', { count: groupCount }) }}</template></span>
-                <div class="card-footer-actions">
-                  <RouterLink
-                    :to="modelPagePath(entry.model.name)"
-                    class="card-page-link"
-                    data-testid="card-model-link"
-                    :aria-label="t('publicSite.modelPage.openDedicatedPage', { model: entry.model.name })"
-                    @pointerenter="prefetchPath(modelPagePath(entry.model.name))"
-                    @focus="prefetchPath(modelPagePath(entry.model.name))"
-                  >
-                    {{ t('publicSite.modelPage.pageLink') }}
-                    <Icon name="externalLink" size="xs" aria-hidden="true" />
-                  </RouterLink>
-                  <button type="button" :aria-label="t('publicSite.models.priceDetailsLabel', { model: entry.model.name })" @click="selectedEntry = entry">{{ t('publicSite.market.details') }} <Icon name="arrowRight" size="xs" /></button>
-                </div>
-              </footer>
-              <GroupDisplayTags :tags="entry.group.display_tags" :custom-tags="entry.group.custom_display_tags" class="mt-2" />
-            </article>
-          </div>
-          <div v-else class="catalog-table-scroll" tabindex="0" role="region" aria-labelledby="catalog-results-title">
-            <table class="catalog-table" :class="{ 'catalog-table-units': !hasTokenOffers, 'catalog-table-mixed': hasTokenOffers && hasUnitOffers }">
-              <thead>
-                <tr>
-                  <th scope="col">{{ t('publicSite.modelDetail.modelId') }}</th>
-                  <th scope="col">{{ t('publicSite.models.provider') }}</th>
-                  <th scope="col">{{ t('publicSite.models.group') }}</th>
-                  <template v-if="hasTokenOffers">
-                    <th v-for="column in tokenColumns" :key="column.key" scope="col" class="catalog-number">
-                      {{ t(column.label) }}
-                      <small>{{ t('publicSite.modelDetail.perMillionTokens') }}</small>
+                  <div class="metric-meta"><dt>{{ t(showRate ? 'publicSite.models.rate' : 'publicSite.market.billing') }}</dt><dd>{{ showRate ? entryRate(entry) + 'x' : billingLabel(entry.model) }}</dd></div>
+                </dl>
+                <footer class="card-footer">
+                  <span class="card-group">{{ entry.group.name }}</span>
+                  <div class="card-footer-actions">
+                    <RouterLink
+                      :to="modelPagePath(entry.model.name)"
+                      class="card-page-link"
+                      data-testid="card-model-link"
+                      :aria-label="t('publicSite.modelPage.openDedicatedPage', { model: entry.model.name })"
+                      @pointerenter="prefetchPath(modelPagePath(entry.model.name))"
+                      @focus="prefetchPath(modelPagePath(entry.model.name))"
+                    >
+                      {{ t('publicSite.modelPage.pageLink') }}
+                      <Icon name="externalLink" size="xs" aria-hidden="true" />
+                    </RouterLink>
+                    <button type="button" :aria-label="t('publicSite.models.priceDetailsLabel', { model: entry.model.name })" @click="selectedEntry = entry">{{ t('publicSite.market.details') }} <Icon name="arrowRight" size="xs" /></button>
+                  </div>
+                </footer>
+                <GroupDisplayTags v-if="!group" :tags="entry.group.display_tags" :custom-tags="entry.group.custom_display_tags" class="mt-2" />
+              </article>
+            </div>
+            <div v-else class="catalog-table-scroll" tabindex="0" role="region" :aria-labelledby="group ? `catalog-group-${group.id}` : 'catalog-results-title'">
+              <table class="catalog-table" :class="{ 'catalog-table-units': !hasTokenOffers, 'catalog-table-mixed': hasTokenOffers && hasUnitOffers }">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ t('publicSite.modelDetail.modelId') }}</th>
+                    <th scope="col">{{ t('publicSite.models.provider') }}</th>
+                    <th v-if="!group" scope="col">{{ t('publicSite.models.group') }}</th>
+                    <template v-if="hasTokenOffers">
+                      <th v-for="column in tokenColumns" :key="column.key" scope="col" class="catalog-number">
+                        {{ t(column.label) }}
+                        <small>{{ t('publicSite.modelDetail.perMillionTokens') }}</small>
+                      </th>
+                    </template>
+                    <th v-if="hasUnitOffers" scope="col" class="catalog-number">{{ t('publicSite.market.unitPrice') }}</th>
+                    <th scope="col">{{ t(showRate ? 'publicSite.models.rate' : 'publicSite.market.billing') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="entry in offers" :key="entry.key">
+                    <th scope="row">
+                      <div class="offer-model">
+                        <button type="button" class="offer-detail" @click="selectedEntry = entry">{{ entry.model.name }}</button>
+                        <RouterLink
+                          :to="modelPagePath(entry.model.name)"
+                          class="offer-page-link"
+                          data-testid="offer-model-link"
+                          :title="t('publicSite.modelPage.openDedicatedPage', { model: entry.model.name })"
+                          :aria-label="t('publicSite.modelPage.openDedicatedPage', { model: entry.model.name })"
+                          @pointerenter="prefetchPath(modelPagePath(entry.model.name))"
+                          @focus="prefetchPath(modelPagePath(entry.model.name))"
+                        >
+                          <Icon name="externalLink" size="xs" aria-hidden="true" />
+                        </RouterLink>
+                        <button type="button" class="market-copy" :aria-label="t('publicSite.models.copyNameLabel', { model: entry.model.name })" :title="t('publicSite.models.copyName')" @click="copyToClipboard(entry.model.name)">
+                          <Icon name="copy" size="sm" />
+                        </button>
+                      </div>
                     </th>
-                  </template>
-                  <th v-if="hasUnitOffers" scope="col" class="catalog-number">{{ t('publicSite.market.unitPrice') }}</th>
-                  <th scope="col">{{ t(showRate ? 'publicSite.models.rate' : 'publicSite.market.billing') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="entry in visibleEntries" :key="entry.key">
-                  <th scope="row">
-                    <div class="offer-model">
-                      <button type="button" class="offer-detail" @click="selectedEntry = entry">{{ entry.model.name }}</button>
-                      <RouterLink
-                        :to="modelPagePath(entry.model.name)"
-                        class="offer-page-link"
-                        data-testid="offer-model-link"
-                        :title="t('publicSite.modelPage.openDedicatedPage', { model: entry.model.name })"
-                        :aria-label="t('publicSite.modelPage.openDedicatedPage', { model: entry.model.name })"
-                        @pointerenter="prefetchPath(modelPagePath(entry.model.name))"
-                        @focus="prefetchPath(modelPagePath(entry.model.name))"
-                      >
-                        <Icon name="externalLink" size="xs" aria-hidden="true" />
-                      </RouterLink>
-                      <button type="button" class="market-copy" :aria-label="t('publicSite.models.copyNameLabel', { model: entry.model.name })" :title="t('publicSite.models.copyName')" @click="copyToClipboard(entry.model.name)">
-                        <Icon name="copy" size="sm" />
-                      </button>
-                    </div>
-                  </th>
-                  <td><span class="offer-provider"><PlatformIcon :platform="entry.model.platform as GroupPlatform" size="sm" />{{ platformLabel(entry.model.platform) }}</span></td>
-                  <td>
-                    <div>{{ entry.group.name }}</div>
-                    <GroupDisplayTags :tags="entry.group.display_tags" :custom-tags="entry.group.custom_display_tags" class="mt-1" />
-                  </td>
-                  <template v-if="hasTokenOffers">
-                    <td v-for="column in tokenColumns" :key="column.key" class="catalog-number offer-price">
-                      <PlazaPriceQuote v-if="entry.prices.mode === BILLING_MODE_TOKEN" :base-price="entry.prices.base[column.key]" :price="entry.prices[column.key]" :scale="1_000_000" />
-                      <template v-else>—</template>
+                    <td><span class="offer-provider"><PlatformIcon :platform="entry.model.platform as GroupPlatform" size="sm" />{{ platformLabel(entry.model.platform) }}</span></td>
+                    <td v-if="!group">
+                      <div>{{ entry.group.name }}</div>
+                      <GroupDisplayTags :tags="entry.group.display_tags" :custom-tags="entry.group.custom_display_tags" class="mt-1" />
                     </td>
-                  </template>
-                  <td v-if="hasUnitOffers" class="catalog-number offer-unit">
-                    <PlazaPriceQuote v-if="entry.prices.mode !== BILLING_MODE_TOKEN" :base-price="entry.prices.base.request" :price="entry.prices.request" />
-                    <template v-else>—</template>
-                    <small v-if="entry.prices.mode !== BILLING_MODE_TOKEN && entry.prices.request != null">
-                      {{ t(unitPriceSuffixKey(entry.prices.mode)) }}<template v-if="entry.prices.requestTierLabel"> · {{ entry.prices.requestTierLabel }}</template>
-                    </small>
-                  </td>
-                  <td>
-                    <div class="offer-terms">
-                      <span class="offer-mode">{{ showRate ? entryRate(entry) + 'x' : billingLabel(entry.model) }}</span>
-                      <span v-if="entry.model.time_pricing?.periods.length || entry.group.peak_rate_enabled" class="offer-dynamic">{{ t('publicSite.modelDetail.dynamicBilling') }}</span>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+                    <template v-if="hasTokenOffers">
+                      <td v-for="column in tokenColumns" :key="column.key" class="catalog-number offer-price">
+                        <PlazaPriceQuote v-if="entry.prices.mode === BILLING_MODE_TOKEN" :base-price="entry.prices.base[column.key]" :price="entry.prices[column.key]" :scale="1_000_000" />
+                        <template v-else>—</template>
+                      </td>
+                    </template>
+                    <td v-if="hasUnitOffers" class="catalog-number offer-unit">
+                      <PlazaPriceQuote v-if="entry.prices.mode !== BILLING_MODE_TOKEN" :base-price="entry.prices.base.request" :price="entry.prices.request" />
+                      <template v-else>—</template>
+                      <small v-if="entry.prices.mode !== BILLING_MODE_TOKEN && entry.prices.request != null">
+                        {{ t(unitPriceSuffixKey(entry.prices.mode)) }}<template v-if="entry.prices.requestTierLabel"> · {{ entry.prices.requestTierLabel }}</template>
+                      </small>
+                    </td>
+                    <td>
+                      <div class="offer-terms">
+                        <span class="offer-mode">{{ showRate ? entryRate(entry) + 'x' : billingLabel(entry.model) }}</span>
+                        <span v-if="entry.model.time_pricing?.periods.length || entry.group.peak_rate_enabled" class="offer-dynamic">{{ t('publicSite.modelDetail.dynamicBilling') }}</span>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
           <p v-if="entries.length && viewMode === 'table'" class="catalog-scroll-hint">
             <Icon name="arrowRight" size="xs" aria-hidden="true" />{{ t('publicSite.market.scrollPrices') }}
           </p>
@@ -453,10 +493,14 @@ const filteredGroups = computed(() => {
     .filter(group => group.models.length > 0)
     .sort((a, b) => effectiveRate(a) - effectiveRate(b) || a.name.localeCompare(b.name))
 })
-const entries = computed<CatalogEntry[]>(() => {
-  const rows = filteredGroups.value.flatMap(group => group.models.map(model => ({
+const groupOffers = computed(() => filteredGroups.value.map(group => ({
+  group,
+  offers: group.models.map(model => ({
     key: `${group.id}:${model.platform}:${model.name}`, group, model, prices: catalogPrices(model, group),
-  })))
+  })),
+})))
+const entries = computed<CatalogEntry[]>(() => {
+  const rows = groupOffers.value.flatMap(section => section.offers)
   if (sortOrder.value === 'name') rows.sort((a, b) => a.model.name.localeCompare(b.model.name))
   if (sortOrder.value === 'price-input-asc') {
     const val = (e: CatalogEntry) => (e.prices.mode === BILLING_MODE_TOKEN ? e.prices.input : e.prices.request) ?? Number.POSITIVE_INFINITY
@@ -483,35 +527,47 @@ const entries = computed<CatalogEntry[]>(() => {
   }
   return rows
 })
-const hasTokenOffers = computed(() => entries.value.some(entry => entry.prices.mode === BILLING_MODE_TOKEN))
-const hasUnitOffers = computed(() => entries.value.some(entry => entry.prices.mode !== BILLING_MODE_TOKEN))
 function modelKey(model: Pick<PlazaModel, 'platform' | 'name'>) {
   return model.platform + ':' + model.name
 }
-const entriesByModel = computed(() => {
-  const grouped = new Map<string, CatalogEntry[]>()
-  for (const entry of entries.value) {
-    const key = modelKey(entry.model)
-    const items = grouped.get(key)
-    if (items) items.push(entry)
-    else grouped.set(key, [entry])
-  }
-  return grouped
-})
-const cards = computed(() => [...entriesByModel.value.values()].map(items => ({ entry: items[0], groupCount: items.length })))
-const uniqueModelCount = computed(() => entriesByModel.value.size)
+// 仅汇总数字去重。报价和详情始终保留模型所在的分组。
+const uniqueModelCount = computed(() => new Set(entries.value.map(entry => modelKey(entry.model))).size)
 const detailGroups = computed(() => groupsForPlazaModel(groups.value, selectedEntry.value?.model ?? null))
 const catalogStats = computed(() => [
   { label: 'publicSite.market.availableModels', value: uniqueModelCount.value },
   { label: 'publicSite.market.providers', value: new Set(entries.value.map(entry => entry.model.platform)).size },
   { label: 'publicSite.market.groups', value: filteredGroups.value.length },
 ])
-const pageCount = computed(() => Math.max(1, Math.ceil((viewMode.value === 'table' ? entries.value.length : cards.value.length) / pageSize)))
-const pageStart = computed(() => (page.value - 1) * pageSize)
-const visibleEntries = computed(() => entries.value.slice(pageStart.value, pageStart.value + pageSize))
-const visibleCards = computed(() => cards.value.slice(pageStart.value, pageStart.value + pageSize))
+interface OfferSection { group: ModelPlazaGroup | null; offers: CatalogEntry[] }
+const pages = computed(() => {
+  // 默认按分组展示。显式跨组排序时，保留全局价格、名称等顺序，并在每条报价上标明分组。
+  const sections = sortOrder.value === 'default'
+    ? groupOffers.value
+    : [{ group: filteredGroups.value.length === 1 ? filteredGroups.value[0] : null, offers: entries.value }]
+  const result: OfferSection[][] = []
+  let used = 0
+  for (const { group, offers } of sections) {
+    // 小分组完整留在同一页，超过一页的分组在续页重复标题。
+    for (let start = 0; start < offers.length; start += pageSize) {
+      const chunk = offers.slice(start, start + pageSize)
+      if (!result.length || used + chunk.length > pageSize) {
+        result.push([])
+        used = 0
+      }
+      result[result.length - 1].push({ group, offers: chunk })
+      used += chunk.length
+    }
+  }
+  return result
+})
+const pageCount = computed(() => Math.max(1, pages.value.length))
+const visibleSections = computed(() => (pages.value[page.value - 1] ?? []).map(section => ({
+  ...section,
+  hasTokenOffers: section.offers.some(entry => entry.prices.mode === BILLING_MODE_TOKEN),
+  hasUnitOffers: section.offers.some(entry => entry.prices.mode !== BILLING_MODE_TOKEN),
+})))
 
-watch([searchQuery, selectedMode, selectedPlatform, selectedGroupId, selectedRate, sortOrder, viewMode], () => {
+watch([searchQuery, selectedMode, selectedPlatform, selectedGroupId, selectedRate, sortOrder], () => {
   page.value = 1
 })
 watch(pageCount, total => {
@@ -521,6 +577,10 @@ watch(pageCount, total => {
 function changePage(nextPage: number) {
   page.value = nextPage
   resultsTitle.value?.focus()
+}
+function selectPlatform(platform: string) {
+  if (platform !== selectedPlatform.value || platform === 'all') selectedGroupId.value = 'all'
+  selectedPlatform.value = platform
 }
 function resetFilters() {
   selectedPlatform.value = 'all'
@@ -656,6 +716,11 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 .provider-navigation button:hover:not(:disabled) { background:var(--soft); }
 .provider-navigation button[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
 .provider-navigation button:disabled { opacity:.35; cursor:not-allowed; }
+.group-navigation { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; font-size:13px; }
+.group-navigation-label { margin-right:6px; color:var(--muted); }
+.group-navigation button { max-width:100%; padding:7px 12px; border-radius:8px; color:var(--muted); overflow-wrap:anywhere; }
+.group-navigation button:hover { background:var(--surface); color:var(--accent); }
+.group-navigation button[aria-pressed="true"] { background:var(--accent); color:var(--on-accent); font-weight:600; }
 .provider-hub-strip { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-top:10px; font-size:12.5px; color:var(--muted); }
 .provider-hub-strip-label { font-weight:500; }
 .provider-hub-link { display:inline-flex; align-items:center; padding:2px 9px; border-radius:999px; border:1px solid var(--line); background:var(--surface); color:var(--accent); font-weight:500; text-decoration:none; transition:border-color 150ms,background-color 150ms; }
@@ -679,6 +744,23 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 .catalog-view-switch .active { color:var(--accent); }
 .clear-filters { min-height:40px; padding-inline:5px; color:var(--accent); font-size:12px; }
 .clear-filters:hover { text-decoration:underline; text-underline-offset:4px; }
+.catalog-section + .catalog-section { margin-top:22px; }
+.catalog-group { border:1px solid var(--line); border-radius:16px; background:var(--surface); }
+.catalog-group-header { display:flex; align-items:center; gap:12px; padding:16px 18px; }
+.group-brand { display:grid; flex:none; place-items:center; width:38px; height:38px; background:var(--accent-soft); color:var(--accent); border-radius:11px; }
+.group-info { flex:1; min-width:0; overflow-wrap:anywhere; }
+.group-heading { display:flex; align-items:center; flex-wrap:wrap; gap:6px 9px; }
+.group-heading h3 { font-weight:650; font-size:17px; line-height:1.4; }
+.group-info p { margin:4px 0 0; font-size:13px; color:var(--muted); line-height:1.6; }
+.group-model-count { flex:none; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.catalog-group .catalog-table-scroll { border-width:1px 0 0; border-radius:0 0 15px 15px; }
+.catalog-group .catalog-grid {
+  container-type:inline-size;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,max(300px,(100% - 28px) / 3)),1fr));
+  padding:0 16px 16px;
+  gap:14px;
+}
+.catalog-group .catalog-card { padding:17px; border-radius:12px; box-shadow:none; }
 .catalog-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
 .catalog-card { display:flex; flex-direction:column; min-width:0; border:1px solid var(--line); border-radius:26px; padding:23px; background:var(--surface); box-shadow:0 3px 8px rgb(0 0 0 / 2%); transition:transform 260ms cubic-bezier(.22,1,.36,1), box-shadow 260ms, border-color 260ms; }
 @media (hover:hover) { .catalog-card:hover { transform:translateY(-4px); border-color:color-mix(in srgb,var(--ink) 16%,var(--line)); box-shadow:0 12px 26px rgb(0 0 0 / 6%); } }
@@ -692,17 +774,25 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
 .card-badges span { font-size:10px; line-height:22px; padding:0 8px; background:var(--soft); border-radius:20px; color:var(--muted); }
 .card-description { color:var(--muted); font-size:12px; min-height:38px; line-height:19px; margin-bottom:20px; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
 .market-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 18px; border-radius:18px; padding:18px; margin-top:auto; background:var(--soft); }
-.market-metrics dt { color:var(--muted); font-size:10px; line-height:1.5; }
+.market-metrics dt { color:var(--muted); font-size:11px; line-height:1.5; }
+.market-metrics dt small { display:block; margin:0; }
 .market-metrics dd { margin-top:7px; font-size:24px; line-height:1.2; font-weight:550; letter-spacing:-.035em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .market-metrics small { margin-left:3px; font-size:10px; font-weight:400; letter-spacing:0; color:var(--muted); }
 .market-metrics .metric-meta dd { font-size:15px; line-height:1.9; letter-spacing:0; }
 .card-footer { display:flex; align-items:center; justify-content:space-between; gap:9px; padding-top:18px; font-size:11px; color:var(--muted); }
-.card-group { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.card-group { min-width:0; overflow-wrap:anywhere; }
 .card-footer-actions { display:inline-flex; align-items:center; gap:6px; flex-shrink:0; }
 .card-page-link { display:inline-flex; flex-shrink:0; gap:4px; align-items:center; min-height:36px; padding:8px 10px; border:1px solid var(--line); border-radius:22px; color:var(--muted); font-size:12px; font-weight:500; transition:background-color 180ms,color 180ms,border-color 180ms; }
 .card-page-link:hover { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
 .card-footer button { display:inline-flex; flex-shrink:0; gap:5px; align-items:center; min-height:36px; padding:8px 11px; border:1px solid var(--line); border-radius:22px; color:var(--accent); font-size:12px; font-weight:500; transition:background-color 180ms,color 180ms; }
 .card-footer button:hover { background:var(--accent-soft); }
+@container (min-width: 920px) {
+  .catalog-group .catalog-card:only-child { display:grid; grid-template-columns:minmax(260px,1fr) minmax(0,2.3fr); column-gap:20px; }
+  .catalog-card:only-child .market-metrics { grid-area:1 / 2 / 4 / 3; grid-template-columns:none; grid-auto-columns:minmax(0,1fr); grid-auto-flow:column; margin:0; align-items:center; }
+  .catalog-card:only-child .card-badges { margin:8px 0; }
+  .catalog-card:only-child .card-footer { padding-top:4px; justify-content:flex-end; }
+  .catalog-card:only-child .card-group { display:none; }
+}
 .catalog-price-note { margin-top:13px; font-size:12px; line-height:1.6; color:var(--muted); }
 .catalog-table-scroll {
   max-width:100%;
@@ -770,6 +860,8 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
   .catalog-page { padding-inline:16px; }
   .catalog-hero { margin-bottom:18px; }
   .catalog-intro { flex-wrap:wrap; gap:12px; }
+  .model-catalog-embedded .catalog-intro { align-items:center; flex-wrap:nowrap; }
+  .model-catalog-embedded .catalog-intro p { display:none; }
   .catalog-intro p { margin-top:10px; }
   .catalog-discovery { margin-top:16px; gap:8px; padding:9px; }
   .catalog-facets { flex-basis:100%; }
@@ -777,6 +869,19 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
   .catalog-search kbd { display:none; }
   .market-guide { min-height:44px; }
   .provider-navigation { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .group-navigation { gap:4px; }
+  .group-navigation button { min-height:38px; padding-inline:8px; border:1px solid var(--line); background:var(--surface); }
+  .group-navigation button[aria-pressed="true"] { border-color:var(--accent); }
+  .catalog-group-header { gap:9px; align-items:flex-start; padding:14px 12px; }
+  .group-brand { width:32px; height:32px; border-radius:9px; }
+  .group-heading { min-height:32px; }
+  .group-heading h3 { font-size:15px; }
+  .group-model-count { line-height:32px; }
+  .group-info p { font-size:12px; }
+  .catalog-group .catalog-grid { gap:10px; padding:0 10px 10px; }
+  .catalog-group .catalog-card { padding:14px; }
+  .card-footer { flex-wrap:wrap; }
+  .card-footer-actions { margin-left:auto; }
   .provider-chip-skeleton { min-height:44px; }
   .catalog-totals { gap:7px; margin-bottom:18px; }
   .catalog-stat { min-height:78px; padding:13px 10px; border-radius:14px; }

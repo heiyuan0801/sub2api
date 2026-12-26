@@ -3,15 +3,19 @@ package handler
 import (
 	"mime"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
 
+	"github.com/Wei-Shaw/sub2api/internal/pkg/adminaccess"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
 	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/gin-gonic/gin"
 )
+
+const ticketReadPermission = "tickets.read"
 
 type SupportTicketHandler struct {
 	tickets service.SupportTicketRepository
@@ -24,7 +28,7 @@ func NewSupportTicketHandler(tickets service.SupportTicketRepository, ai *servic
 
 func (h *SupportTicketHandler) List(staff bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		actor, ok := supportTicketActor(c, staff)
+		actor, ok := supportTicketActor(c, staff, ticketReadPermission)
 		if !ok {
 			return
 		}
@@ -56,7 +60,7 @@ func (h *SupportTicketHandler) List(staff bool) gin.HandlerFunc {
 }
 
 func (h *SupportTicketHandler) Create(c *gin.Context) {
-	actor, ok := supportTicketActor(c, false)
+	actor, ok := supportTicketActor(c, false, "")
 	if !ok {
 		return
 	}
@@ -83,7 +87,7 @@ func (h *SupportTicketHandler) Create(c *gin.Context) {
 
 func (h *SupportTicketHandler) Detail(staff bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		actor, id, ok := supportTicketTarget(c, staff)
+		actor, id, ok := supportTicketTarget(c, staff, ticketReadPermission)
 		if !ok {
 			return
 		}
@@ -96,7 +100,7 @@ func (h *SupportTicketHandler) Detail(staff bool) gin.HandlerFunc {
 
 func (h *SupportTicketHandler) Reply(staff bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		actor, id, ok := supportTicketTarget(c, staff)
+		actor, id, ok := supportTicketTarget(c, staff, "tickets.reply")
 		if !ok {
 			return
 		}
@@ -105,15 +109,13 @@ func (h *SupportTicketHandler) Reply(staff bool) gin.HandlerFunc {
 			return
 		}
 		detail, err := h.tickets.Reply(c.Request.Context(), actor, id, input.NewSupportTicketMessage)
-		if !response.ErrorFrom(c, err) {
-			response.Success(c, detail)
-		}
+		respondTicketMutation(c, detail, err)
 	}
 }
 
 func (h *SupportTicketHandler) Attachment(staff bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		actor, ticketID, ok := supportTicketTarget(c, staff)
+		actor, ticketID, ok := supportTicketTarget(c, staff, ticketReadPermission)
 		if !ok {
 			return
 		}
@@ -136,18 +138,29 @@ func (h *SupportTicketHandler) Attachment(staff bool) gin.HandlerFunc {
 
 func (h *SupportTicketHandler) Close(staff bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		actor, id, ok := supportTicketTarget(c, staff)
+		actor, id, ok := supportTicketTarget(c, staff, "tickets.close")
 		if !ok {
 			return
 		}
 		detail, err := h.tickets.Close(c.Request.Context(), actor, id)
-		if !response.ErrorFrom(c, err) {
-			response.Success(c, detail)
-		}
+		respondTicketMutation(c, detail, err)
 	}
 }
 
-func supportTicketActor(c *gin.Context, staff bool) (service.SupportTicketActor, bool) {
+func respondTicketMutation(c *gin.Context, detail *service.SupportTicketDetail, err error) {
+	if response.ErrorFrom(c, err) {
+		return
+	}
+	// 写入权限不包含读取历史对话、用户资料和附件的权限。
+	if key := adminaccess.RestrictedFromContext(c.Request.Context()); key != nil && !slices.Contains(key.Policy.GlobalPermissions, ticketReadPermission) {
+		response.Success(c, gin.H{"id": detail.Ticket.ID})
+		return
+	}
+	response.Success(c, detail)
+}
+
+// 空权限保留管理员登录限制，包括转人工和 AI 设置。旧版单密钥没有授权主体。
+func supportTicketActor(c *gin.Context, staff bool, keyPermission string) (service.SupportTicketActor, bool) {
 	c.Header("Cache-Control", "private, no-store")
 	subject, ok := middleware.GetAuthSubjectFromContext(c)
 	if !ok || subject.UserID <= 0 {
@@ -155,14 +168,18 @@ func supportTicketActor(c *gin.Context, staff bool) (service.SupportTicketActor,
 		return service.SupportTicketActor{}, false
 	}
 	if staff && c.GetString("auth_method") != service.AuditAuthMethodJWT {
-		response.Forbidden(c, "Sign in as an administrator to access support tickets")
-		return service.SupportTicketActor{}, false
+		key := adminaccess.FromContext(c.Request.Context())
+		if keyPermission == "" || c.GetString("auth_method") != service.AuditAuthMethodAdminAPIKey || key == nil ||
+			(!key.Policy.FullAccess && !slices.Contains(key.Policy.GlobalPermissions, keyPermission)) {
+			response.Forbidden(c, "Administrator login or a permitted admin key is required")
+			return service.SupportTicketActor{}, false
+		}
 	}
 	return service.SupportTicketActor{UserID: subject.UserID, Staff: staff}, true
 }
 
-func supportTicketTarget(c *gin.Context, staff bool) (service.SupportTicketActor, int64, bool) {
-	actor, ok := supportTicketActor(c, staff)
+func supportTicketTarget(c *gin.Context, staff bool, keyPermission string) (service.SupportTicketActor, int64, bool) {
+	actor, ok := supportTicketActor(c, staff, keyPermission)
 	if !ok {
 		return actor, 0, false
 	}
@@ -180,7 +197,7 @@ func validTicketText(value string, minimum, maximum int) bool {
 }
 
 func (h *SupportTicketHandler) AIAvailability(c *gin.Context) {
-	if _, ok := supportTicketActor(c, false); !ok {
+	if _, ok := supportTicketActor(c, false, ""); !ok {
 		return
 	}
 	response.Success(c, gin.H{"enabled": h.ai.Available(c.Request.Context()), "routing_enabled": h.ai.RoutingAvailable(c.Request.Context())})
@@ -188,7 +205,7 @@ func (h *SupportTicketHandler) AIAvailability(c *gin.Context) {
 
 func (h *SupportTicketHandler) AISettings(routing bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if _, ok := supportTicketActor(c, true); !ok {
+		if _, ok := supportTicketActor(c, true, ""); !ok {
 			return
 		}
 		read := h.ai.Settings
@@ -204,7 +221,7 @@ func (h *SupportTicketHandler) AISettings(routing bool) gin.HandlerFunc {
 
 func (h *SupportTicketHandler) ConfigureAI(test, routing bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if _, ok := supportTicketActor(c, true); !ok {
+		if _, ok := supportTicketActor(c, true, ""); !ok {
 			return
 		}
 		var input service.TicketAISettingsInput
@@ -239,7 +256,7 @@ func (h *SupportTicketHandler) ConfigureAI(test, routing bool) gin.HandlerFunc {
 
 func (h *SupportTicketHandler) Handoff(staff bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		actor, id, ok := supportTicketTarget(c, staff)
+		actor, id, ok := supportTicketTarget(c, staff, "")
 		if !ok {
 			return
 		}

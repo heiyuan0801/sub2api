@@ -53,6 +53,7 @@ jobs:
       date: ${{ steps.plan.outputs.date }}
       matrix: ${{ steps.plan.outputs.matrix }}
       simple: ${{ steps.plan.outputs.simple }}
+      server_only: ${{ steps.plan.outputs.server_only }}
       dry_run: ${{ steps.plan.outputs.dry_run }}
     steps:
       - name: Checkout workflow tooling
@@ -77,7 +78,14 @@ jobs:
           ALLOW_VERSION_MISMATCH: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_version_mismatch == true }}
         run: |
           args=(--ref "$REQUESTED_REF")
-          if [[ "$SIMPLE_RELEASE" == true ]]; then args+=(--simple); fi
+          # An annotated tag can request the Linux amd64 archive without publishing images.
+          tag_subject=$(git for-each-ref --format='%(objecttype) %(subject)' "refs/tags/$REQUESTED_REF")
+          if [[ "$DRY_RUN" != true && "$tag_subject" == "tag "*"[linux-amd64-only]" ]]; then
+            echo "server_only=true" >> "$GITHUB_OUTPUT"
+            args+=(--simple)
+          elif [[ "$SIMPLE_RELEASE" == true ]]; then
+            args+=(--simple)
+          fi
           if [[ "$DRY_RUN" == true ]]; then args+=(--dry-run); fi
           # The tagged commit must already carry the release VERSION. Only an explicit
           # manual re-release of an older tag may bypass this.
@@ -204,7 +212,49 @@ jobs:
             ~/.cache/go-build
           key: ${{ steps.go-cache.outputs.cache-primary-key }}
 
+  release-linux-amd64:
+    needs: [prepare, build-binaries]
+    if: ${{ needs.prepare.outputs.server_only == 'true' && needs.prepare.outputs.dry_run == 'false' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+      RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+      RELEASE_SHA: ${{ needs.prepare.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-binary-linux-amd64
+          path: release-input
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r .github/release-tools/requirements-release.txt
+      - name: Verify server archive and release tag
+        run: |
+          test "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")" = "$RELEASE_SHA"
+          python .github/release-tools/release_matrix.py verify --simple --version "$RELEASE_VERSION" --sha "$RELEASE_SHA" --input release-input
+          git tag -l --format='%(contents:body)' "$RELEASE_TAG" > "$RUNNER_TEMP/notes.md"
+          cd release-input
+          sha256sum "sub2api_${RELEASE_VERSION}_linux_amd64.tar.gz" > checksums.txt
+      - name: Publish server archive and checksum
+        working-directory: release-input
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          if [[ "$RELEASE_VERSION" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag "${flags[@]}" \
+            --title "Sub2API $RELEASE_VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+            "sub2api_${RELEASE_VERSION}_linux_amd64.tar.gz" checksums.txt
+
   release:
+    if: ${{ needs.prepare.outputs.server_only != 'true' }}
     needs: [prepare, build-binaries]
     runs-on: ubuntu-latest
     permissions:

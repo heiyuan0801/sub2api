@@ -294,6 +294,18 @@ export default {
       "label": "Delete promotion codes",
       "category": "Finance"
     },
+    "tickets_dread": {
+      "label": "Read all tickets, conversations and attachments",
+      "category": "Support tickets"
+    },
+    "tickets_dreply": {
+      "label": "Reply to tickets as support staff",
+      "category": "Support tickets"
+    },
+    "tickets_dclose": {
+      "label": "Close tickets",
+      "category": "Support tickets"
+    },
     "ops_dread": {
       "label": "Read site-wide operational metrics",
       "category": "Monitoring"

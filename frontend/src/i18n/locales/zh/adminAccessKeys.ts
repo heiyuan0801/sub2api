@@ -294,6 +294,18 @@ export default {
       "label": "删除优惠码",
       "category": "财务"
     },
+    "tickets_dread": {
+      "label": "读取全站工单列表、对话和附件",
+      "category": "工单"
+    },
+    "tickets_dreply": {
+      "label": "以客服身份回复工单",
+      "category": "工单"
+    },
+    "tickets_dclose": {
+      "label": "关闭工单",
+      "category": "工单"
+    },
     "ops_dread": {
       "label": "读取全站运维指标",
       "category": "监控"

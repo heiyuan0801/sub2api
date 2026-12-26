@@ -77,7 +77,7 @@
         <PlazaModelOverview v-model:group-id="pricingGroupId" :model="model" :groups="groups" :popup-container="dialog ?? undefined" />
       </TabsContent>
       <TabsContent value="performance" class="model-tab-panel">
-        <PlazaModelPerformance :model="model.name" :platform="model.platform" :popup-container="dialog ?? undefined" />
+        <PlazaModelPerformance :model="model.name" :platform="model.platform" :initial-group-id="pricingGroupId" :popup-container="dialog ?? undefined" />
       </TabsContent>
       <TabsContent value="api" class="model-tab-panel">
         <header class="detail-page-heading">
@@ -157,12 +157,13 @@ let copyReset: ReturnType<typeof setTimeout> | undefined
 let previousOverflow = ''
 let startedOnBackdrop = false
 
-const dynamicPricing = computed(() => props.groups.some(group =>
-  group.peak_rate_enabled || group.models.some(model => Boolean(model.time_pricing?.periods.length)),
-))
+const pricingGroup = computed(() => props.groups.find(group => group.id === pricingGroupId.value) ?? props.groups[0])
+// 目录传入的每组只包含当前模型，同名模型在不同分组可以有不同的计费方式。
+const pricingModel = computed(() => pricingGroup.value?.models[0] ?? props.model)
+const dynamicPricing = computed(() => pricingGroup.value?.peak_rate_enabled || Boolean(pricingModel.value.time_pricing?.periods.length))
 const billingLabel = computed(() => {
   if (dynamicPricing.value) return t('publicSite.modelDetail.dynamicBilling')
-  switch (props.model.pricing?.billing_mode) {
+  switch (pricingModel.value.pricing?.billing_mode) {
     case 'image': return t('publicSite.models.imageBilling')
     case 'video': return t('publicSite.models.videoBilling')
     case 'per_request': return t('publicSite.models.requestBilling')

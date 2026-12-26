@@ -30,6 +30,42 @@ function setup(locale: 'en' | 'zh' = 'en') {
   return { wrapper, i18n }
 }
 
+describe('工单全站权限', () => {
+  const permissions = ['tickets.read', 'tickets.reply', 'tickets.close']
+
+  it.each(permissions)('默认均不选中，可单独保存 %s', async (permission) => {
+    const { wrapper } = setup('zh')
+    await flushPromises()
+    await wrapper.get('[data-test="create"]').trigger('click')
+    await wrapper.get('[data-test="name"]').setValue('工单客服')
+    expect(wrapper.text()).toContain('工单')
+    for (const id of permissions) {
+      expect(wrapper.get<HTMLInputElement>(`input[value="${id}"]`).element.checked).toBe(false)
+    }
+    await wrapper.get(`input[value="${permission}"]`).setValue(true)
+    await wrapper.get('[data-test="save"]').trigger('click')
+    await flushPromises()
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
+      policy: expect.objectContaining({ global_permissions: [permission] })
+    }))
+  })
+
+  it('编辑已有密钥时可单独撤销关闭权限', async () => {
+    const item = { id: 'existing', name: '客服', enabled: true, allowed_ips: [], policy: { rules: [], global_permissions: [...permissions] } }
+    mocks.list.mockResolvedValueOnce({ items: [item], permissions: catalog })
+    mocks.update.mockResolvedValueOnce(item)
+    const { wrapper } = setup('zh')
+    await flushPromises()
+    await wrapper.findAll('button').find(button => button.text() === '编辑权限')!.trigger('click')
+    await wrapper.get('input[value="tickets.close"]').setValue(false)
+    await wrapper.get('[data-test="save"]').trigger('click')
+    await flushPromises()
+    expect(mocks.update).toHaveBeenCalledWith('existing', expect.objectContaining({
+      policy: expect.objectContaining({ global_permissions: ['tickets.read', 'tickets.reply'] })
+    }))
+  })
+})
+
 describe('管理员密钥英文体验', () => {
   it('各自后端目录的每个权限都有准确的中英文标签与分类', () => {
     expect(catalog.length).toBeGreaterThan(50)
