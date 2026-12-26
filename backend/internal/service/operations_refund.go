@@ -53,7 +53,7 @@ func (s *OperationsService) CorrectPrices(ctx context.Context, actor int64, req 
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	rows, err := tx.QueryContext(ctx, `SELECT l.id,l.user_id,l.api_key_id,l.request_id,l.ops_paid::text,
   (l.ops_paid-round(l.total_cost*$6::numeric,8))::text,COALESCE(l.ops_key_debit,0)::text,
   (l.ops_paid=round(l.actual_cost,8) AND l.total_cost>0 AND l.billing_type=0 AND l.subscription_id IS NULL
@@ -67,7 +67,7 @@ func (s *OperationsService) CorrectPrices(ctx context.Context, actor int64, req 
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	plan := &CorrectionPlan{Lines: []CorrectionLine{}}
 	sum := decimal.Zero
 	for rows.Next() {
@@ -163,7 +163,7 @@ func (s *OperationsService) Corrections(ctx context.Context, user int64) ([]Mone
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	entries := []MoneyEntry{}
 	for rows.Next() {
 		v := MoneyEntry{Kind: "correction"}

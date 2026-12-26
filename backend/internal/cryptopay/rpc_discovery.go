@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Wei-Shaw/sub2api/internal/cryptopay/internal/urlvalidator"
 	"github.com/Wei-Shaw/sub2api/internal/cryptopay/mode"
 	"github.com/Wei-Shaw/sub2api/internal/cryptopay/rpc"
-	"github.com/Wei-Shaw/sub2api/internal/cryptopay/internal/urlvalidator"
 	"golang.org/x/sync/singleflight"
 )
 

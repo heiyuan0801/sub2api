@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/Wei-Shaw/sub2api/internal/cryptopay/internal/urlvalidator"
 	"github.com/Wei-Shaw/sub2api/internal/cryptopay/mode"
 	"github.com/Wei-Shaw/sub2api/internal/cryptopay/notify"
-	"github.com/Wei-Shaw/sub2api/internal/cryptopay/internal/urlvalidator"
 	"github.com/stretchr/testify/require"
 )
 

@@ -36,7 +36,7 @@ var _ cryptopay.BalanceOrderHost = (*orderHost)(nil)
 // transaction is public, so its digest alone is not a suitable redeem secret.
 func (h *orderHost) PrivateRechargeCode(trade string) string {
 	mac := hmac.New(sha256.New, h.key)
-	mac.Write([]byte("weilai/usdt/redeem/v1/" + trade))
+	_, _ = mac.Write([]byte("weilai/usdt/redeem/v1/" + trade))
 	return "crypto-" + hex.EncodeToString(mac.Sum(nil)[:12])
 }
 

@@ -59,7 +59,7 @@ func secretFile(path string, dst any) error {
 	if err != nil {
 		return errors.New("cannot open USDT configuration")
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	info, err := f.Stat()
 	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0077 != 0 || info.Size() > 65536 {
 		return errors.New("USDT configuration requires a private file (0600)")
@@ -117,7 +117,7 @@ func Open(db *sql.DB, client *ent.Client, fulfill Fulfillment, path string) (*Ru
 	}
 	key, _ := hex.DecodeString(r.install.MasterKey)
 	mac := hmac.New(sha256.New, key)
-	mac.Write([]byte("weilai/usdt/approval/v1"))
+	_, _ = mac.Write([]byte("weilai/usdt/approval/v1"))
 	r.approvalKey = mac.Sum(nil)
 	host := &orderHost{Fulfillment: fulfill, db: client, key: key}
 	creditor := cp.NewDepositCreditor(host, db)
@@ -161,7 +161,7 @@ func (r *Runtime) stamp(p Policy) string {
 	b, _ := json.Marshal(p)
 	m := hmac.New(sha256.New, r.approvalKey)
 	fmt.Fprintf(m, "%q/%q/%t/", r.install.EVM, r.install.Solana, r.install.AllowSweep)
-	m.Write(b)
+	_, _ = m.Write(b)
 	return hex.EncodeToString(m.Sum(nil))
 }
 

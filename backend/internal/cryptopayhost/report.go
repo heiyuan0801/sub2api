@@ -122,12 +122,14 @@ func (r *Runtime) Report(ctx context.Context) (*Report, error) {
 		for rows.Next() {
 			var event Event
 			if err := rows.Scan(&event.ID, &event.Chain, &event.Status, &event.Amount, &event.Time, &event.Tx); err != nil {
-				rows.Close()
+				_ = rows.Close()
 				return nil, err
 			}
 			*q.out = append(*q.out, event)
 		}
-		rows.Close()
+		if err := rows.Close(); err != nil {
+			return nil, err
+		}
 		if err := rows.Err(); err != nil {
 			return nil, err
 		}

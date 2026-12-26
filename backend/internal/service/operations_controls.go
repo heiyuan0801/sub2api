@@ -86,7 +86,7 @@ func (s *OperationsService) SetControl(ctx context.Context, kind string, r Contr
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if r.Remove {
 		_, err = tx.ExecContext(ctx, `DELETE FROM ops_quality WHERE account_id=$1 AND model=$2`, r.Account, r.Model)
 	} else {
@@ -220,7 +220,7 @@ func (s *UpstreamBillingProbeService) recordQuality(ctx context.Context, j quali
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	res, err := tx.ExecContext(ctx, `UPDATE ops_quality SET verdict=$4,failures=$5,successes=$6,blocked=$7,latency_ms=$8,tested_at=now(),revision=txid_current() WHERE account_id=$1 AND model=$2 AND revision=$3`, j.account, j.model, j.revision, v, j.failures, j.successes, j.blocked, ms)
 	if err != nil {
 		return err
@@ -286,7 +286,7 @@ func (s *UpstreamBillingProbeService) sampleAlerts(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	type sample struct {
 		id int64
 		b  UpstreamBalanceSnapshot

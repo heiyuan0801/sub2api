@@ -1227,27 +1227,27 @@ func persistDebitLogs(ctx context.Context, tx *sql.Tx, cmds []*service.UsageBill
 				return errors.New("invalid usage log argument count")
 			}
 			if len(args) == 0 {
-				query.WriteString(columns)
-				query.WriteString(",ops_paid,ops_key_debit) VALUES ")
+				_, _ = query.WriteString(columns)
+				_, _ = query.WriteString(",ops_paid,ops_key_debit) VALUES ")
 			} else {
-				query.WriteByte(',')
+				_ = query.WriteByte(',')
 			}
-			query.WriteByte('(')
+			_ = query.WriteByte('(')
 			for j := 1; j <= width; j++ {
 				if j > 1 {
-					query.WriteByte(',')
+					_ = query.WriteByte(',')
 				}
-				query.WriteByte('$')
-				query.WriteString(strconv.Itoa(len(args) + j))
+				_ = query.WriteByte('$')
+				_, _ = query.WriteString(strconv.Itoa(len(args) + j))
 			}
-			query.WriteByte(')')
+			_ = query.WriteByte(')')
 			args = append(args, row.args...)
 			args = append(args, cmd.BalanceCost, cmd.APIKeyQuotaCost)
 		}
 		if len(args) == 0 {
 			continue
 		}
-		query.WriteString(" ON CONFLICT (request_id,api_key_id) DO NOTHING")
+		_, _ = query.WriteString(" ON CONFLICT (request_id,api_key_id) DO NOTHING")
 		res, err := tx.ExecContext(ctx, query.String(), args...)
 		if err != nil {
 			return err

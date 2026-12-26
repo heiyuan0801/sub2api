@@ -60,7 +60,10 @@ func TestUSDTPrivateConfiguration(t *testing.T) {
 func TestUSDTSweepApprovalBoundToSavedDestination(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	require.NoError(t, err)
-	defer db.Close()
+	t.Cleanup(func() {
+		mock.ExpectClose()
+		require.NoError(t, db.Close())
+	})
 	r := Runtime{db: db, approvalKey: []byte("unit-test"), install: installation{AllowSweep: true, EVM: "0x" + strings.Repeat("7", 40)}}
 	p := Policy{Enabled: true, Sweep: true, Chains: []string{"polygon"}, Minimum: 1, Maximum: 10000, Threshold: 500}
 	raw, err := json.Marshal(storedPolicy{Policy: p, Approval: r.stamp(p)})

@@ -31,7 +31,7 @@ func (s *OperationsService) OutputReviews(ctx context.Context) ([]OutputReview, 
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	list := []OutputReview{}
 	for rows.Next() {
 		var v OutputReview
