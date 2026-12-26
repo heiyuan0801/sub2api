@@ -375,6 +375,7 @@ export default {
       stripe: 'Stripe',
       airwallex: 'Airwallex',
       bepusdt: 'USDT / USDC',
+      bepusdt_local: 'USDT on-chain',
       crypto: 'Direct USDT',
       waffo: 'Waffo Pancake',
       card: 'Card',

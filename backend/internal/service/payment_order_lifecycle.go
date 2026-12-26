@@ -164,6 +164,9 @@ func (s *PaymentService) reconcilePaid(ctx context.Context, o *dbent.PaymentOrde
 }
 
 func (s *PaymentService) checkPaidWithOptions(ctx context.Context, o *dbent.PaymentOrder, opts checkPaidOptions) string {
+	if o.PaymentType == payment.TypeBEpusdtLocal {
+		return ""
+	}
 	prov, err := s.getOrderProvider(ctx, o)
 	if err != nil {
 		return ""
@@ -385,7 +388,7 @@ func (s *PaymentService) VerifyOrderPublic(ctx context.Context, outTradeNo strin
 		Where(paymentorder.OutTradeNo(outTradeNo)).
 		Only(ctx)
 	// Direct deposit order IDs are derived from public blockchain events.
-	if err != nil || o.PaymentType == payment.TypeCrypto {
+	if err != nil || o.PaymentType == payment.TypeCrypto || o.PaymentType == payment.TypeBEpusdtLocal {
 		return nil, infraerrors.NotFound("NOT_FOUND", "order not found")
 	}
 	return o, nil

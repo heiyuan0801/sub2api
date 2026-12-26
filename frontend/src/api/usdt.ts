@@ -1,6 +1,7 @@
 import { apiClient } from './client'
 
 export const networks: Record<string, string> = {
+  tron: 'TRON · TRC20',
   ethereum: 'Ethereum · ERC20', polygon: 'Polygon PoS', bsc: 'BNB Smart Chain · BEP20',
   solana: 'Solana · SPL', arbitrum: 'Arbitrum One', plasma: 'Plasma · USDT0', xlayer: 'X Layer · USDT0',
 }
@@ -57,7 +58,27 @@ export interface USDTReport {
   sweeps: USDTEvent[]
 }
 
+export interface LocalUSDTNetwork {
+  chain: string
+  contract: string
+  confirmations: number
+  enabled: boolean
+  address: string
+  revision: number
+  last_height: number
+  checked_at: string | null
+  healthy: boolean
+  watching: number
+}
+
+export type LocalUSDTConfig = Pick<LocalUSDTNetwork, 'chain' | 'enabled' | 'address' | 'revision'> & {
+  endpoint: string
+  api_key: string
+}
+
 export const usdtAPI = {
+  localReport: () => apiClient.get<{ ready: boolean; networks: LocalUSDTNetwork[] }>('/admin/payment/bepusdt-local'),
+  saveLocal: (config: LocalUSDTConfig) => apiClient.put('/admin/payment/bepusdt-local', config, { timeout: 25000 }),
   addresses: () => apiClient.post<AddressInfo>('/payment/usdt/address'),
   history: () => apiClient.get<{ deposits: Deposit[] | null; enabled: boolean; chains: string[]; min_amount: number; max_amount: number }>('/payment/usdt/history'),
   verify: (chain: string, tx_hash: string) => apiClient.post<{ status: string; confirmations?: number; required_confirmations?: number }>('/payment/usdt/verify', { chain, tx_hash }, { timeout: 45000 }),

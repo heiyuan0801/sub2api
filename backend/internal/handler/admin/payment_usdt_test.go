@@ -9,6 +9,21 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestLocalUSDTSettingsRequireAdminSession(t *testing.T) {
+	h := new(PaymentHandler)
+	for _, handler := range []gin.HandlerFunc{h.LocalUSDTReport, h.SaveLocalUSDT} {
+		for _, tt := range []struct{ method, role string }{{"", ""}, {"jwt", "user"}, {"admin_api_key", "admin"}} {
+			w := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(w)
+			c.Set("auth_method", tt.method)
+			c.Set(string(middleware.ContextKeyUserRole), tt.role)
+			handler(c)
+			require.Equal(t, 403, w.Code)
+			require.Equal(t, "private, no-store", w.Header().Get("Cache-Control"))
+		}
+	}
+}
+
 func TestUSDTSettingsRequireAdminSession(t *testing.T) {
 	for _, tt := range []struct {
 		method, role string

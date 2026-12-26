@@ -4,8 +4,8 @@
       <h2 class="text-xl font-semibold text-gray-900 dark:text-white">
         {{ qrUrl ? scanTitle : t('payment.qr.payInNewWindow') }}
       </h2>
-      <div v-if="qrUrl" class="rounded-2xl bg-white p-6 shadow-lg dark:bg-dark-800">
-        <canvas ref="qrCanvas" class="mx-auto"></canvas>
+      <div v-if="qrUrl" class="max-w-full rounded-2xl bg-white p-2 shadow-sm">
+        <canvas ref="qrCanvas" class="mx-auto block max-w-full"></canvas>
       </div>
       <!-- Scan prompt for QR code -->
       <p v-if="qrUrl && !expired && scanHint" class="text-center text-sm text-gray-500 dark:text-gray-400">
@@ -42,9 +42,7 @@ import { paymentAPI } from '@/api/payment'
 import { extractI18nErrorMessage } from '@/utils/apiError'
 import { useAppStore } from '@/stores'
 import { isBuiltInAlipayMethod, isBuiltInWxpayMethod } from '@/components/payment/providerConfig'
-import QRCode from 'qrcode'
-import alipayIcon from '@/assets/icons/alipay.svg'
-import wxpayIcon from '@/assets/icons/wxpay.svg'
+import { renderPaymentQr } from '@/components/payment/paymentQr'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -85,51 +83,10 @@ const scanHint = computed(() => {
   return ''
 })
 
-function getLogoForType(): string | null {
-  if (isAlipay.value) return alipayIcon
-  if (isWxpay.value) return wxpayIcon
-  return null
-}
-
 async function renderQR() {
   await nextTick()
   if (!qrCanvas.value || !qrUrl.value) return
-
-  // Use medium error correction to support logo overlay while keeping QR code scannable
-  const logoSrc = getLogoForType()
-  await QRCode.toCanvas(qrCanvas.value, qrUrl.value, {
-    width: 256,
-    margin: 2,
-    errorCorrectionLevel: logoSrc ? 'M' : 'L',
-  })
-
-  if (!logoSrc) return
-
-  // Draw logo in center of QR code
-  const canvas = qrCanvas.value
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-
-  const img = new Image()
-  img.src = logoSrc
-  img.onload = () => {
-    const logoSize = 48
-    const x = (canvas.width - logoSize) / 2
-    const y = (canvas.height - logoSize) / 2
-    // White background with rounded corners
-    const pad = 5
-    ctx.fillStyle = '#FFFFFF'
-    ctx.beginPath()
-    const r = 6
-    ctx.moveTo(x - pad + r, y - pad)
-    ctx.arcTo(x + logoSize + pad, y - pad, x + logoSize + pad, y + logoSize + pad, r)
-    ctx.arcTo(x + logoSize + pad, y + logoSize + pad, x - pad, y + logoSize + pad, r)
-    ctx.arcTo(x - pad, y + logoSize + pad, x - pad, y - pad, r)
-    ctx.arcTo(x - pad, y - pad, x + logoSize + pad, y - pad, r)
-    ctx.fill()
-    // Draw logo
-    ctx.drawImage(img, x, y, logoSize, logoSize)
-  }
+  await renderPaymentQr(qrCanvas.value, qrUrl.value)
 }
 
 let pollInFlight = false

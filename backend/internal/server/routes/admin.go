@@ -49,6 +49,7 @@ func RegisterAdminRoutes(
 		control.POST("/apply", h.Totp.RequireFundsProof, h.Admin.Channel.Correction(true))
 		admin.POST("/funds/passkey/begin", h.Passkey.BeginFunds)
 		admin.POST("/funds/passkey/finish", h.Passkey.FinishFunds(h.Totp))
+		admin.PUT("/payment/bepusdt-local", h.Totp.RequireFundsProof, h.Admin.Payment.SaveLocalUSDT)
 		admin.PUT("/payment/usdt", h.Totp.RequireFundsProof, h.Admin.Payment.USDTSave)
 		admin.POST("/payment/usdt/reconcile/:id", h.Totp.RequireFundsProof, h.Admin.Payment.USDTReconcile)
 
