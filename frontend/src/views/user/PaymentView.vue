@@ -26,6 +26,7 @@
             :amount="paymentState.amount"
             :pay-amount="paymentState.payAmount"
             :qr-code="paymentState.qrCode"
+            :usdt-invoice="paymentState.usdtInvoice"
             :expires-at="paymentState.expiresAt"
             :payment-type="paymentState.paymentType"
             :pay-url="paymentState.payUrl"
@@ -122,6 +123,7 @@
                 :selected="selectedMethod"
                 @select="selectedMethod = $event"
               />
+              <LocalUSDTNetworkPicker v-if="selectedMethod === 'bepusdt_local'" v-model="usdtChain" :choices="availableChains" />
             </div>
             <div v-if="validAmount > 0" class="card p-5 sm:p-6">
               <div class="space-y-2.5 text-sm">
@@ -236,6 +238,7 @@
                   :selected="selectedMethod"
                   @select="selectedMethod = $event"
                 />
+                <LocalUSDTNetworkPicker v-if="selectedMethod === 'bepusdt_local'" v-model="usdtChain" :choices="availableChains" />
               </div>
               <div v-if="feeRate > 0 && selectedPlan.price > 0" class="card p-5 sm:p-6">
                 <div class="space-y-2.5 text-sm">
@@ -373,6 +376,7 @@ import {
 } from '@/components/payment/paymentFlow'
 import { platformAccentBarClass, platformBadgeLightClass, platformBadgeClass, platformTextClass, platformLabel } from '@/utils/platformColors'
 import SubscriptionPlanCard from '@/components/payment/SubscriptionPlanCard.vue'
+import LocalUSDTNetworkPicker from '@/components/payment/LocalUSDTNetworkPicker.vue'
 import DirectUSDT from '@/components/payment/DirectUSDT.vue'
 import PaymentStatusPanel from '@/components/payment/PaymentStatusPanel.vue'
 import Icon from '@/components/icons/Icon.vue'
@@ -721,6 +725,12 @@ const globalMaxAmount = computed(() => {
 
 // Selected method's limits (for validation and error messages)
 const selectedLimit = computed(() => visibleMethods.value[selectedMethod.value])
+const usdtChain = ref('')
+const availableChains = computed(() => visibleMethods.value.bepusdt_local?.networks || [])
+watch(availableChains, chains => {
+  if (!chains.includes(usdtChain.value)) usdtChain.value = chains.length === 1 ? chains[0] : ''
+}, { immediate: true })
+const hasNetwork = computed(() => selectedMethod.value !== 'bepusdt_local' || availableChains.value.includes(usdtChain.value))
 const selectedCurrency = computed(() => normalizePaymentCurrency(selectedLimit.value?.currency))
 const localeCode = computed(() => {
   const raw = i18n.locale as unknown
@@ -834,6 +844,7 @@ const amountError = computed(() => {
 const canSubmit = computed(() =>
   validAmount.value > 0
     && amountFitsMethod(payBaseAmount.value, selectedMethod.value)
+    && hasNetwork.value
     && selectedLimit.value?.available !== false
 )
 
@@ -877,6 +888,7 @@ const subMethodOptions = computed<PaymentMethodOption[]>(() => {
 const canSubmitSubscription = computed(() =>
   selectedPlan.value !== null
     && amountFitsMethod(subTotalAmount.value, selectedMethod.value)
+    && hasNetwork.value
     && selectedLimit.value?.available !== false
 )
 
@@ -968,6 +980,7 @@ async function createOrder(orderAmount: number, orderType: OrderType, planId?: n
       forceQRCode: !!(checkout.value.alipay_force_qrcode && normalizeVisibleMethod(requestType) === 'alipay'),
       mobilePrecreateDeepLink: checkout.value.alipay_mobile_precreate_deep_link === true,
     })
+    if (requestType === 'bepusdt_local') payload.usdt_chain = usdtChain.value
     if (options.withoutFestival) Object.assign(payload, { without_festival: true })
     if (options.openid) {
       payload.openid = options.openid
@@ -1286,6 +1299,28 @@ async function resumeWechatPaymentFromQuery() {
   }
 }
 
+async function reopenLocalOrder(id: number) {
+  try {
+    const { data: order } = await paymentAPI.getOrder(id)
+    if (order.payment_type !== 'bepusdt_local' || order.status !== 'PENDING' ||
+      !order.usdt_invoice || !(Date.parse(order.expires_at) > Date.now())) {
+      throw new Error('Order unavailable')
+    }
+    const decision = decidePaymentLaunch({
+      order_id: order.id, out_trade_no: order.out_trade_no, amount: order.amount,
+      pay_amount: order.pay_amount, fee_rate: order.fee_rate, currency: order.currency,
+      expires_at: order.expires_at, usdt_invoice: order.usdt_invoice,
+    }, { visibleMethod: 'bepusdt_local', orderType: order.order_type, isMobile: isMobileDevice() })
+    if (decision.kind !== 'qr_waiting') throw new Error('Missing payment instructions')
+    paymentState.value = decision.paymentState
+    paymentPhase.value = 'paying'
+    persistRecoverySnapshot(decision.recovery)
+  } catch {
+    removeRecoverySnapshot()
+    appStore.showError(t('usdt.local.unavailable'))
+  }
+}
+
 onMounted(async () => {
   try {
     const res = await paymentAPI.getCheckoutInfo()
@@ -1313,7 +1348,14 @@ onMounted(async () => {
         window.localStorage.getItem(PAYMENT_RECOVERY_STORAGE_KEY),
         { resumeToken: routeResumeToken },
       )
-      if (restored) {
+      const linkedOrder = typeof route.query.usdt_order === 'string' && /^\d+$/.test(route.query.usdt_order)
+        ? Number(route.query.usdt_order) : 0
+      if (linkedOrder && !hasWechatResumeQuery(route.query)) {
+        await reopenLocalOrder(linkedOrder)
+        await router.replace({ query: { ...route.query, usdt_order: undefined } })
+      } else if (restored?.paymentType === 'bepusdt_local') {
+        await reopenLocalOrder(restored.orderId)
+      } else if (restored) {
         paymentState.value = restored
         paymentPhase.value = 'paying'
         const restoredMethod = normalizeVisibleMethod(restored.paymentType)

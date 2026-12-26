@@ -54,6 +54,9 @@
       <template #cell-pay_amount="{ value, row }">
         <div class="text-sm">
           <span class="font-medium text-gray-900 dark:text-white">{{ paymentAmountSymbol(row) }}{{ value.toFixed(2) }}</span>
+          <div v-if="row.usdt_invoice" class="text-xs tabular-nums text-muted-foreground">
+            {{ row.usdt_invoice.amount }} USDT · {{ networks[row.usdt_invoice.chain] }}
+          </div>
           <span v-if="row.fee_rate > 0" class="ml-1 text-xs text-gray-400" :title="t('payment.orders.fee') + ': ' + row.fee_rate + '%'">
             ({{ row.fee_rate }}%)
           </span>
@@ -138,6 +141,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed } from 'vue'
+import { networks } from '@/api/usdt'
 import { useI18n } from 'vue-i18n'
 import type { PaymentOrder } from '@/types/payment'
 import type { Column } from '@/components/common/types'
@@ -223,6 +227,7 @@ const paymentTypeFilterOptions = computed(() => [
   { value: 'wxpay', label: t('payment.methods.wxpay') },
   { value: 'stripe', label: t('payment.methods.stripe') },
   { value: 'airwallex', label: t('payment.methods.airwallex') },
+  { value: 'bepusdt_local', label: t('payment.methods.bepusdt_local') },
   { value: 'bepusdt', label: t('payment.methods.bepusdt') },
   { value: 'crypto', label: t('payment.methods.crypto') },
   { value: 'waffo', label: t('payment.methods.waffo') },
@@ -235,7 +240,7 @@ const orderTypeFilterOptions = computed(() => [
 ])
 
 function canRefundRow(order: PaymentOrder): boolean {
-  return canRefund(order.status)
+  return order.payment_type !== 'bepusdt_local' && canRefund(order.status)
 }
 
 function formatDateTime(dateStr: string): string {

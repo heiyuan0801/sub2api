@@ -61,6 +61,11 @@
           </template>
           <template #actions="{ row }">
             <div class="flex items-center gap-2">
+              <RouterLink
+                v-if="row.usdt_invoice && row.status === 'PENDING' && Date.parse(row.expires_at) > Date.now()"
+                class="text-xs font-medium text-emerald-600 hover:underline"
+                :to="{ path: '/purchase', query: { usdt_order: row.id } }"
+              >{{ t('usdt.local.resume') }}</RouterLink>
               <CryptoOrderCheck v-if="row.payment_type === 'bepusdt' && row.out_trade_no" :trade="row.out_trade_no" @checked="fetchOrders" />
               <button
                 v-if="row.status === 'PENDING'"

@@ -284,6 +284,7 @@ function formatMethodLabel(method: string): string {
   if (lower === 'stripe') return 'Stripe'
   if (lower === 'airwallex') return 'Airwallex'
   if (lower === 'crypto') return 'Direct USDT'
+  if (lower === 'bepusdt_local') return 'USDT (On-chain)'
   if (lower === 'bepusdt') return 'USDT (Crypto)'
   if (lower === 'waffo') return 'Waffo Pancake'
   if (lower === 'alipay' || lower === 'alipay_direct') return 'Alipay'
