@@ -14,7 +14,7 @@
             {{ t('stepUp.title') }}
           </h3>
           <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-            {{ t('stepUp.hint') }}
+            {{ funds ? (locale?.startsWith('zh') ? '输入动态验证码或使用已绑定的通行密钥。尚未绑定时，请先前往个人资料设置。' : 'Use your authenticator code or passkey. Enroll a method in Profile first.') : t('stepUp.hint') }}
           </p>
         </div>
 
@@ -53,6 +53,9 @@
           </div>
         </div>
 
+        <button v-if="funds" type="button" class="btn btn-primary mb-2 w-full" :disabled="verifying" @click="passkey">
+          {{ locale?.startsWith('zh') ? '使用通行密钥验证' : 'Verify with passkey' }}
+        </button>
         <button
           type="button"
           class="btn btn-secondary w-full"
@@ -70,14 +73,16 @@
 import { ref, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores'
+import { passkeyAPI } from '@/api/passkey'
 import { totpAPI } from '@/api'
 import type { StepUpController } from '@/composables/useStepUp'
 
 const props = defineProps<{
   controller: StepUpController
+  funds?: boolean
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const appStore = useAppStore()
 
 const verifying = ref(false)
@@ -105,6 +110,18 @@ watch(
     }
   }
 )
+
+async function passkey() {
+  verifying.value = true
+  try {
+    await passkeyAPI.verifyFunds()
+    props.controller.onVerified()
+  } catch {
+    appStore.showError(t('stepUp.verifyFailed'))
+  } finally {
+    verifying.value = false
+  }
+}
 
 async function submit(otp: string) {
   verifying.value = true

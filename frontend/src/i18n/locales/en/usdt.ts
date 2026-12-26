@@ -20,6 +20,13 @@ export default {
   history: 'Recent deposits',
   empty: 'No records yet',
   refreshFailed: 'Unable to refresh status. Please retry.',
+  gate: {
+    wallet_unavailable: 'Wallet unavailable', destination_missing: 'Missing sweep destination',
+    destination_mismatch: 'Destination differs from the approved address', destination_invalid: 'Invalid sweep destination',
+    channel_disabled: 'Deposit channel disabled', security_locked: 'Security lock in effect',
+    signer_locked: 'Signer locked', wallet_not_ready: 'Wallet is not ready',
+    confirmed: 'Transaction verified', released: 'Reservation released for replanning', observed: 'Checked, record retained',
+  },
   status: {
     credited: 'Credited', already_credited: 'Already credited', pending: 'Confirming',
     not_found_yet: 'No matching transfer for your account yet. Check the network or retry later.',

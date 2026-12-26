@@ -205,6 +205,7 @@ export default {
     recharge: '充值',
     subscribe: '订阅',
     docs: '文档',
+    billingCenter: '账单中心',
     myOrders: '我的订单',
     orderManagement: '订单管理',
     paymentDashboard: '支付概览',

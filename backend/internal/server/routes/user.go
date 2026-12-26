@@ -66,6 +66,8 @@ func RegisterUserRoutes(
 			}
 
 			// 低余额告警 Webhook 测试
+			user.GET("/traffic", h.User.Traffic(false))
+			user.GET("/corrections", h.User.MyCorrections)
 			user.GET("/balance-notify/runway", h.User.BalanceRunway)
 			user.POST("/balance-notify/test-webhook", h.User.TestBalanceNotifyWebhook)
 

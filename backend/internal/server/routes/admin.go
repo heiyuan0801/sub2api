@@ -37,6 +37,20 @@ func RegisterAdminRoutes(
 		// 部署与运营合规确认
 		registerAdminComplianceRoutes(admin, h)
 		registerClusterRoutes(admin, h)
+		control := admin.Group("/operations")
+		control.Use(func(c *gin.Context) { c.Header("Cache-Control", "private, no-store"); c.Next() })
+		control.GET("/controls", h.Admin.Channel.Controls)
+		control.POST("/quality", h.Totp.RequireFundsProof, h.Admin.Channel.SetControl("quality"))
+		control.POST("/alert", h.Totp.RequireFundsProof, h.Admin.Channel.SetControl("alert"))
+		control.GET("/traffic", h.User.Traffic(true))
+		control.GET("/output-reviews", h.Admin.Channel.OutputReviews)
+		control.GET("/corrections", h.Admin.Channel.Corrections)
+		control.POST("/preview", h.Admin.Channel.Correction(false))
+		control.POST("/apply", h.Totp.RequireFundsProof, h.Admin.Channel.Correction(true))
+		admin.POST("/funds/passkey/begin", h.Passkey.BeginFunds)
+		admin.POST("/funds/passkey/finish", h.Passkey.FinishFunds(h.Totp))
+		admin.PUT("/payment/usdt", h.Totp.RequireFundsProof, h.Admin.Payment.USDTSave)
+		admin.POST("/payment/usdt/reconcile/:id", h.Totp.RequireFundsProof, h.Admin.Payment.USDTReconcile)
 
 		// 仪表盘
 		registerDashboardRoutes(admin, h)

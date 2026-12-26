@@ -245,6 +245,7 @@ func normalizeUpstreamBillingProbeSettings(settings *UpstreamBillingProbeSetting
 
 // UpstreamBillingProbeService discovers a remote Sub2API billing snapshot.
 type UpstreamBillingProbeService struct {
+	opsEmail           *EmailService
 	operations         *OperationsService
 	accountRepo        AccountRepository
 	accountTestService *AccountTestService
@@ -308,12 +309,16 @@ func ProvideUpstreamBillingProbeService(
 	lockCache LeaderLockCache,
 	db *sql.DB,
 	cfg *config.Config,
+	email *EmailService,
 ) *UpstreamBillingProbeService {
 	svc := NewUpstreamBillingProbeService(accountRepo, accountTestService, settingService)
 	svc.SetLeaderLock(lockCache, db)
 	svc.operations = operations
 	if cfg.RunsBackgroundJobs() {
+		svc.opsEmail = email
 		svc.Start()
+		svc.wg.Add(1)
+		go svc.runControls()
 	}
 	return svc
 }
@@ -354,6 +359,7 @@ func (s *UpstreamBillingProbeService) runLoop() {
 	defer prune.Stop()
 	cleanup := func() {
 		if s.db != nil {
+			_, _ = s.db.ExecContext(s.parentCtx, "DELETE FROM ops_quality_events WHERE created_at<now()-interval '30 days'")
 			_, _ = s.db.ExecContext(s.parentCtx, "DELETE FROM upstream_asset_samples WHERE bucket<now()-interval '30 days'")
 		}
 	}

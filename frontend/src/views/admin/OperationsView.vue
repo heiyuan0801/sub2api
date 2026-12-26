@@ -28,6 +28,7 @@
           </div>
         </div>
         <p class="text-xs leading-5 text-muted-foreground">{{ tr('notes') }}</p>
+        <OperationsToolkit :snapshot="snapshot" @refresh="load()" />
         <section class="overflow-hidden rounded-2xl border bg-card">
           <div class="flex flex-wrap items-center gap-3 border-b p-4">
             <div class="flex gap-1 rounded-lg bg-muted p-1">
@@ -253,6 +254,7 @@
 </template>
 
 <script setup lang="ts">
+import OperationsToolkit from '@/components/admin/OperationsToolkit.vue'
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RefreshCw } from '@lucide/vue'

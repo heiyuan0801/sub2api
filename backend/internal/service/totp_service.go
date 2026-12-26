@@ -415,6 +415,10 @@ func (s *TotpService) VerifyStepUp(ctx context.Context, userID int64, sessionKey
 	return StepUpGrantTTL, nil
 }
 
+func (s *TotpService) GrantVerifiedFundsSession(ctx context.Context, id int64, sid string, ttl time.Duration) error {
+	return s.cache.SetStepUpGrant(ctx, id, "funds:"+sid, ttl)
+}
+
 // HasStepUpGrant 检查当前会话是否在 step-up 有效期内。
 func (s *TotpService) HasStepUpGrant(ctx context.Context, userID int64, sessionKey string) (bool, error) {
 	return s.cache.HasStepUpGrant(ctx, userID, sessionKey)

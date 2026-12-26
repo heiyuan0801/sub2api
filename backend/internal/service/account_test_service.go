@@ -836,6 +836,9 @@ func (s *AccountTestService) testClaudeAccountConnection(c *gin.Context, account
 	c.Writer.Flush()
 
 	payload, err := createClaudeAccountTestPayload(account, testModelID)
+	if q := c.GetString("ops_question"); q != "" && err == nil {
+		payload["messages"] = []map[string]any{{"role": "user", "content": q}}
+	}
 	if err != nil {
 		return s.sendErrorAndEnd(c, "Failed to create test payload")
 	}
@@ -1156,6 +1159,9 @@ func (s *AccountTestService) testOpenAIAccountConnection(c *gin.Context, account
 	// an organization can have Responses access without Codex API-key access.
 	officialAPIKey := credentialAccount.IsOpenAIApiKey() && isOfficialOpenAIModelsBaseURL(apiURL)
 	payload := createOpenAITestPayload(upstreamTestModelID, isOAuth)
+	if q := c.GetString("ops_question"); q != "" {
+		payload["input"] = []map[string]any{{"role": "user", "content": []map[string]string{{"type": "input_text", "text": q}}}}
+	}
 	if officialAPIKey {
 		delete(payload, "instructions")
 	}
@@ -3099,11 +3105,13 @@ func createOpenAIChatCompletionsTestPayload(modelID string, prompt string) map[s
 // processClaudeStream processes the SSE stream from Claude API
 func (s *AccountTestService) processClaudeStream(c *gin.Context, body io.Reader) error {
 	reader := bufio.NewReader(body)
-
 	for {
 		line, err := reader.ReadString('\n')
 		if err != nil {
 			if err == io.EOF {
+				if c.GetString("ops_question") != "" {
+					return s.sendErrorAndEnd(c, "Missing stream completion")
+				}
 				s.sendEvent(c, TestEvent{Type: "test_complete", Success: true})
 				return nil
 			}

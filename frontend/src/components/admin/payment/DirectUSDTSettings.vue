@@ -17,6 +17,10 @@
     </div>
     <p v-if="error" class="text-sm text-red-600" role="alert">{{ error }}</p>
     <p v-if="!report && !error && !busy" class="rounded-lg border border-dashed border-border p-4 text-xs leading-5 text-muted-foreground">{{ t('usdt.admin.setup') }}</p>
+    <TotpStepUpDialog :controller="proof" funds />
+    <p v-if="report?.running" class="text-xs" :class="report.ready ? 'text-emerald-600' : 'text-amber-600'">
+      {{ zh ? '归集检查' : 'Sweep check' }} · {{ report.ready ? (zh ? '就绪' : 'Ready') : report.reason ? t('usdt.gate.' + report.reason, report.reason) : (zh ? '尚未就绪' : 'Not ready') }}
+    </p>
     <fieldset v-if="report && form" class="min-w-0 space-y-4" :disabled="busy">
       <label class="flex items-center gap-2 font-medium">
         <input v-model="form.enabled" type="checkbox" class="rounded" :disabled="!report.wallet_ready && !form.enabled" />
@@ -33,6 +37,8 @@
           <span class="block text-xs leading-5 text-muted-foreground">
             {{ t('usdt.admin.nodes', { count: item.nodes }) }} · {{ t('usdt.admin.confirm', { count: item.confirmations }) }}
             <span v-if="form.sweep_auto" class="block">{{ t('usdt.admin.single', { amount: item.sweep_minimum }) }}</span>
+            <span class="block tabular-nums">RPC {{ item.latency_ms == null ? '—' : item.latency_ms + ' ms' }} · {{ zh ? '待扫区块' : 'Lag' }} {{ item.unscanned ?? '—' }} · {{ zh ? '待确认' : 'Pending' }} {{ item.pending ?? '—' }}</span>
+            <span class="block break-all" :class="item.enough === false ? 'text-red-600' : ''">Gas {{ item.gas || '—' }} {{ item.enough === false ? (zh ? '不足' : 'Low') : '' }}</span>
             <span v-if="item.head != null" class="block break-all tabular-nums">{{ t('usdt.admin.block') }} {{ item.cursor ?? '—' }} / {{ item.head }}</span>
           </span>
         </label>
@@ -75,6 +81,7 @@
         <div v-for="(row, i) in report[kind]" :key="i" class="mt-3 grid gap-1 text-xs sm:grid-cols-2">
           <span>{{ networks[row.chain] }} · {{ row.amount }} USDT · {{ t('usdt.status.' + row.status, row.status) }}</span>
           <span class="text-muted-foreground sm:text-right">{{ new Date(row.time).toLocaleString() }}</span>
+          <button v-if="kind === 'sweeps' && report.running && row.id && row.tx && row.status !== 'swept'" type="button" class="btn btn-secondary w-fit" @click="reconcile(row.id)">{{ zh ? '核对链上状态' : 'Reconcile' }}</button>
           <code class="select-all break-all text-muted-foreground sm:col-span-2">{{ row.tx }}</code>
         </div>
       </details>
@@ -90,7 +97,11 @@ import { useAppStore } from '@/stores'
 import { usdtAPI, networks, type Policy, type USDTReport } from '@/api/usdt'
 import coin from '@/assets/icons/bepusdt.svg'
 
-const { t } = useI18n()
+import TotpStepUpDialog from '@/components/auth/TotpStepUpDialog.vue'
+import { useStepUp, StepUpCancelledError } from '@/composables/useStepUp'
+const proof = useStepUp()
+const { t, locale } = useI18n()
+const zh = computed(() => locale?.value?.startsWith('zh') ?? true)
 const app = useAppStore()
 const eventKinds = ['deposits', 'sweeps'] as const
 const report = ref<USDTReport>()
@@ -129,6 +140,19 @@ async function load() {
     busy.value = false
   }
 }
+async function reconcile(id: number) {
+  if (busy.value || !confirm(zh.value ? '核对链上交易并更新本地记录？本次不会广播交易，解除预留后，后续自动归集可重新计划。' : 'Reconcile sweep state without broadcasting?')) return
+  busy.value = true
+  try {
+    const { data } = await proof.run(() => usdtAPI.reconcile(id))
+    app.showSuccess(t('usdt.gate.' + data.action, data.action) + ' · ' + t('usdt.status.' + data.status, data.status))
+    await load()
+  } catch (err) {
+    if (!(err instanceof StepUpCancelledError)) app.showError(t('usdt.admin.error'))
+  } finally {
+    busy.value = false
+  }
+}
 async function save() {
   if (busy.value || !form.value || !report.value || invalid.value) return
   const p = form.value
@@ -136,11 +160,12 @@ async function save() {
   busy.value = true
   error.value = ''
   try {
-    await usdtAPI.save(p.enabled ? p : { ...report.value.policy, enabled: false, sweep_auto: false })
+    const payload = p.enabled ? { ...p, chains: [...p.chains] } : { ...report.value.policy, enabled: false, sweep_auto: false }
+    await proof.run(() => usdtAPI.save(payload))
     app.showSuccess(t('usdt.admin.saved'))
     await load()
-  } catch {
-    error.value = t('usdt.admin.error')
+  } catch (err) {
+    if (!(err instanceof StepUpCancelledError)) error.value = t('usdt.admin.error')
   } finally {
     busy.value = false
   }

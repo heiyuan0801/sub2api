@@ -679,7 +679,8 @@ func lockAndMergeAccountProbeExtra(
 			extra -> 'opencode_go_usage_snapshot',
 			extra -> 'grok_observed_models',
 			extra -> 'upstream_model_metadata',
-			extra -> 'upstream_billing_group_sync_enabled'
+			extra -> 'upstream_billing_group_sync_enabled',
+			extra -> 'ops_quality_blocked'
 		FROM accounts
 		WHERE id = $1 AND deleted_at IS NULL
 		FOR NO KEY UPDATE
@@ -711,6 +712,7 @@ func lockAndMergeAccountProbeExtra(
 		currentOpenCodeSnapshot        []byte
 		currentGrokObservedModels      []byte
 		currentUpstreamModelMetadata   []byte
+		currentQualityBlocks           []byte
 	)
 	if err := rows.Scan(
 		&identityUnchanged,
@@ -728,6 +730,7 @@ func lockAndMergeAccountProbeExtra(
 		&currentGrokObservedModels,
 		&currentUpstreamModelMetadata,
 		&currentGroupSyncEnabled,
+		&currentQualityBlocks,
 	); err != nil {
 		return nil, err
 	}
@@ -736,6 +739,13 @@ func lockAndMergeAccountProbeExtra(
 	}
 
 	extra := copyJSONMap(normalizeJSONMap(account.Extra))
+	// Scheduler isolation is owned by the rule, never by a stale account editor form.
+	delete(extra, "ops_quality_blocked")
+	if value, ok, err := decodeAccountExtraJSON(currentQualityBlocks); err != nil {
+		return nil, err
+	} else if ok {
+		extra["ops_quality_blocked"] = value
+	}
 	for _, key := range []string{
 		service.UpstreamBillingProbeEnabledExtraKey,
 		service.UpstreamBillingRateSyncEnabledExtraKey,

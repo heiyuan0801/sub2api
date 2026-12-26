@@ -594,6 +594,7 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
     { path: '/notifications', label: t('operations.notifications'), icon: Bell, group: 'services' },
     { path: '/tickets', label: t('nav.supportTickets'), icon: LifeBuoy, group: 'services' },
     { path: '/subscriptions', label: t('nav.mySubscriptions'), icon: CreditCard, hideInSimpleMode: true, featureFlag: flagSubscription, group: 'billing' },
+    { path: '/billing', label: t('nav.billingCenter'), icon: Receipt, hideInSimpleMode: true, group: 'billing' },
     { path: '/purchase', label: purchaseNavLabel.value, icon: Wallet, hideInSimpleMode: true, featureFlag: flagPayment, group: 'billing' },
     { path: '/orders', label: t('nav.myOrders'), icon: Receipt, hideInSimpleMode: true, featureFlag: flagPayment, group: 'billing' },
     { path: '/annual-report', label: annualTitle.value, icon: Orbit, featureFlag: () => !!annualTitle.value, hideInSimpleMode: true, group: 'billing' },

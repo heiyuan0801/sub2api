@@ -34,6 +34,7 @@ export interface Policy {
   sweep_global_threshold: number
 }
 interface USDTEvent {
+  id: number
   chain: string
   tx: string
   status: string
@@ -41,6 +42,8 @@ interface USDTEvent {
   amount: string
 }
 export interface USDTReport {
+  ready: boolean
+  reason?: string
   running: boolean
   wallet_ready: boolean
   policy: Policy
@@ -49,7 +52,7 @@ export interface USDTReport {
   solana: string
   gas_evm: string
   gas_solana: string
-  networks: Array<{ chain: string; nodes: number; head?: number; cursor?: number; state?: string; confirmations: number; sweep_minimum: number }>
+  networks: Array<{ chain: string; nodes: number; head?: number; cursor?: number; state?: string; confirmations: number; sweep_minimum: number; pending: number | null; latency_ms: number | null; unscanned: number | null; gas?: string; enough: boolean | null }>
   deposits: USDTEvent[]
   sweeps: USDTEvent[]
 }
@@ -58,6 +61,7 @@ export const usdtAPI = {
   addresses: () => apiClient.post<AddressInfo>('/payment/usdt/address'),
   history: () => apiClient.get<{ deposits: Deposit[] | null; enabled: boolean; chains: string[]; min_amount: number; max_amount: number }>('/payment/usdt/history'),
   verify: (chain: string, tx_hash: string) => apiClient.post<{ status: string; confirmations?: number; required_confirmations?: number }>('/payment/usdt/verify', { chain, tx_hash }, { timeout: 45000 }),
+  reconcile: (id: number) => apiClient.post<{ action: string; status: string }>('/admin/payment/usdt/reconcile/' + id),
   report: () => apiClient.get<{ configured: boolean; report?: USDTReport }>('/admin/payment/usdt'),
   save: (policy: Policy) => apiClient.put('/admin/payment/usdt', policy),
 }

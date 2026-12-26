@@ -3,6 +3,7 @@
     <TablePageLayout>
       <template #filters>
         <div class="flex flex-col gap-3">
+          <ClientSetup :keys="apiKeys" :settings="publicSettings" @magpie="magpieKey = $event" @cc="importToCcswitch" @use="openUseKeyModal" />
           <div
             data-testid="key-filters"
             class="grid grid-cols-2 items-center gap-2.5 sm:grid-cols-[minmax(0,16rem)_minmax(0,10rem)_minmax(0,10rem)]"
@@ -1266,6 +1267,7 @@
 </template>
 
 <script setup lang="ts">
+import ClientSetup from '@/components/common/ClientSetup.vue'
 	import { ref, reactive, computed, watch, onMounted, onUnmounted, type ComponentPublicInstance } from 'vue'
 	import { getActivePinia } from 'pinia'
 	import { useI18n } from 'vue-i18n'

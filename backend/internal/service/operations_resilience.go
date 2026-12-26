@@ -16,7 +16,7 @@ import (
 // This opt-in breaker only handles the transient errors which would otherwise
 // be logged and ignored. Credential, quota and configured rule handling wins.
 func (s *RateLimitService) tripTransientBreaker(ctx context.Context, a *Account, status int) bool {
-	if s.operations == nil || s.operations.cache == nil || a == nil || s.accountRepo == nil {
+	if s == nil || s.operations == nil || s.operations.cache == nil || a == nil || s.accountRepo == nil {
 		return false
 	}
 	switch status {
@@ -148,6 +148,11 @@ func emptyBufferedTurn(body []byte) bool {
 		return false
 	}
 	r := gjson.ParseBytes(body)
+	// A completed turn with reported generation can be billable even when the
+	// public output is empty (e.g. hidden reasoning). Never replay such a turn.
+	if r.Get("usage.output_tokens").Int() > 0 || r.Get("usage.completion_tokens").Int() > 0 {
+		return false
+	}
 	if r.Get("error").Raw != "" && r.Get("error").Raw != "null" {
 		return false
 	}

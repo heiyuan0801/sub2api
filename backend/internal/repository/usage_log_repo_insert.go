@@ -1196,7 +1196,79 @@ func buildUsageLogBestEffortInsertQuery(preparedList []usageLogInsertPrepared) (
 }
 
 func execUsageLogInsertNoResult(ctx context.Context, sqlq sqlExecutor, prepared usageLogInsertPrepared) error {
-	_, err := sqlq.ExecContext(ctx, `
+	_, err := sqlq.ExecContext(ctx, usageLogInsertSQL, prepared.args...)
+	return err
+}
+
+// Use one statement per batch, keeping the column order of the normal usage
+// writer. Never add a new debit to a pre-existing unverified usage record.
+func persistDebitLogs(ctx context.Context, tx *sql.Tx, cmds []*service.UsageBillingCommand, outcomes []service.UsageBillingBatchOutcome) error {
+	columns, _, ok := strings.Cut(usageLogInsertSQL, ") VALUES (")
+	if !ok {
+		return errors.New("invalid usage log column list")
+	}
+	const width = len(usageLogInsertArgTypes) + 2
+	const maxRows = 128
+	for start := 0; start < len(cmds); start += maxRows {
+		end := min(start+maxRows, len(cmds))
+		var query strings.Builder
+		var args []any
+		for i := start; i < end; i++ {
+			cmd, result := cmds[i], outcomes[i].Result
+			if cmd.Log == nil || result == nil || !result.Applied {
+				continue
+			}
+			log := cmd.Log
+			if log.UserID != cmd.UserID || log.APIKeyID != cmd.APIKeyID || log.RequestID != cmd.RequestID || log.AccountID != cmd.AccountID {
+				return service.ErrUsageBillingRequestConflict
+			}
+			row := prepareUsageLogInsert(log)
+			if len(row.args)+2 != width {
+				return errors.New("invalid usage log argument count")
+			}
+			if len(args) == 0 {
+				query.WriteString(columns)
+				query.WriteString(",ops_paid,ops_key_debit) VALUES ")
+			} else {
+				query.WriteByte(',')
+			}
+			query.WriteByte('(')
+			for j := 1; j <= width; j++ {
+				if j > 1 {
+					query.WriteByte(',')
+				}
+				query.WriteByte('$')
+				query.WriteString(strconv.Itoa(len(args) + j))
+			}
+			query.WriteByte(')')
+			args = append(args, row.args...)
+			args = append(args, cmd.BalanceCost, cmd.APIKeyQuotaCost)
+		}
+		if len(args) == 0 {
+			continue
+		}
+		query.WriteString(" ON CONFLICT (request_id,api_key_id) DO NOTHING")
+		res, err := tx.ExecContext(ctx, query.String(), args...)
+		if err != nil {
+			return err
+		}
+		affected, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if affected != int64(len(args)/width) {
+			return service.ErrUsageBillingRequestConflict
+		}
+	}
+	for i, cmd := range cmds {
+		if result := outcomes[i].Result; result != nil && result.Applied && cmd.Log != nil {
+			result.Logged = true
+		}
+	}
+	return nil
+}
+
+const usageLogInsertSQL = `
 		INSERT INTO usage_logs (
 			user_id,
 			api_key_id,
@@ -1272,9 +1344,7 @@ func execUsageLogInsertNoResult(ctx context.Context, sqlq sqlExecutor, prepared 
 			$26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63, $64, $65
 		)
 		ON CONFLICT (request_id, api_key_id) DO NOTHING
-	`, prepared.args...)
-	return err
-}
+	`
 
 func prepareUsageLogInsert(log *service.UsageLog) usageLogInsertPrepared {
 	createdAt := log.CreatedAt

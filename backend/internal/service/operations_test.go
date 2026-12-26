@@ -74,6 +74,8 @@ func TestOperationsEmptyTurn(t *testing.T) {
 		require.True(t, emptyBufferedTurn([]byte(body)), body)
 	}
 	for _, body := range []string{
+		`{"status":"completed","output":[],"usage":{"output_tokens":1}}`,
+		`{"object":"chat.completion","choices":[],"usage":{"completion_tokens":1}}`,
 		`{"status":"completed","output":[{"type":"function_call"}]}`,
 		`{"status":"completed","output":[{"type":"reasoning"}]}`,
 		`{"status":"incomplete","output":[]}`,

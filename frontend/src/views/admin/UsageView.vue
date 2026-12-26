@@ -18,6 +18,7 @@
           </Button>
         </template>
       </PageHeader>
+      <TrafficPanel admin />
       <UsageStatsCards :stats="usageStats" />
       <!-- Charts Section -->
       <div class="space-y-4">
@@ -212,6 +213,7 @@
 </template>
 
 <script setup lang="ts">
+import TrafficPanel from '@/components/common/TrafficPanel.vue'
 import { formatUsageCacheRatePercent } from '@/utils/usageCacheRate'
 import { ChartNoAxesCombined } from '@lucide/vue'
 import { Card } from '@/components/ui/card'

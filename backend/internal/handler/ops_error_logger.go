@@ -444,6 +444,7 @@ func setOpsRequestContext(c *gin.Context, model string, stream bool) {
 		return
 	}
 	model = strings.TrimSpace(model)
+	middleware2.ObserveTraffic(c, model, 0)
 	c.Set(opsModelKey, model)
 	c.Set(opsStreamKey, stream)
 	if c.Request != nil && model != "" {
@@ -474,6 +475,7 @@ func setOpsSelectedAccount(c *gin.Context, accountID int64, platform ...string) 
 	service.ClearOpsUpstreamEndpoint(c)
 	service.ClearActualOpenAIUpstreamEndpoint(c)
 	service.SetOpsLocalErrorType(c, "", "")
+	middleware2.ObserveTraffic(c, "", accountID)
 	c.Set(opsAccountIDKey, accountID)
 	if c.Request != nil {
 		ctx := context.WithValue(c.Request.Context(), ctxkey.AccountID, accountID)

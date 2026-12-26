@@ -1,7 +1,10 @@
 package admin
 
 import (
+	"context"
 	"net/http"
+	"strconv"
+	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/cryptopayhost"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
@@ -37,6 +40,25 @@ func (h *PaymentHandler) USDTReport(c *gin.Context) {
 	response.Success(c, gin.H{"configured": true, "report": report})
 }
 
+func (h *PaymentHandler) USDTReconcile(c *gin.Context) {
+	if !directOperator(c) {
+		return
+	}
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	rt := h.paymentService.DirectAdmin()
+	if err != nil || id <= 0 || rt == nil {
+		response.BadRequest(c, "Invalid sweep")
+		return
+	}
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 20*time.Second)
+	defer cancel()
+	result, err := rt.Engine.ReconcileSweep(ctx, id)
+	if err != nil || result == nil {
+		response.Error(c, 409, "Unable to reconcile this sweep")
+		return
+	}
+	response.Success(c, gin.H{"action": result.Action, "status": result.Status})
+}
 func (h *PaymentHandler) USDTSave(c *gin.Context) {
 	if !directOperator(c) {
 		return

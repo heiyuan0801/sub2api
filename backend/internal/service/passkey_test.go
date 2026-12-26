@@ -11,6 +11,25 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+type passkeyProofSession struct {
+	PasskeySessionStore
+	session *PasskeySession
+}
+
+func (s passkeyProofSession) Consume(context.Context, string) (*PasskeySession, error) {
+	return s.session, nil
+}
+func TestPasskeyFundsSessionCannotBeReused(t *testing.T) {
+	svc, _ := newPasskeyPwService(t, &User{ID: 91})
+	svc.sessions = passkeyProofSession{session: &PasskeySession{Kind: "funds:a", UserID: 91}}
+	_, err := svc.FinishLogin(t.Context(), "token", nil)
+	require.ErrorIs(t, err, ErrPasskeySession)
+	_, err = svc.FinishVerification(t.Context(), "token", nil, 91, "funds:b")
+	require.ErrorIs(t, err, ErrPasskeySession)
+	_, err = svc.FinishVerification(t.Context(), "token", nil, 92, "funds:a")
+	require.ErrorIs(t, err, ErrPasskeySession)
+}
+
 func TestNormalizePasskeyName(t *testing.T) {
 	require.Equal(t, defaultPasskeyName, normalizePasskeyName("   "))
 	require.Equal(t, "Laptop", normalizePasskeyName("  Laptop  "))

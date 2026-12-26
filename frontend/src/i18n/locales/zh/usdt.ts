@@ -20,6 +20,13 @@ export default {
   history: '最近充值',
   empty: '暂无记录',
   refreshFailed: '状态刷新失败，请稍后重试',
+  gate: {
+    wallet_unavailable: '钱包服务不可用', destination_missing: '未设置归集地址',
+    destination_mismatch: '收款地址与已批准地址不一致', destination_invalid: '归集地址无效',
+    channel_disabled: '直充通道未开启', security_locked: '安全保护已暂停归集',
+    signer_locked: '签名器未解锁', wallet_not_ready: '钱包未就绪',
+    confirmed: '已核实交易', released: '已释放预留，后续归集可重新计划', observed: '已核对，保留原记录',
+  },
   status: {
     credited: '已到账', already_credited: '已到账，无需重复补单', pending: '等待确认',
     not_found_yet: '暂未查到此账户的转账，请核对网络或稍后再查',

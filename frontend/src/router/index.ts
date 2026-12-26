@@ -360,6 +360,12 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/billing',
+    name: 'BillingCenter',
+    component: () => import('@/views/user/BillingCenter.vue'),
+    meta: { requiresAuth: true, requiresAdmin: false, title: 'Billing', titleKey: 'nav.billingCenter' }
+  },
+  {
     path: '/keys',
     name: 'Keys',
     component: () => import('@/views/user/KeysView.vue'),
@@ -1337,6 +1343,7 @@ router.beforeEach(async (to, _from, next) => {
     const restrictedPaths = [
       '/admin/subscriptions',
       '/admin/redeem',
+      '/billing',
       '/subscriptions',
       '/redeem'
     ]

@@ -67,11 +67,61 @@ func TestOperationsPostgres(t *testing.T) {
 	runway, err := svc.Runway(ctx, 8247)
 	require.NoError(t, err)
 	require.Equal(t, 300., *runway.Minutes)
-	for _, file := range []string{"rollback/283_operations.sql", "283_operations.sql"} {
+	for _, file := range []string{"rollback/285_operations_control.sql", "285_operations_control.sql", "rollback/283_operations.sql", "283_operations.sql"} {
 		contents, e := os.ReadFile("../../migrations/" + file)
 		require.NoError(t, e)
 		exec(string(contents))
 	}
 	_, err = db.ExecContext(ctx, "INSERT INTO bepusdt_receipts(order_id,tx_id) VALUES(8248,'proof')")
 	require.Error(t, err)
+	exec("UPDATE api_keys SET quota=100 WHERE id=8247")
+	repo := repository.NewUsageBillingRepository(nil, db)
+	id := int64(8247)
+	charge := func(request string) *service.UsageBillingCommand {
+		log := &service.UsageLog{RequestID: request, UserID: id, GroupID: &id, APIKeyID: id, AccountID: id, Model: "text", RateMultiplier: 1, ActualCost: 1, TotalCost: 1, CreatedAt: time.Now()}
+		return &service.UsageBillingCommand{RequestID: request, APIKeyID: id, UserID: id, AccountID: id, Model: "text", BalanceCost: 1, APIKeyQuotaCost: 1, Log: log}
+	}
+	// An older usage row already exists. Neither it nor its balance may be changed.
+	_, err = repo.Apply(ctx, charge("1"))
+	require.ErrorIs(t, err, service.ErrUsageBillingRequestConflict)
+	result, err := repo.Apply(ctx, charge("single"))
+	require.NoError(t, err)
+	require.True(t, result.Logged)
+	_, err = repo.ApplyBatch(ctx, []*service.UsageBillingCommand{charge("batch1"), charge("batch2")})
+	require.NoError(t, err)
+	_, err = repo.Apply(ctx, charge("single"))
+	require.NoError(t, err)
+	req := service.CorrectionRequest{GroupID: id, Model: "text", Rate: "0.5", From: time.Now().Add(-time.Hour), To: time.Now().Add(time.Minute), Reason: "fix test"}
+	plan, err := svc.CorrectPrices(ctx, 4, req, false)
+	require.NoError(t, err)
+	require.Len(t, plan.Lines, 3)
+	require.Equal(t, "1.50000000", plan.Total)
+	req.Preview = plan.Preview
+	_, err = svc.CorrectPrices(ctx, 5, req, true)
+	require.Error(t, err)
+	_, err = svc.CorrectPrices(ctx, 4, req, true)
+	require.NoError(t, err)
+	_, err = svc.CorrectPrices(ctx, 4, req, true)
+	require.Error(t, err)
+	var paid, used float64
+	require.NoError(t, db.QueryRow("select balance,quota_used from users u join api_keys k on u.id=k.user_id where u.id=8247").Scan(&paid, &used))
+	require.Equal(t, 13.5, paid)
+	require.Equal(t, 1.5, used)
+	user, err := svc.Corrections(ctx, id)
+	require.NoError(t, err)
+	require.Len(t, user, 3)
+	require.Empty(t, user[0].Details)
+	other, err := svc.Corrections(ctx, id+1)
+	require.NoError(t, err)
+	require.Empty(t, other)
+	_, err = svc.OutputReviews(ctx)
+	require.NoError(t, err)
+	require.NoError(t, svc.SetControl(ctx, "alert", service.ControlRequest{Account: id, Threshold: 10, Email: "ops@site.test"}, nil))
+	_, err = svc.Controls(ctx)
+	require.NoError(t, err)
+	exec(`INSERT INTO ops_quality(account_id,model,interval_minutes,fail_limit,pass_limit,isolate,blocked) VALUES (8247,'m',30,3,2,true,true);UPDATE accounts SET extra='{"ops_quality_blocked":{"m":true}}' WHERE id=8247`)
+	require.NoError(t, svc.SetControl(ctx, "quality", service.ControlRequest{Account: id, Model: "m", Remove: true}, nil))
+	var unblocked bool
+	require.NoError(t, db.QueryRow(`select extra->'ops_quality_blocked'='{}'::jsonb from accounts where id=8247`).Scan(&unblocked))
+	require.True(t, unblocked)
 }

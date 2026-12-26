@@ -16,6 +16,8 @@ import (
 
 // ChannelHandler handles admin channel management
 type ChannelHandler struct {
+	opsBilling     *service.BillingCacheService
+	opsKeys        *service.APIKeyService
 	operations     *service.OperationsService
 	gateway        *service.GatewayService
 	groups         service.GroupRepository

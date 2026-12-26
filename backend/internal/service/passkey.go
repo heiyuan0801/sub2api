@@ -265,6 +265,10 @@ func (s *PasskeyService) FinishRegistration(
 func (s *PasskeyService) BeginLogin(
 	ctx context.Context,
 ) (assertion *protocol.CredentialAssertion, sessionToken string, err error) {
+	return s.BeginVerification(ctx, 0, passkeySessionLogin)
+}
+
+func (s *PasskeyService) BeginVerification(ctx context.Context, uid int64, purpose string) (assertion *protocol.CredentialAssertion, sessionToken string, err error) {
 	if err = s.requireEnabled(); err != nil {
 		return nil, "", err
 	}
@@ -275,7 +279,7 @@ func (s *PasskeyService) BeginLogin(
 		return nil, "", fmt.Errorf("begin passkey login: %w", err)
 	}
 	sessionToken, err = s.sessions.Store(ctx, &PasskeySession{
-		Kind:     passkeySessionLogin,
+		Kind: purpose, UserID: uid,
 		WebAuthn: *session,
 	}, passkeySessionTTL)
 	if err != nil {
@@ -289,6 +293,9 @@ func (s *PasskeyService) FinishLogin(
 	sessionToken string,
 	request *http.Request,
 ) (*User, error) {
+	return s.FinishVerification(ctx, sessionToken, request, 0, passkeySessionLogin)
+}
+func (s *PasskeyService) FinishVerification(ctx context.Context, sessionToken string, request *http.Request, uid int64, purpose string) (*User, error) {
 	if err := s.requireEnabled(); err != nil {
 		return nil, err
 	}
@@ -296,7 +303,7 @@ func (s *PasskeyService) FinishLogin(
 	if err != nil {
 		return nil, err
 	}
-	if session == nil || session.Kind != passkeySessionLogin {
+	if session == nil || session.Kind != purpose || session.UserID != uid {
 		return nil, ErrPasskeySession
 	}
 
@@ -317,7 +324,7 @@ func (s *PasskeyService) FinishLogin(
 		return nil, ErrPasskeyVerify
 	}
 	waUser, ok := validatedUser.(*passkeyUser)
-	if !ok || waUser.account == nil {
+	if !ok || waUser.account == nil || (uid > 0 && waUser.account.ID != uid) {
 		return nil, ErrPasskeyVerify
 	}
 	if err = s.repo.UpdateCredential(ctx, waUser.account.ID, credential, time.Now().UTC()); err != nil {

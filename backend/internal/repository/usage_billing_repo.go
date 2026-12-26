@@ -55,6 +55,9 @@ func (r *usageBillingRepository) Apply(ctx context.Context, cmd *service.UsageBi
 		return nil, err
 	}
 
+	if err := persistDebitLogs(ctx, tx, []*service.UsageBillingCommand{cmd}, []service.UsageBillingBatchOutcome{{Result: result}}); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}

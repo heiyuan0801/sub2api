@@ -488,7 +488,14 @@ func applyUsageBilling(ctx context.Context, requestID string, usageLog *UsageLog
 		}
 	}
 
+	if usageLog != nil && usageLog.RequestID == cmd.RequestID && usageLog.UserID == cmd.UserID && usageLog.APIKeyID == cmd.APIKeyID && !p.SimpleModeKeyRateLimitOnly {
+		copyLog := *usageLog
+		cmd.Log = &copyLog
+	}
 	result, err := repo.Apply(applyCtx, cmd)
+	if err == nil && result != nil && result.Logged && usageLog != nil {
+		usageLog.storedWithDebit = true
+	}
 	cancelApply()
 	if err != nil {
 		return false, err
@@ -757,7 +764,7 @@ func (s *GatewayService) billingDeps() *billingDeps {
 }
 
 func writeUsageLogBestEffort(ctx context.Context, repo UsageLogRepository, usageLog *UsageLog, logKey string) {
-	if repo == nil || usageLog == nil {
+	if repo == nil || usageLog == nil || usageLog.storedWithDebit {
 		return
 	}
 	usageCtx, cancel := detachedBillingContext(ctx)

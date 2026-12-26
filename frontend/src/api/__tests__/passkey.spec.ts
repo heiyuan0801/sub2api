@@ -72,6 +72,18 @@ describe('passkey api', () => {
     vi.unstubAllGlobals()
   })
 
+  it('uses a purpose-bound assertion without replacing the login session', async () => {
+    post.mockResolvedValueOnce({ data: { session_token: 'proof', options: { publicKey: {
+      challenge: 'AQID', userVerification: 'required'
+    } } } }).mockResolvedValueOnce({ data: { verified: true } })
+    credentialGet.mockResolvedValue(new FakePublicKeyCredential())
+    await passkeyAPI.verifyFunds()
+    expect(post).toHaveBeenNthCalledWith(1, '/admin/funds/passkey/begin')
+    expect(post).toHaveBeenNthCalledWith(2, '/admin/funds/passkey/finish', expect.objectContaining({
+      session_token: 'proof', credential: expect.objectContaining({ id: 'credential-id' })
+    }))
+  })
+
   it('converts assertion options and response bytes to WebAuthn JSON', async () => {
     post
       .mockResolvedValueOnce({

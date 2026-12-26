@@ -9,9 +9,11 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func ProvideChannelHandler(ops *service.OperationsService, gateway *service.GatewayService, groups service.GroupRepository, channels *service.ChannelService, billing *service.BillingService, pricing *service.PricingService, accounts service.AccountRepository) *ChannelHandler {
+func ProvideChannelHandler(cache *service.BillingCacheService, keys *service.APIKeyService, ops *service.OperationsService, gateway *service.GatewayService, groups service.GroupRepository, channels *service.ChannelService, billing *service.BillingService, pricing *service.PricingService, accounts service.AccountRepository) *ChannelHandler {
 	h := NewChannelHandler(channels, billing, pricing, accounts)
 	h.operations = ops
+	h.opsBilling = cache
+	h.opsKeys = keys
 	h.gateway = gateway
 	h.groups = groups
 	return h

@@ -111,7 +111,6 @@ func RegisterPaymentRoutes(
 		adminGroup.GET("/config", adminPaymentHandler.GetConfig)
 		adminGroup.PUT("/config", adminPaymentHandler.UpdateConfig)
 		adminGroup.GET("/usdt", adminPaymentHandler.USDTReport)
-		adminGroup.PUT("/usdt", adminPaymentHandler.USDTSave)
 
 		// Orders
 		adminGroup.GET("/exceptions", adminPaymentHandler.ListStripePaymentExceptions)

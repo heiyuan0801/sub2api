@@ -1,6 +1,7 @@
 <template>
   <AppLayout>
     <div class="space-y-6">
+      <TrafficPanel />
       <template v-if="usageStats">
         <UsageStatsCards :stats="usageStats" :show-account-cost="false" :strike-standard-cost="true" />
 
@@ -304,6 +305,7 @@
 </template>
 
 <script setup lang="ts">
+import TrafficPanel from '@/components/common/TrafficPanel.vue'
 import { formatUsageCacheRatePercent } from '@/utils/usageCacheRate'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'

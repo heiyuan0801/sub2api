@@ -158,7 +158,21 @@ async function remove(id: number, password: string): Promise<void> {
   await apiClient.delete(`/user/passkeys/${id}`, { data: { password } })
 }
 
+async function verifyFunds() {
+  requirePasskeySupport()
+  const { data: begin } = await apiClient.post<CeremonyOptionsResponse>('/admin/funds/passkey/begin')
+  const credential = await navigator.credentials.get({
+    publicKey: requestOptionsFromJSON(begin.options.publicKey)
+  })
+  if (!(credential instanceof PublicKeyCredential)) throw new Error('Passkey verification cancelled')
+  await apiClient.post('/admin/funds/passkey/finish', {
+    session_token: begin.session_token,
+    credential: serializeAssertionCredential(credential)
+  })
+}
+
 export const passkeyAPI = {
+  verifyFunds,
   isSupported: () => Boolean(window.PublicKeyCredential && navigator.credentials),
   login,
   register,

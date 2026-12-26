@@ -646,6 +646,7 @@ func TestBuildSchedulerMetadataAccount_KeepsModelRateLimits(t *testing.T) {
 		ID:       90,
 		Platform: service.PlatformAntigravity,
 		Extra: map[string]any{
+			"ops_quality_blocked": map[string]any{"test-model": true},
 			"model_rate_limits": map[string]any{
 				"gemini-3-flash": map[string]any{
 					"rate_limit_reset_at": "2026-05-30T10:10:00Z",
@@ -660,6 +661,7 @@ func TestBuildSchedulerMetadataAccount_KeepsModelRateLimits(t *testing.T) {
 
 	got := buildSchedulerMetadataAccount(account)
 
+	require.False(t, got.IsModelSupported("test-model"))
 	limits, ok := got.Extra["model_rate_limits"].(map[string]any)
 	require.True(t, ok)
 	require.Contains(t, limits, "gemini-3-flash")
