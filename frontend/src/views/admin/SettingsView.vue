@@ -8921,6 +8921,8 @@
             v-model:first-recharge-percent="form.payment_first_recharge_bonus_percent"
           />
 
+          <DirectUSDTSettings v-if="activeTab === 'payment'" />
+
           <!-- Provider Management -->
           <PaymentProviderList
             v-if="form.payment_enabled"
@@ -9739,6 +9741,7 @@ import {
   type SiteBillingMode,
 } from "@/utils/siteBillingMode";
 import ConfirmDialog from "@/components/common/ConfirmDialog.vue";
+import DirectUSDTSettings from "@/components/admin/payment/DirectUSDTSettings.vue";
 import PaymentProviderList from "@/components/payment/PaymentProviderList.vue";
 import PaymentProviderDialog from "@/components/payment/PaymentProviderDialog.vue";
 import GroupBadge from "@/components/common/GroupBadge.vue";

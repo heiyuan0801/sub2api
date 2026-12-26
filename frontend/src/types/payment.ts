@@ -68,6 +68,7 @@ export interface MethodLimitsResponse {
 
 /** Response from /payment/checkout-info API — single call for the payment page */
 export interface CheckoutInfoResponse {
+  usdt_direct?: boolean
   methods: Record<string, MethodLimit>
   global_min: number
   global_max: number

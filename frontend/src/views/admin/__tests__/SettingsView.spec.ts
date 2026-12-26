@@ -592,7 +592,7 @@ function mountView() {
     global: {
       stubs: {
         AppLayout: AppLayoutStub,
-        AdminAccessKeysSettings: true,
+        DirectUSDTSettings: true,
         Select: SelectStub,
         Toggle: ToggleStub,
         Icon: true,
@@ -1646,6 +1646,7 @@ describe("admin SettingsView payment visible method controls", () => {
           Icon: true,
           ConfirmDialog: true,
           PaymentProviderList: PaymentProviderListStub,
+          DirectUSDTSettings: true,
           PaymentProviderDialog: true,
           GroupBadge: true,
           GroupOptionItem: true,
@@ -1995,6 +1996,7 @@ describe("admin SettingsView payment visible method controls", () => {
           Icon: true,
           ConfirmDialog: true,
           PaymentProviderList: PaymentProviderListCapture,
+          DirectUSDTSettings: true,
           PaymentProviderDialog: true,
           GroupBadge: true,
           GroupOptionItem: true,

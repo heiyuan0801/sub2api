@@ -399,6 +399,7 @@ export default {
       stripe: 'Stripe',
       airwallex: 'Airwallex',
       bepusdt: 'USDT / USDC',
+      crypto: 'USDT 链上直充',
       waffo: 'Waffo Pancake',
       card: '银行卡',
       link: 'Link',

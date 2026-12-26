@@ -7,6 +7,7 @@ import batchImage from './batchImage'
 import admin from './admin'
 import misc from './misc'
 import rewards from './rewards'
+import usdt from './usdt'
 import operations from './operations'
 import planOps from './planOps'
 import tickets from './tickets'
@@ -26,6 +27,7 @@ export default {
   ...misc,
   rewards,
   operations,
+  usdt,
   tickets,
   teams,
 }

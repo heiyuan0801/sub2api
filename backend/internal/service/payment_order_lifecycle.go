@@ -384,7 +384,8 @@ func (s *PaymentService) VerifyOrderPublic(ctx context.Context, outTradeNo strin
 	o, err := s.entClient.PaymentOrder.Query().
 		Where(paymentorder.OutTradeNo(outTradeNo)).
 		Only(ctx)
-	if err != nil {
+	// Direct deposit order IDs are derived from public blockchain events.
+	if err != nil || o.PaymentType == payment.TypeCrypto {
 		return nil, infraerrors.NotFound("NOT_FOUND", "order not found")
 	}
 	return o, nil

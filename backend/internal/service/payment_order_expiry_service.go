@@ -84,6 +84,9 @@ func (s *PaymentOrderExpiryService) Stop() {
 		close(s.stopCh)
 	})
 	s.wg.Wait()
+	if s.paymentSvc != nil && s.paymentSvc.direct != nil {
+		s.paymentSvc.direct.Engine.Close()
+	}
 }
 
 func (s *PaymentOrderExpiryService) runOnce() {

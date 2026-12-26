@@ -375,6 +375,7 @@ export default {
       stripe: 'Stripe',
       airwallex: 'Airwallex',
       bepusdt: 'USDT / USDC',
+      crypto: 'Direct USDT',
       waffo: 'Waffo Pancake',
       card: 'Card',
       link: 'Link',

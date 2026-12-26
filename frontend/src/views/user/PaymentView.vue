@@ -44,6 +44,7 @@
           <div v-if="tabs.length === 0" class="card py-16 text-center">
             <p class="text-sm text-muted-foreground">{{ t('payment.billingUnavailable') }}</p>
           </div>
+          <DirectUSDT v-else-if="activeTab === 'usdt' && checkout.usdt_direct && !checkout.balance_disabled" @credited="authStore.refreshUser()" />
           <!-- Top-up Tab -->
           <template v-else-if="activeTab === 'recharge'">
             <!-- Recharge Account Card -->
@@ -372,6 +373,7 @@ import {
 } from '@/components/payment/paymentFlow'
 import { platformAccentBarClass, platformBadgeLightClass, platformBadgeClass, platformTextClass, platformLabel } from '@/utils/platformColors'
 import SubscriptionPlanCard from '@/components/payment/SubscriptionPlanCard.vue'
+import DirectUSDT from '@/components/payment/DirectUSDT.vue'
 import PaymentStatusPanel from '@/components/payment/PaymentStatusPanel.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { DEFAULT_PAYMENT_CURRENCY, formatPaymentAmount, normalizePaymentCurrency } from '@/components/payment/currency'
@@ -410,7 +412,7 @@ const loading = ref(true)
 const submitting = ref(false)
 const errorMessage = ref('')
 const errorHintMessage = ref('')
-const activeTab = ref<'recharge' | 'subscription'>('recharge')
+const activeTab = ref<'recharge' | 'subscription' | 'usdt'>('recharge')
 const amount = ref<number | null>(null)
 const selectedMethod = ref('')
 const selectedPlan = ref<SubscriptionPlan | null>(null)
@@ -612,8 +614,9 @@ const renderedBonusNotice = computed(() => {
 const subscriptionEnabled = computed(() => resolveFeatureFlag(appStore.cachedPublicSettings, FeatureFlags.subscription))
 
 const tabs = computed(() => {
-  const result: { key: 'recharge' | 'subscription'; label: string }[] = []
-  if (!checkout.value.balance_disabled) result.push({ key: 'recharge', label: t('payment.tabTopUp') })
+  const result: { key: 'recharge' | 'subscription' | 'usdt'; label: string }[] = []
+  if (!checkout.value.balance_disabled && (!checkout.value.usdt_direct || enabledMethods.value.length)) result.push({ key: 'recharge', label: t('payment.tabTopUp') })
+  if (!checkout.value.balance_disabled && checkout.value.usdt_direct) result.push({ key: 'usdt', label: t('usdt.title') })
   if (subscriptionEnabled.value) result.push({ key: 'subscription', label: t('payment.tabSubscribe') })
   return result
 })
@@ -1287,6 +1290,7 @@ onMounted(async () => {
   try {
     const res = await paymentAPI.getCheckoutInfo()
     checkout.value = res.data
+    if (route.query.tab === 'usdt' && res.data.usdt_direct && !res.data.balance_disabled) activeTab.value = 'usdt'
     if (enabledMethods.value.length) {
       const order: readonly string[] = METHOD_ORDER
       const sorted = [...enabledMethods.value].sort((a, b) => {

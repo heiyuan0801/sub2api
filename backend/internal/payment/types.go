@@ -23,6 +23,9 @@ const (
 	TypeAirwallex    PaymentType = "airwallex"
 	TypeBEpusdt      PaymentType = "bepusdt"
 	TypeWaffo        PaymentType = "waffo"
+
+	// TypeCrypto is a confirmed on-chain deposit, never an external checkout provider.
+	TypeCrypto PaymentType = "crypto"
 )
 
 // Order status constants shared across payment and service layers.

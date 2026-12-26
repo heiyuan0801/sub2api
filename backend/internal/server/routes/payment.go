@@ -47,6 +47,10 @@ func RegisterPaymentRoutes(
 		authenticated.GET("/checkout-info", paymentHandler.GetCheckoutInfo)
 		authenticated.GET("/plans", paymentHandler.GetPlans)
 		authenticated.GET("/limits", paymentHandler.GetLimits)
+		direct := authenticated.Group("/usdt")
+		direct.POST("/address", ratelimit.NewRateLimiter(redisClient).Limit("usdt-address", 20, time.Minute), paymentHandler.USDTAddress)
+		direct.GET("/history", paymentHandler.USDTHistory)
+		direct.POST("/verify", ratelimit.NewRateLimiter(redisClient).Limit("usdt-verify", 10, time.Minute), paymentHandler.USDTVerify)
 
 		orders := authenticated.Group("/orders")
 		{
@@ -106,6 +110,8 @@ func RegisterPaymentRoutes(
 		// Config
 		adminGroup.GET("/config", adminPaymentHandler.GetConfig)
 		adminGroup.PUT("/config", adminPaymentHandler.UpdateConfig)
+		adminGroup.GET("/usdt", adminPaymentHandler.USDTReport)
+		adminGroup.PUT("/usdt", adminPaymentHandler.USDTSave)
 
 		// Orders
 		adminGroup.GET("/exceptions", adminPaymentHandler.ListStripePaymentExceptions)

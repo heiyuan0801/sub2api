@@ -1150,6 +1150,7 @@ func ProvidePaymentOrderExpiryService(paymentSvc *PaymentService, lockCache Lead
 	svc := NewPaymentOrderExpiryService(paymentSvc, 60*time.Second)
 	svc.SetLeaderLock(lockCache, db)
 	if cfg.RunsBackgroundJobs() {
+		paymentSvc.initDirectUSDT(db)
 		svc.Start()
 	}
 	return svc
