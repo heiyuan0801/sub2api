@@ -372,15 +372,15 @@
             </div>
           </dl>
           <div
-            v-if="canAct && activeTicket.status !== 'closed' && activeTicket.ai_state && activeTicket.ai_state !== 'off'"
+            v-if="canAct && activeTicket.status !== 'closed' && (routingPending || (activeTicket.ai_state && activeTicket.ai_state !== 'off'))"
             class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--app-surface-subtle)] px-2.5 py-1.5 text-xs"
             data-testid="ticket-ai-status"
           >
             <span role="status" class="flex items-center gap-1.5 text-[var(--app-text-secondary)]">
-              <ASpin v-if="activeTicket.ai_state === 'pending'" :size="14" />
+              <ASpin v-if="routingPending || activeTicket.ai_state === 'pending'" :size="14" />
               <Headphones v-else-if="activeTicket.ai_state === 'human'" :size="15" aria-hidden="true" />
               <Bot v-else :size="15" aria-hidden="true" />
-              {{ t(`tickets.ai.${activeTicket.ai_state}`) }}
+              {{ t(routingPending ? 'tickets.routing.pending' : `tickets.ai.${activeTicket.ai_state}`) }}
             </span>
             <AButton
               v-if="activeTicket.ai_state !== 'human'"
@@ -827,6 +827,7 @@ const previewIndex = ref(0)
 
 const totalPages = computed(() => Math.max(1, Math.ceil(props.total / Math.max(1, props.pageSize))))
 
+const routingPending = computed(() => props.activeTicket?.ai_route === 'pending')
 const routeColors = { billing: 'gold', engineering: 'blue', pending: 'gray', failed: 'orange' }
 
 const statusFilterOptions = computed(() => [

@@ -16,6 +16,7 @@ import (
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
 	dbent "github.com/Wei-Shaw/sub2api/ent"
+	_ "github.com/Wei-Shaw/sub2api/ent/runtime" // Register schema defaults and validators for the standalone test.
 	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/Wei-Shaw/sub2api/internal/repository"
 	"github.com/Wei-Shaw/sub2api/internal/service"
@@ -241,9 +242,21 @@ func TestSupportTicketAIPostgres(t *testing.T) {
 	require.Len(t, detail(id).Messages, 1)
 	id = create("", true)
 	reply(id, actor, "请转人工客服")
-	inspect = nil
-	run(id)
+	reply(id, actor, "补充一下，昨晚开始报错。")
 	require.Equal(t, "human", detail(id).Ticket.AIState)
+	assertIdle := func(id int64) {
+		t.Helper()
+		var scheduled bool
+		require.NoError(t, db.QueryRowContext(ctx, "SELECT ai_due_at IS NOT NULL FROM support_tickets WHERE id=$1", id).Scan(&scheduled))
+		require.False(t, scheduled)
+		ok, err := ai.ProcessTestJob(ctx, func(*http.Request) (*http.Response, error) {
+			t.Fatal("automation should have stopped")
+			return nil, context.Canceled
+		})
+		require.NoError(t, err)
+		require.False(t, ok)
+	}
+	assertIdle(id)
 
 	exec("DELETE FROM support_ticket_ai_limits WHERE user_id=$1", owner)
 	routingKey := "separate-route-credential"
@@ -311,4 +324,76 @@ func TestSupportTicketAIPostgres(t *testing.T) {
 	require.Equal(t, int64(1), total)
 	require.Len(t, items, 1)
 	require.Equal(t, billing, items[0].ID)
+
+	exec("DELETE FROM support_ticket_ai_limits WHERE user_id=$1", owner)
+	createBoth := func(body string) int64 {
+		t.Helper()
+		d, err := tickets.Create(ctx, owner, service.NewSupportTicket{
+			UseAI: true, UseRouting: true, Subject: "Account question",
+			NewSupportTicketMessage: service.NewSupportTicketMessage{Body: body},
+		})
+		require.NoError(t, err)
+		return d.Ticket.ID
+	}
+	for _, tc := range []struct{ body, prediction, want string }{
+		{"退款申请", `{"type":"choice","choice":"billing","confidence":0.99}`, "billing"},
+		{"Something went wrong", `{"type":"choice","choice":"engineering","confidence":0.79}`, "failed"},
+		{"无法使用", `{"type":"choice","choice":"engineering"}`, "failed"},
+		{"Timeout", "", "failed"},
+	} {
+		id := createBoth(tc.body)
+		exec("UPDATE support_tickets SET ai_due_at=now() WHERE id=$1", id)
+		calls := 0
+		ok, err := peer.ProcessTestJob(ctx, func(r *http.Request) (*http.Response, error) {
+			calls++
+			require.Equal(t, "/v1/systemone", r.URL.Path)
+			if tc.prediction == "" {
+				return nil, context.DeadlineExceeded
+			}
+			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"answers":{"route":` + tc.prediction + `}}`))}, nil
+		})
+		require.NoError(t, err)
+		require.True(t, ok)
+		require.Equal(t, 1, calls)
+		got := detail(id)
+		require.Equal(t, tc.want, got.Ticket.AIRoute)
+		require.Equal(t, "human", got.Ticket.AIState)
+		require.Equal(t, "open", got.Ticket.Status)
+		require.Len(t, got.Messages, 1)
+		assertIdle(id)
+	}
+	id = createBoth("Please connect me to a real person.")
+	require.Equal(t, "human", detail(id).Ticket.AIState)
+	require.Empty(t, detail(id).Ticket.AIRoute)
+	assertIdle(id)
+
+	routeOnly, err := tickets.Create(ctx, owner, service.NewSupportTicket{
+		UseRouting: true, Subject: "API issue", NewSupportTicketMessage: service.NewSupportTicketMessage{Body: "HTTP 500"},
+	})
+	require.NoError(t, err)
+	require.Equal(t, "off", routeOnly.Ticket.AIState)
+	handed, err := tickets.Handoff(ctx, actor, routeOnly.Ticket.ID)
+	require.NoError(t, err)
+	require.Equal(t, "human", handed.Ticket.AIState)
+	require.Empty(t, handed.Ticket.AIRoute)
+	assertIdle(routeOnly.Ticket.ID)
+
+	// User takeover while System One is in flight cancels both automation paths,
+	// even if another message arrives before the response.
+	id = createBoth("Stream failed")
+	exec("UPDATE support_tickets SET ai_due_at=now() WHERE id=$1", id)
+	ok, err = peer.ProcessTestJob(ctx, func(r *http.Request) (*http.Response, error) {
+		require.Equal(t, "/v1/systemone", r.URL.Path)
+		reply(id, actor, "请转人工")
+		reply(id, actor, "还有一个问题")
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"answers":{"route":{"type":"choice","choice":"engineering","confidence":1}}}`))}, nil
+	})
+	require.NoError(t, err)
+	require.True(t, ok)
+	got = detail(id)
+	require.Equal(t, "human", got.Ticket.AIState)
+	require.Empty(t, got.Ticket.AIRoute)
+	require.Equal(t, "open", got.Ticket.Status)
+	require.Len(t, got.Messages, 3)
+	assertIdle(id)
 }

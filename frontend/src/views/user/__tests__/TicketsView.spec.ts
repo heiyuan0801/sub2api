@@ -271,6 +271,22 @@ describe('user TicketsView (inline chat workspace)', () => {
     expect(getAttachment).toHaveBeenCalledWith(202, 11, expect.any(AbortSignal))
   })
 
+  it('allows handoff during routing even with chat off', async () => {
+    const ticket = makeTicket({ ai_state: 'off', ai_route: 'pending' })
+    getTicket.mockResolvedValueOnce({ ticket, messages: [] })
+    handoffTicket.mockResolvedValueOnce({ ticket: makeTicket({ ai_state: 'human' }), messages: [] })
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.get('[data-testid="ticket-row-open-101"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="ticket-ai-status"]').text()).toContain('tickets.routing.pending')
+    await wrapper.get('[data-testid="ticket-ai-handoff"]').trigger('click')
+    await flushPromises()
+    expect(handoffTicket).toHaveBeenCalledWith(101)
+    expect(wrapper.get('[data-testid="ticket-ai-status"]').text()).toContain('tickets.ai.human')
+    expect(wrapper.find('[data-testid="ticket-ai-handoff"]').exists()).toBe(false)
+  })
+
   it('shows an AI-labelled reply, hands off once and preserves the draft', async () => {
     const ticket = makeTicket({ ai_state: 'replied' })
     const messages = [{ id: 5, role: 'ai', body: '429 <b>wait</b>', created_at: ticket.created_at }]
