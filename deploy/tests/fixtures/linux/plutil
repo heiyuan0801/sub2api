@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""Read JSON from the fake container CLI on runners without Apple's plutil."""
+
+import json
+import sys
+
+
+args = sys.argv[1:]
+if (len(args) != 6 or args[0] != "-extract" or args[2] not in ("json", "raw")
+        or args[3:] != ["-o", "-", "-"]):
+    sys.exit("Unsupported plutil fixture arguments")
+
+value = json.load(sys.stdin)
+for key in args[1].split("."):
+    value = value[int(key)] if isinstance(value, list) else value[key]
+
+if args[2] == "raw" and not isinstance(value, str):
+    sys.exit("Expected a string for raw output")
+print(value if args[2] == "raw" else json.dumps(value))
