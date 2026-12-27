@@ -12,7 +12,9 @@ All build jobs use the commit resolved by `prepare`, including a manual release'
 
 ## Linux amd64 server release
 
-End the subject of an annotated version tag with `[linux-amd64-only]` to publish just the Linux amd64 server archive and `checksums.txt`. Put the release notes in the tag body. This mode uses the same embedded frontend, version check and archive verification as a full release. It skips other platforms and container images. Ordinary tags and dry runs retain their existing behavior.
+Pushing a WeiLai tag such as `v0.2.32-weilai.10` publishes the Linux amd64 server archive and `checksums.txt`. Other tags can select the same mode by ending the annotated tag subject with `[linux-amd64-only]`. Put release notes in the tag body. This mode embeds the frontend, verifies the version and archive, and skips container images.
+
+Full builds target Linux amd64, Linux arm64 and Windows amd64. The workflow also excludes macOS when rebuilding an older tag. Deployment script checks run on Ubuntu using the existing container fixtures.
 
 ## Validate without publication
 

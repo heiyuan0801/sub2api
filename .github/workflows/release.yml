@@ -78,9 +78,10 @@ jobs:
           ALLOW_VERSION_MISMATCH: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_version_mismatch == true }}
         run: |
           args=(--ref "$REQUESTED_REF")
-          # An annotated tag can request the Linux amd64 archive without publishing images.
+          # WeiLai tags publish the Linux amd64 server bundle even without a tag note.
           tag_subject=$(git for-each-ref --format='%(objecttype) %(subject)' "refs/tags/$REQUESTED_REF")
-          if [[ "$DRY_RUN" != true && "$tag_subject" == "tag "*"[linux-amd64-only]" ]]; then
+          if [[ "$DRY_RUN" != true && ( "$tag_subject" == "tag "*"[linux-amd64-only]" ||
+                ( "$GITHUB_EVENT_NAME" == push && "$REQUESTED_REF" == v*-weilai.* ) ) ]]; then
             echo "server_only=true" >> "$GITHUB_OUTPUT"
             args+=(--simple)
           elif [[ "$SIMPLE_RELEASE" == true ]]; then

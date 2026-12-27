@@ -31,6 +31,9 @@ def targets(simple=False):
     build = config()['builds'][0]
     result = []
     for goos, goarch in itertools.product(build['goos'], build['goarch']):
+        # Manual releases can check out older tags whose config still lists macOS.
+        if goos == 'darwin':
+            continue
         item = {'goos': goos, 'goarch': goarch}
         if any(all(item.get(k) == v for k, v in rule.items()) for rule in build.get('ignore', [])):
             continue

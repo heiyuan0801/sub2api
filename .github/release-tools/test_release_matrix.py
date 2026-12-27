@@ -53,17 +53,30 @@ class ReleaseMatrixTest(unittest.TestCase):
         return argparse.Namespace(input='release-input', version='9.8.7', sha='a' * 40, simple=simple, output='contexts')
 
     def test_full_and_simple_matrix_match_existing_targets(self):
-        full = release.targets()
-        self.assertEqual(len(full), 5)
-        self.assertNotIn({'goos': 'windows', 'goarch': 'arm64'}, full)
+        self.assertEqual(release.targets(), [
+            {'goos': 'linux', 'goarch': 'amd64'},
+            {'goos': 'linux', 'goarch': 'arm64'},
+            {'goos': 'windows', 'goarch': 'amd64'},
+        ])
         self.assertEqual(release.targets(True), [{'goos': 'linux', 'goarch': 'amd64'}])
+
+    def test_old_tag_cannot_reintroduce_macos(self):
+        config = release.config()
+        self.assertNotIn('darwin', config['builds'][0]['goos'])
+        config['builds'][0]['goos'].append('darwin')
+        release.FULL_CONFIG.write_text(yaml.safe_dump(config))
+        self.assertNotIn('darwin', {item['goos'] for item in release.targets()})
+        for arch in ('arm64', 'amd64'):
+            with self.assertRaisesRegex(ValueError, 'unsupported build target'):
+                release.generate_config(argparse.Namespace(
+                    mode='build', simple=False, goos='darwin', goarch=arch, output='leaf.yaml'))
 
     def test_leaf_keeps_packaging_and_selects_only_one_target(self):
         original = release.config()
-        release.generate_config(argparse.Namespace(mode='build', simple=False, goos='darwin', goarch='arm64', output='leaf.yaml'))
+        release.generate_config(argparse.Namespace(mode='build', simple=False, goos='windows', goarch='amd64', output='leaf.yaml'))
         leaf = yaml.safe_load(Path('leaf.yaml').read_text())
-        self.assertEqual(leaf['builds'][0]['goos'], ['darwin'])
-        self.assertEqual(leaf['builds'][0]['goarch'], ['arm64'])
+        self.assertEqual(leaf['builds'][0]['goos'], ['windows'])
+        self.assertEqual(leaf['builds'][0]['goarch'], ['amd64'])
         self.assertEqual(leaf['builds'][0]['ignore'], [])
         self.assertEqual(leaf['archives'], original['archives'])
         self.assertEqual(leaf['release'], original['release'])
@@ -178,7 +191,7 @@ class ReleaseMatrixTest(unittest.TestCase):
         output = dict(line.split('=', 1) for line in Path('outputs').read_text().splitlines())
         self.assertEqual(output['dry_run'], 'true')
         self.assertEqual(output['owner_lower'], 'exampleowner')
-        self.assertEqual(len(json.loads(output['matrix'])['include']), 5)
+        self.assertEqual(json.loads(output['matrix'])['include'], release.targets())
 
     def test_docker_commands_do_not_publish_during_dry_run(self):
         fake_bin = Path('bin')

@@ -399,11 +399,13 @@ validate_ipv4_address() {
 }
 
 validate_env_file_security() {
-    local owner mode permissions
+    local owner mode permissions metadata
 
     [[ -f "${ENV_FILE}" ]] || die "Environment file not found: ${ENV_FILE}. Run '$0 init' first."
-    owner="$(stat -f '%u' "${ENV_FILE}")" || die "Unable to read owner for ${ENV_FILE}."
-    mode="$(stat -f '%Lp' "${ENV_FILE}")" || die "Unable to read permissions for ${ENV_FILE}."
+    # Use GNU stat in the Linux fixture runner and BSD stat on macOS.
+    metadata="$(stat -c '%u %a' "${ENV_FILE}" 2>/dev/null || stat -f '%u %Lp' "${ENV_FILE}")" || \
+        die "Unable to read ownership and permissions for ${ENV_FILE}."
+    read -r owner mode <<<"${metadata}"
     [[ "${owner}" == "${EUID}" ]] || die "Environment file must be owned by the current user: ${ENV_FILE}"
     [[ "${mode}" =~ ^[0-7]+$ ]] || die "Unable to parse permissions for ${ENV_FILE}: ${mode}"
     permissions=$((8#${mode}))
