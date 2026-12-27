@@ -1737,6 +1737,7 @@
             {{ t('admin.accounts.cnProviders.apiProtocol.responsesFallbackDesc') }}
           </p>
         </div>
+        <DeepSeekTemperatureField v-if="canSetDeepSeekTemperature" v-model="deepSeekTemperatureCompat" />
         <OpenCodeGoProtocolRulesEditor
           v-if="routesByModel && apiProtocol === 'adaptive'"
           v-model:rows="openCodeGoProtocolRules"
@@ -4466,6 +4467,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import Select from '@/components/common/Select.vue'
 import HelpTooltip from '@/components/common/HelpTooltip.vue'
 import UpstreamRequestIdHeaderField from '@/components/account/UpstreamRequestIdHeaderField.vue'
+import DeepSeekTemperatureField from '@/components/account/DeepSeekTemperatureField.vue'
 import UpstreamGroupSyncButton from '@/components/account/UpstreamGroupSyncButton.vue'
 import OpenAIImageSizeTiersField from '@/components/account/OpenAIImageSizeTiersField.vue'
 import {
@@ -4500,6 +4502,8 @@ import {
   cnSupportsNativeResponses,
   defaultCNAdaptiveBaseUrls,
   defaultCNBaseUrl,
+  canConfigureDeepSeekTemperature,
+  DEEPSEEK_TEMPERATURE_COMPAT_KEY,
   defaultOpenCodeProtocolRules,
   defaultProviderProtocolRules,
   isCNProviderPlatform,
@@ -4992,6 +4996,10 @@ const previewBaseUrl = computed(() =>
   isMultiProtocolPlatform.value && apiProtocol.value === 'adaptive'
     ? adaptiveBaseUrls.value.chat_completions.trim() || apiKeyBaseUrl.value.trim()
     : apiKeyBaseUrl.value.trim()
+)
+const deepSeekTemperatureCompat = ref(false)
+const canSetDeepSeekTemperature = computed(() =>
+  canConfigureDeepSeekTemperature(form.platform, previewBaseUrl.value, apiProtocol.value)
 )
 
 const upstreamGroupSource = computed(() => {
@@ -5565,6 +5573,7 @@ watch(
   () => form.platform,
   (newPlatform) => {
     // Reset base URL based on platform
+    deepSeekTemperatureCompat.value = false
     if (isMultiProtocolApiKeyPlatform(newPlatform)) {
       apiKeyBaseUrl.value = defaultCNBaseUrl(newPlatform, currentOpenCodeOrCNMode(), apiProtocol.value)
     } else {
@@ -6085,6 +6094,7 @@ const resetForm = () => {
   apiKeyBaseUrl.value = 'https://api.anthropic.com'
   apiKeyValue.value = ''
   upstreamRequestIdHeader.value = ''
+  deepSeekTemperatureCompat.value = false
   upstreamBillingAutoProbeEnabled.value = true
   upstreamGroupSyncEnabled.value = false
   createSchedulingThresholdOverrideEnabled.value = false
@@ -6739,7 +6749,10 @@ const handleSubmit = async () => {
   }
 
   form.credentials = credentials
-  const extra = buildAnthropicExtra(buildOpenAIExtra())
+  const proxyExtra = canSetDeepSeekTemperature.value && deepSeekTemperatureCompat.value
+    ? { [DEEPSEEK_TEMPERATURE_COMPAT_KEY]: true }
+    : undefined
+  const extra = buildAnthropicExtra(buildOpenAIExtra(proxyExtra))
 
   await doCreateAccount({
     ...form,
