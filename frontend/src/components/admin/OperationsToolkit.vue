@@ -158,7 +158,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Settings2 } from '@lucide/vue'
+import { Settings2 } from '@/components/icons/siteGlyphs'
 import { checkPrices, type AssetRow, type Price, type Snapshot } from '@/api/admin/upstreamAssets'
 import { effective } from '@/api/operations'
 import { probeUpstreamBalance, testAccountModel } from '@/api/admin/accounts'

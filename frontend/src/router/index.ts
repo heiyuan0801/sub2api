@@ -1121,8 +1121,8 @@ const router = createRouter({
     if (_to.name === 'Download' && _to.hash === '#installers') {
       return { el: '#installers', top: 80 }
     }
-    if (_to.name === 'Home' && _to.hash === '#quick-start') {
-      return { el: '#quick-start', top: 80 }
+    if (_to.name === 'Home' && ['#quick-start', '#features', '#routing', '#faq', '#api-example'].includes(_to.hash)) {
+      return { el: _to.hash, top: 80 }
     }
     // Scroll to top for new routes
     return { top: 0 }

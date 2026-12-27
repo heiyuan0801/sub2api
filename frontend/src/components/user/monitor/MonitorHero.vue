@@ -1,12 +1,12 @@
 <template>
-  <section class="mb-5 rounded-2xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-4 py-3.5 shadow-sm sm:px-5 sm:py-4">
+  <section class="mb-5 rounded-2xl border border-[var(--ui-border)] bg-[var(--ui-bg)] px-4 py-3.5 shadow-sm sm:px-5 sm:py-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="min-w-0 space-y-1">
         <div class="flex flex-wrap items-center gap-2">
-          <h1 class="text-lg font-semibold tracking-tight text-[var(--app-text-primary)] sm:text-xl">
+          <h1 class="text-lg font-semibold tracking-tight text-[var(--ui-text-highlighted)] sm:text-xl">
             {{ t('nav.channelStatus') }}
           </h1>
-          <ATag size="small" color="arcoblue">{{ t('channelMonitorV2.settings.modeV1') }}</ATag>
+          <UBadge variant="subtle" size="sm" color="primary">{{ t('channelMonitorV2.settings.modeV1') }}</UBadge>
           <span
             class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
             :class="overallChipClass"
@@ -24,7 +24,7 @@
       <div class="flex flex-wrap items-center gap-2.5">
         <div
           role="tablist"
-          class="inline-flex rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] p-0.5 text-xs"
+          class="inline-flex rounded-lg border border-[var(--ui-border)] bg-[var(--ui-bg-muted)] p-0.5 text-xs"
         >
           <button
             v-for="opt in windowOptions"
@@ -34,8 +34,8 @@
             :aria-selected="window === opt.value"
             class="rounded-md px-3 py-1 transition-colors"
             :class="window === opt.value
-              ? 'bg-[var(--app-surface-card)] font-semibold text-[rgb(var(--primary-6))] shadow-sm'
-              : 'text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)]'"
+              ? 'bg-[var(--ui-bg)] font-semibold text-[rgb(var(--primary-6))] shadow-sm'
+              : 'text-[var(--ui-text)] hover:text-[var(--ui-text-highlighted)]'"
             @click="emit('update:window', opt.value)"
           >
             {{ opt.label }}
@@ -44,7 +44,7 @@
 
         <button
           type="button"
-          class="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] px-2.5 text-xs font-medium text-[var(--app-text-secondary)] transition-colors hover:border-[var(--app-border-strong)] hover:text-[var(--app-text-primary)] disabled:opacity-50"
+          class="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-bg)] px-2.5 text-xs font-medium text-[var(--ui-text)] transition-colors hover:border-[var(--ui-border-accented)] hover:text-[var(--ui-text-highlighted)] disabled:opacity-50"
           :disabled="loading"
           :title="t('common.refresh')"
           :aria-label="t('common.refresh')"
@@ -72,8 +72,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/tag/style/css.js'
 import Icon from '@/components/icons/Icon.vue'
 import AutoRefreshButton from '@/components/common/AutoRefreshButton.vue'
 import WebsiteStatusLink from './WebsiteStatusLink.vue'

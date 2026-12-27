@@ -7,27 +7,27 @@
       <div
         v-for="i in 6"
         :key="i"
-        class="min-h-[260px] animate-pulse rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] p-5"
+        class="min-h-[260px] animate-pulse rounded-xl border border-[var(--ui-border)] bg-[var(--ui-bg)] p-5"
       >
         <div class="flex items-start gap-3">
-          <div class="h-9 w-9 rounded-lg bg-[var(--app-surface-subtle)]"></div>
+          <div class="h-9 w-9 rounded-lg bg-[var(--ui-bg-muted)]"></div>
           <div class="flex-1 space-y-2">
-            <div class="h-4 w-2/3 rounded bg-[var(--app-surface-subtle)]"></div>
-            <div class="h-3 w-1/2 rounded bg-[var(--app-surface-subtle)]"></div>
+            <div class="h-4 w-2/3 rounded bg-[var(--ui-bg-muted)]"></div>
+            <div class="h-3 w-1/2 rounded bg-[var(--ui-bg-muted)]"></div>
           </div>
-          <div class="h-6 w-16 rounded-full bg-[var(--app-surface-subtle)]"></div>
+          <div class="h-6 w-16 rounded-full bg-[var(--ui-bg-muted)]"></div>
         </div>
         <div class="mt-5 grid grid-cols-2 gap-2">
-          <div class="h-16 rounded-lg bg-[var(--app-surface-subtle)]"></div>
-          <div class="h-16 rounded-lg bg-[var(--app-surface-subtle)]"></div>
+          <div class="h-16 rounded-lg bg-[var(--ui-bg-muted)]"></div>
+          <div class="h-16 rounded-lg bg-[var(--ui-bg-muted)]"></div>
         </div>
-        <div class="mt-6 h-5 w-full rounded bg-[var(--app-surface-subtle)]"></div>
+        <div class="mt-6 h-5 w-full rounded bg-[var(--ui-bg-muted)]"></div>
       </div>
     </div>
 
     <div
       v-else-if="items.length === 0"
-      class="rounded-2xl border border-dashed border-[var(--app-border-strong)] bg-[var(--app-surface-card)] py-10"
+      class="rounded-2xl border border-dashed border-[var(--ui-border-accented)] bg-[var(--ui-bg)] py-10"
     >
       <EmptyState
         :title="t('channelStatus.empty.title')"

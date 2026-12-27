@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { ArrowDown, ArrowUp, Eye, Plus, RefreshCw, Save, Trash2 } from '@lucide/vue'
+import { ArrowDown, ArrowUp, Eye, Plus, RefreshCw, Save, Trash2 } from '@/components/icons/siteGlyphs'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { Button } from '@/components/ui/button'

@@ -1,168 +1,124 @@
 <template>
-  <section v-if="showModels" id="routing" class="gateway-routing gateway-band" aria-labelledby="gateway-routing-title">
+  <section v-if="showModels || showMonitor" class="network-band gateway-band">
     <div class="detail-shell">
-      <div class="routing-heading">
-        <div>
-          <h2 id="gateway-routing-title">{{ copy.routingTitle }}</h2>
+      <div class="network-grid">
+        <div v-if="showModels" id="routing" class="network-item">
+          <Network :size="25" aria-hidden="true" />
+          <h2>{{ copy.routingTitle }}</h2>
           <p>{{ copy.routingDescription }}</p>
-        </div>
-        <dl v-if="providers.length" class="routing-stats">
-          <div><dt>{{ t('publicSite.market.providers') }}</dt><dd>{{ n(providers.length) }}</dd></div>
-          <div><dt>{{ t('publicSite.market.availableModels') }}</dt><dd>{{ n(modelCount) }}</dd></div>
-          <div><dt>{{ t('publicSite.market.groups') }}</dt><dd>{{ n(groupCount) }}</dd></div>
-        </dl>
-      </div>
-      <div v-if="visibleProviders.length" class="route-graph">
-        <div class="route-client">
-          <div class="route-node"><Laptop :size="26" aria-hidden="true" /></div>
-          <span>{{ copy.application }}</span>
-        </div>
-        <div class="route-center">
-          <div class="route-node gateway-core"><Network :size="36" aria-hidden="true" /></div>
-          <strong>{{ siteName }}</strong>
-        </div>
-        <ul class="route-targets">
-          <li v-for="provider in visibleProviders" :key="provider.name">
-            <RouterLink :to="provider.path">
-              <PlatformIcon :platform="provider.name as GroupPlatform" size="lg" aria-hidden="true" />
-              <span>{{ platformLabel(provider.name) }}</span>
-            </RouterLink>
-          </li>
-        </ul>
-      </div>
-      <div class="detail-actions route-actions">
-        <RouterLink :to="marketPath" class="detail-button detail-button-dark">
-          {{ t('publicSite.market.explore') }} <ArrowRight :size="15" aria-hidden="true" />
-        </RouterLink>
-        <RouterLink :to="docsPath" class="detail-button">{{ t('publicSite.nav.apiDocs') }}</RouterLink>
-      </div>
-    </div>
-  </section>
-
-  <section id="quick-start" class="gateway-sdk gateway-band" aria-labelledby="gateway-sdk-title">
-    <div class="detail-shell">
-      <div class="sdk-layout">
-        <div class="sdk-intro">
-          <h2 id="gateway-sdk-title">{{ copy.sdkTitle }} <span>{{ copy.sdkSubtitle }}</span></h2>
-          <p>{{ t('publicHome.quickstart.description') }}</p>
-          <ul class="sdk-endpoints" :aria-label="t('publicHome.quickstart.apiEndpoint')">
-            <li v-for="endpoint in apiEndpoints" :key="endpoint"><b>POST</b> <code>{{ endpoint }}</code></li>
-          </ul>
-          <dl class="sdk-summary">
-            <div v-for="item in integrationNotes" :key="item.key">
-              <div><dt>{{ t(item.title) }}</dt><dd>{{ t(item.description) }}</dd></div>
-              <component :is="item.icon" :size="18" aria-hidden="true" />
-            </div>
+          <dl v-if="providers.length" class="routing-stats">
+            <div><dt>{{ t('publicSite.market.availableModels') }}</dt><dd>{{ n(modelCount) }}</dd></div>
+            <div><dt>{{ t('publicSite.market.providers') }}</dt><dd>{{ n(providers.length) }}</dd></div>
+            <div><dt>{{ t('publicSite.market.groups') }}</dt><dd>{{ n(groupCount) }}</dd></div>
           </dl>
-          <div class="detail-actions">
-            <RouterLink to="/keys" class="detail-button detail-button-primary">
-              {{ t('publicHome.quickstart.createKey.title') }} <ArrowRight :size="15" aria-hidden="true" />
-            </RouterLink>
-            <RouterLink v-if="showModels" :to="marketPath" class="detail-button">{{ t('publicSite.market.heading') }}</RouterLink>
-          </div>
-        </div>
-
-        <Tabs id="api-example" v-model="sdkTab" class="sdk-panel">
-          <TabsList class="sdk-categories" :aria-label="t('publicHome.examples.protocolsLabel')">
-            <TabsTrigger value="api"><CodeXml :size="14" aria-hidden="true" /> API</TabsTrigger>
-            <TabsTrigger value="agents"><Terminal :size="14" aria-hidden="true" /> {{ copy.agents }}</TabsTrigger>
-            <TabsTrigger value="endpoint"><Link2 :size="14" aria-hidden="true" /> {{ t('publicHome.quickstart.apiEndpoint') }}</TabsTrigger>
-          </TabsList>
-          <TabsContent value="api" class="sdk-category-panel">
-            <Tabs v-model="selectedExample">
-              <TabsList class="code-tabs" :aria-label="t('publicHome.examples.protocolsLabel')">
-                <TabsTrigger v-for="example in examples" :key="example.id" :value="example.id">
-                  {{ example.label }}
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent v-for="example in examples" :key="example.id" :value="example.id">
-                <div class="code-frame">
-                  <div class="code-file"><span class="file-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>{{ example.file }}</span></div>
-                  <pre :aria-label="t('publicHome.examples.requestLabel')" tabindex="0"><code><span v-for="(line, index) in example.code.split('\n')" :key="index" class="source-line"><span class="line-number" aria-hidden="true">{{ index + 1 }}</span><span class="source-text" :class="lineColor(line)">{{ line || ' ' }}</span></span></code></pre>
-                </div>
-              </TabsContent>
-            </Tabs>
-          </TabsContent>
-          <TabsContent value="agents" class="sdk-category-panel">
-            <div class="sdk-instructions">
-              <h3>{{ copy.agents }}</h3>
-              <p>{{ copy.agentsDescription }}</p>
-              <dl>
-                <div><dt>{{ t('publicHome.quickstart.apiEndpoint') }}</dt><dd><code>{{ gatewayRoot }}/v1</code></dd></div>
-                <div><dt>API Key</dt><dd><code>YOUR_API_KEY</code></dd></div>
-                <div><dt>{{ t('publicSite.modelDetail.modelId') }}</dt><dd><code>MODEL_ID</code></dd></div>
-              </dl>
-            </div>
-          </TabsContent>
-          <TabsContent value="endpoint" class="sdk-category-panel">
-            <div class="sdk-instructions">
-              <h3>{{ t('publicHome.quickstart.apiEndpoint') }}</h3>
-              <p>{{ t('publicHome.quickstart.connectApp.description') }}</p>
-              <dl>
-                <div><dt>OpenAI</dt><dd><code>{{ gatewayRoot }}/v1</code></dd></div>
-                <div><dt>Claude / Anthropic</dt><dd><code>{{ gatewayRoot }}</code></dd></div>
-                <div><dt>Gemini</dt><dd><code>{{ gatewayRoot }}/v1beta</code></dd></div>
-              </dl>
-            </div>
-          </TabsContent>
-          <div class="code-actions">
-            <button
-              type="button"
-              class="detail-button compact-button"
-              :aria-label="sdkTab === 'api' ? t('publicHome.examples.copyRequest') : t('publicHome.quickstart.copyEndpoint')"
-              @click="copyToClipboard(copyValue)"
-            >
-              <Check v-if="copied" :size="15" aria-hidden="true" /><Copy v-else :size="15" aria-hidden="true" />
-              {{ t(copied ? 'publicHome.examples.copied' : 'publicHome.examples.copy') }}
-            </button>
-            <RouterLink :to="docsPath" class="detail-button compact-button">{{ t('publicSite.nav.apiDocs') }} <ArrowUpRight :size="15" aria-hidden="true" /></RouterLink>
-          </div>
-        </Tabs>
-      </div>
-
-      <div v-if="showModels && providers.length" id="providers" class="sdk-providers">
-        <div class="provider-heading">
-          <h3>{{ t('publicSite.market.providers') }}</h3>
           <RouterLink :to="marketPath" class="inline-link">{{ t('publicSite.market.explore') }} <ArrowRight :size="15" aria-hidden="true" /></RouterLink>
         </div>
-        <ul class="provider-tiles">
-          <li v-for="provider in providers" :key="provider.name">
-            <RouterLink :to="provider.path" :title="t('publicSite.models.modelCount', { count: provider.count })">
-              <PlatformIcon :platform="provider.name as GroupPlatform" size="lg" aria-hidden="true" />
-              <span>{{ platformLabel(provider.name) }}</span>
-            </RouterLink>
-          </li>
-        </ul>
+        <div v-if="showMonitor" id="reliability" class="network-item">
+          <Activity :size="25" aria-hidden="true" />
+          <h2>{{ copy.reliabilityTitle }}</h2>
+          <p>{{ copy.reliabilityDescription }}</p>
+          <p>{{ copy.failoverDescription }}</p>
+          <RouterLink to="/monitor" class="inline-link">{{ t('nav.channelStatus') }} <ArrowRight :size="15" aria-hidden="true" /></RouterLink>
+        </div>
       </div>
+      <ul v-if="showModels && providers.length" id="providers" class="provider-tiles" :aria-label="t('publicSite.market.providers')">
+        <li v-for="provider in providers" :key="provider.name">
+          <RouterLink :to="provider.path">
+            <PlatformIcon :platform="(provider.name === 'claude' ? 'anthropic' : provider.name) as GroupPlatform" size="lg" aria-hidden="true" />
+            {{ platformLabel(provider.name) }}
+            <span>{{ t('publicSite.models.modelCount', { count: provider.count }) }}</span>
+          </RouterLink>
+        </li>
+      </ul>
     </div>
   </section>
 
-  <section v-if="showMonitor" id="reliability" class="gateway-reliability gateway-band" aria-labelledby="gateway-reliability-title">
-    <div class="reliability-shell">
-      <div class="detail-centered">
-        <h2 id="gateway-reliability-title">{{ copy.reliabilityTitle }}</h2>
-        <p>{{ copy.reliabilityDescription }}</p>
-      </div>
-      <div class="reliability-figure">
-        <div class="reliability-nodes">
-          <span v-for="item in reliabilityItems" :key="item.label">
-            <component :is="item.icon" :size="20" aria-hidden="true" />
-            {{ item.label }}
-          </span>
+  <details class="detail-shell gateway-sdk gateway-band">
+    <summary>
+      <CodeXml :size="21" aria-hidden="true" />
+      {{ t('publicHome.examples.protocolsLabel') }}
+      <ChevronDown :size="18" aria-hidden="true" />
+    </summary>
+    <div class="sdk-layout">
+      <div class="sdk-intro">
+        <h2 id="gateway-sdk-title">{{ copy.sdkTitle }} <span>{{ copy.sdkSubtitle }}</span></h2>
+        <p>{{ t('publicHome.quickstart.description') }}</p>
+        <ul class="sdk-endpoints" :aria-label="t('publicHome.quickstart.apiEndpoint')">
+          <li v-for="endpoint in apiEndpoints" :key="endpoint"><b>POST</b> <code>{{ endpoint }}</code></li>
+        </ul>
+        <dl class="sdk-summary">
+          <div v-for="item in integrationNotes" :key="item.key">
+            <div><dt>{{ t(item.title) }}</dt><dd>{{ t(item.description) }}</dd></div>
+            <component :is="item.icon" :size="18" aria-hidden="true" />
+          </div>
+        </dl>
+        <div class="detail-actions">
+          <RouterLink to="/keys" class="detail-button detail-button-primary">
+            {{ t('publicHome.quickstart.createKey.title') }} <ArrowRight :size="15" aria-hidden="true" />
+          </RouterLink>
+          <RouterLink v-if="showModels" :to="marketPath" class="detail-button">{{ t('publicSite.market.heading') }}</RouterLink>
         </div>
-        <div class="figure-divider"><span><GitBranch :size="14" aria-hidden="true" /> {{ copy.failover }}</span></div>
-        <RouterLink to="/monitor" class="status-preview">
-          <Activity :size="21" aria-hidden="true" />
-          {{ t('nav.channelStatus') }}
-          <ArrowUpRight :size="15" aria-hidden="true" />
-        </RouterLink>
       </div>
-      <div class="reliability-cards">
-        <article><GitBranch :size="22" aria-hidden="true" /><h3>{{ copy.failover }}</h3><p>{{ copy.failoverDescription }}</p></article>
-        <article><Activity :size="22" aria-hidden="true" /><h3>{{ t('nav.channelStatus') }}</h3><p>{{ copy.monitorDescription }}</p></article>
-      </div>
+
+      <Tabs id="protocol-examples" v-model="sdkTab" class="sdk-panel">
+        <TabsList class="sdk-categories" :aria-label="t('publicHome.examples.protocolsLabel')">
+          <TabsTrigger value="api"><CodeXml :size="14" aria-hidden="true" /> API</TabsTrigger>
+          <TabsTrigger value="agents"><Terminal :size="14" aria-hidden="true" /> {{ copy.agents }}</TabsTrigger>
+          <TabsTrigger value="endpoint"><Link2 :size="14" aria-hidden="true" /> {{ t('publicHome.quickstart.apiEndpoint') }}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="api" class="sdk-category-panel">
+          <Tabs v-model="selectedExample">
+            <TabsList class="code-tabs" :aria-label="t('publicHome.examples.protocolsLabel')">
+              <TabsTrigger v-for="example in examples" :key="example.id" :value="example.id">
+                {{ example.label }}
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent v-for="example in examples" :key="example.id" :value="example.id">
+              <div class="code-frame">
+                <div class="code-file"><span class="file-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>{{ example.file }}</span></div>
+                <pre :aria-label="t('publicHome.examples.requestLabel')" tabindex="0"><code><span v-for="(line, index) in example.code.split('\n')" :key="index" class="source-line"><span class="line-number" aria-hidden="true">{{ index + 1 }}</span><span class="source-text" :class="lineColor(line)">{{ line || ' ' }}</span></span></code></pre>
+              </div>
+            </TabsContent>
+          </Tabs>
+        </TabsContent>
+        <TabsContent value="agents" class="sdk-category-panel">
+          <div class="sdk-instructions">
+            <h3>{{ copy.agents }}</h3>
+            <p>{{ copy.agentsDescription }}</p>
+            <dl>
+              <div><dt>{{ t('publicHome.quickstart.apiEndpoint') }}</dt><dd><code>{{ gatewayRoot }}/v1</code></dd></div>
+              <div><dt>API Key</dt><dd><code>YOUR_API_KEY</code></dd></div>
+              <div><dt>{{ t('publicSite.modelDetail.modelId') }}</dt><dd><code>MODEL_ID</code></dd></div>
+            </dl>
+          </div>
+        </TabsContent>
+        <TabsContent value="endpoint" class="sdk-category-panel">
+          <div class="sdk-instructions">
+            <h3>{{ t('publicHome.quickstart.apiEndpoint') }}</h3>
+            <p>{{ t('publicHome.quickstart.connectApp.description') }}</p>
+            <dl>
+              <div><dt>OpenAI</dt><dd><code>{{ gatewayRoot }}/v1</code></dd></div>
+              <div><dt>Claude / Anthropic</dt><dd><code>{{ gatewayRoot }}</code></dd></div>
+              <div><dt>Gemini</dt><dd><code>{{ gatewayRoot }}/v1beta</code></dd></div>
+            </dl>
+          </div>
+        </TabsContent>
+        <div class="code-actions">
+          <button
+            type="button"
+            class="detail-button compact-button"
+            :aria-label="sdkTab === 'api' ? t('publicHome.examples.copyRequest') : t('publicHome.quickstart.copyEndpoint')"
+            @click="copyToClipboard(copyValue)"
+          >
+            <Check v-if="copied" :size="15" aria-hidden="true" /><Copy v-else :size="15" aria-hidden="true" />
+            {{ t(copied ? 'publicHome.examples.copied' : 'publicHome.examples.copy') }}
+          </button>
+          <RouterLink :to="docsPath" class="detail-button compact-button">{{ t('publicSite.nav.apiDocs') }} <ArrowUpRight :size="15" aria-hidden="true" /></RouterLink>
+        </div>
+      </Tabs>
     </div>
-  </section>
+
+  </details>
 
   <section id="faq" class="gateway-faq gateway-band" aria-labelledby="gateway-faq-title">
     <div class="detail-shell faq-layout">
@@ -181,31 +137,13 @@
     </div>
   </section>
 
-  <section class="gateway-teams gateway-band" aria-labelledby="gateway-teams-title">
-    <div class="detail-shell team-shell">
-      <div class="detail-centered">
-        <h2 id="gateway-teams-title">{{ copy.teamTitle }}<br /><span>{{ copy.teamSubtitle }}</span></h2>
-        <p>{{ t('publicHome.services.description') }}</p>
-      </div>
-      <div class="team-cards">
-        <article v-for="item in teamItems" :key="item.key">
-          <div class="team-icon"><component :is="item.icon" :size="19" aria-hidden="true" /></div>
-          <h3>{{ t(`publicHome.services.${item.key}.title`) }}</h3>
-          <p>{{ t(`publicHome.services.${item.key}.description`) }}</p>
-        </article>
-      </div>
-      <div class="detail-actions team-actions">
-        <RouterLink to="/keys" class="detail-button detail-button-primary">{{ t('publicHome.quickstart.createKey.title') }} <ArrowRight :size="15" aria-hidden="true" /></RouterLink>
-        <RouterLink :to="docsPath" class="detail-button">{{ t('publicSite.nav.apiDocs') }}</RouterLink>
-      </div>
-    </div>
-  </section>
-
   <section id="get-started" class="gateway-start gateway-band" aria-labelledby="gateway-start-title">
-    <div class="detail-shell detail-centered">
-      <h2 id="gateway-start-title">{{ copy.startTitle }}<br /><span>{{ copy.startSubtitle }}</span></h2>
-      <p>{{ t('publicHome.getStarted.description') }}</p>
-      <div class="detail-actions team-actions">
+    <div class="detail-shell start-layout">
+      <div>
+        <h2 id="gateway-start-title">{{ t('publicHome.getStarted.title', { siteName }) }}</h2>
+        <p>{{ t('publicHome.getStarted.description') }}</p>
+      </div>
+      <div class="detail-actions">
         <RouterLink :to="startPath" class="detail-button detail-button-primary">
           {{ t(isAuthenticated ? 'publicHome.actions.dashboard' : 'publicHome.actions.getStarted') }} <ArrowRight :size="16" aria-hidden="true" />
         </RouterLink>
@@ -222,9 +160,9 @@ import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
-  Activity, ArrowRight, ArrowUpRight, BarChart3, Check, ChevronDown, CircleDollarSign,
-  CodeXml, Copy, GitBranch, KeyRound, Laptop, Layers3, Link2, Network, Terminal
-} from '@lucide/vue'
+  Activity, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleDollarSign,
+  CodeXml, Copy, KeyRound, Link2, Network, Terminal
+} from '@/components/icons/siteGlyphs'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useClipboard } from '@/composables/useClipboard'
@@ -252,7 +190,6 @@ const { copied, copyToClipboard } = useClipboard()
 const copy = computed(() => gatewayDetailsCopy[isLocaleCode(locale.value) ? locale.value : 'en'])
 const marketPath = computed(() => localizedPublicPath('/model-plaza', locale.value))
 const docsPath = computed(() => localizedPublicPath('/docs/api', locale.value))
-const visibleProviders = computed(() => props.providers.slice(0, 5))
 
 const apiEndpoints = ['/v1/chat/completions', '/v1/responses', '/v1/messages', '/v1/images/generations']
 const integrationNotes = [
@@ -295,15 +232,6 @@ function lineColor(line: string) {
   return ''
 }
 
-const reliabilityItems = computed(() => [
-  { icon: CodeXml, label: copy.value.application },
-  { icon: GitBranch, label: copy.value.channelRouting },
-  { icon: Layers3, label: t('publicSite.market.availableModels') }
-])
-const teamItems = [
-  { key: 'keys', icon: KeyRound }, { key: 'modelSelection', icon: Layers3 },
-  { key: 'costs', icon: CircleDollarSign }, { key: 'usage', icon: BarChart3 }
-] as const
 const faqItems = computed(() => [
   {
     question: copy.value.faqStart, answer: copy.value.answerStart,
@@ -342,22 +270,20 @@ const faqItems = computed(() => [
 }
 .gateway-band h2 {
   font-family: var(--gateway-display, inherit);
-  font-size: clamp(30px, 4vw, 48px);
+  font-size: clamp(28px, 3.25vw, 44px);
   font-weight: 700;
   letter-spacing: -.045em;
   line-height: 1.1;
   text-wrap: balance;
 }
 .gateway-band h2 span { color: var(--gateway-muted); }
-.routing-heading p, .sdk-intro > p, .detail-centered > p, .faq-intro > p {
+.sdk-intro > p, .gateway-start p, .faq-intro > p {
   max-width: 590px;
   margin-top: 18px;
   color: var(--gateway-muted);
   font-size: 16px;
   line-height: 1.65;
 }
-.detail-centered { text-align: center; }
-.detail-centered > p { margin-inline: auto; }
 .detail-actions {
   display: flex;
   flex-wrap: wrap;
@@ -383,21 +309,15 @@ const faqItems = computed(() => [
 }
 .detail-button:hover { background: var(--gateway-soft); }
 .detail-button svg { flex-shrink: 0; }
-.detail-button-dark {
-  border-color: var(--gateway-ink);
-  background: var(--gateway-ink);
-  color: var(--gateway-surface);
-}
-.detail-button-dark:hover { background: color-mix(in srgb, var(--gateway-ink) 88%, var(--gateway-surface)); }
 .detail-button-primary {
   border-color: transparent;
-  border-radius: 999px;
-  background: #5355df;
+  border-radius: 9px;
+  background: #195ff5;
   color: white;
-  box-shadow: 0 6px 18px rgb(83 85 223 / 25%);
+  box-shadow: 0 6px 18px rgb(25 95 245 / 25%);
   padding-inline: 20px;
 }
-.detail-button-primary:hover { background: #4345cc; box-shadow: 0 8px 22px rgb(83 85 223 / 34%); }
+.detail-button-primary:hover { background: #104bd4; box-shadow: 0 8px 22px rgb(25 95 245 / 34%); }
 .inline-link {
   display: inline-flex;
   align-items: center;
@@ -412,97 +332,48 @@ const faqItems = computed(() => [
 }
 .inline-link:hover { text-decoration-color: currentColor; }
 
-.gateway-routing {
-  background: linear-gradient(var(--gateway-surface), var(--gateway-soft) 60%, var(--gateway-surface));
-  padding-block: clamp(76px, 11vw, 144px);
-}
-.routing-heading { display: flex; align-items: end; justify-content: space-between; gap: 26px; }
-.routing-stats { display: flex; flex-wrap: wrap; gap: 14px clamp(18px, 3vw, 44px); }
-.routing-stats > div { display: flex; flex-direction: column-reverse; }
-.routing-stats dt { color: var(--gateway-muted); font-size: 13px; }
-.routing-stats dd { font-size: clamp(26px, 3.6vw, 38px); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
-.route-graph {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: center;
-  justify-items: center;
-  max-width: 896px;
-  min-height: 430px;
-  margin: 12px auto;
-  padding: 42px 20px;
-  background: radial-gradient(ellipse at center, rgb(92 94 233 / 7%), transparent 59%);
-}
-.route-client, .route-center {
-  display: grid;
-  gap: 12px;
-  justify-items: center;
-  position: relative;
-  min-width: 0;
-  max-width: 100%;
-  color: var(--gateway-muted);
-  font-size: 13px;
-}
-.route-client::after, .route-center::after {
-  position: absolute;
-  z-index: -1;
-  top: 50%;
-  left: 75%;
-  width: min(31vw, 275px);
-  height: 1px;
-  background: linear-gradient(90deg, var(--gateway-line), var(--gateway-accent), var(--gateway-line));
-  content: '';
-}
-.route-node {
-  display: grid;
-  width: 72px;
-  height: 72px;
-  place-items: center;
-  color: var(--gateway-ink);
-  border: 1px solid var(--gateway-line);
-  border-radius: 18px;
-  background: var(--gateway-surface);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 5%);
-}
-.gateway-core { width: 106px; height: 106px; border-radius: 26px; color: var(--gateway-accent); box-shadow: 0 0 0 9px rgb(87 86 232 / 7%), 0 7px 18px rgb(87 86 232 / 14%); }
-.route-center strong { color: var(--gateway-ink); font-weight: 650; overflow-wrap: anywhere; }
-.route-targets { position: relative; display: grid; min-width: 0; max-width: 100%; gap: 14px; justify-self: end; }
-.route-targets::before {
-  position: absolute;
-  z-index: -1;
-  left: -23px;
-  top: 25px;
-  bottom: 25px;
-  border-inline-start: 1px solid var(--gateway-line);
-  content: '';
-}
-.route-targets li { position: relative; min-width: 0; }
-.route-targets li::before {
-  position: absolute;
-  z-index: -1;
-  width: 23px;
-  right: 100%;
-  top: 50%;
-  border-block-start: 1px solid var(--gateway-line);
-  content: '';
-}
-.route-targets a {
+
+.network-band { padding-block: clamp(54px, 6vw, 84px); border-block-start: 1px solid var(--gateway-line); }
+.network-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: clamp(32px, 6vw, 100px); }
+.network-item { display: flex; flex-direction: column; align-items: start; scroll-margin-top: 100px; }
+.network-item > svg { color: var(--gateway-accent); }
+.network-item h2 { margin-block: 16px 12px; font-size: clamp(22px, 2.15vw, 32px); line-height: 1.3; }
+.network-item p { font-size: 15px; color: var(--gateway-muted); line-height: 1.8; }
+.network-item p + p { margin-top: 6px; }
+.network-item .inline-link { margin-top: auto; padding-top: 18px; color: var(--gateway-accent); }
+.routing-stats { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 18px; }
+.routing-stats dt { font-size: 13px; color: var(--gateway-muted); }
+.routing-stats dd { font-size: 23px; font-weight: 650; }
+.provider-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; margin-block-start: 36px; }
+.provider-tiles a {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
+  gap: 8px;
+  min-height: 50px;
+  padding: 12px;
   border: 1px solid var(--gateway-line);
   border-radius: 10px;
-  background: var(--gateway-surface);
   font-size: 14px;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
-.route-targets a:hover { color: var(--gateway-accent); }
-.route-targets span { overflow-wrap: anywhere; }
-.route-actions { justify-content: center; margin-top: 22px; }
-
-.gateway-sdk { padding-block: clamp(74px, 10vw, 128px); }
+.provider-tiles a:hover { color: var(--gateway-accent); border-color: currentColor; }
+.provider-tiles span { margin-inline-start: auto; color: var(--gateway-muted); font-size: 12px; font-weight: 400; }
+.gateway-sdk { border-block: 1px solid var(--gateway-line); }
+.gateway-sdk > summary {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding-block: 26px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 18px;
+}
+.gateway-sdk > summary::-webkit-details-marker { display: none; }
+.gateway-sdk > summary svg:first-child { color: var(--gateway-accent); }
+.gateway-sdk > summary svg:last-child { margin-inline-start: auto; }
+.gateway-sdk[open] > summary svg:last-child { transform: rotate(180deg); }
+.gateway-sdk[open] { padding-bottom: 40px; }
 .sdk-layout { display: grid; align-items: start; gap: clamp(24px, 4vw, 56px); grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
 .sdk-intro { min-width: 0; }
 .sdk-endpoints {
@@ -557,7 +428,7 @@ const faqItems = computed(() => [
 .line-number { width: 22px; color: var(--gateway-muted); text-align: end; user-select: none; opacity: .8; }
 .code-keyword { color: var(--gateway-accent); }
 .code-string { color: #08734f; }
-:global(.dark) .code-string { color: #80dab8; }
+.dark .code-string { color: #80dab8; }
 .code-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 10px; }
 .compact-button { min-height: 36px; font-size: 12px; }
 .sdk-instructions { min-height: 360px; padding: 24px; border: 1px solid var(--gateway-line); border-radius: 10px; background: var(--gateway-soft); }
@@ -567,32 +438,7 @@ const faqItems = computed(() => [
 .sdk-instructions dl > div { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--gateway-line); border-radius: 7px; background: var(--gateway-surface); }
 .sdk-instructions dt { color: var(--gateway-muted); font-size: 12px; }
 .sdk-instructions dd { overflow-wrap: anywhere; font-size: 13px; }
-.sdk-providers { margin-top: clamp(42px, 7vw, 82px); padding-top: 32px; border-top: 1px solid var(--gateway-line); }
-.provider-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
-.provider-heading h3 { color: var(--gateway-muted); font-size: 15px; font-weight: 600; }
-.provider-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; }
-.provider-tiles a { display: flex; min-height: 70px; align-items: center; justify-content: center; gap: 8px; padding: 10px; border: 1px solid var(--gateway-line); border-radius: 10px; background: var(--gateway-soft); font-size: 13px; font-weight: 600; }
-.provider-tiles a:hover { color: var(--gateway-accent); border-color: var(--gateway-accent); }
-.provider-tiles span { min-width: 0; overflow-wrap: anywhere; }
-
-.gateway-reliability { padding-block: clamp(66px, 10vw, 112px); }
-.reliability-shell { width: min(100% - 64px, 1024px); margin-inline: auto; }
-.reliability-figure { margin-top: 45px; padding: clamp(18px, 3vw, 32px); border: 1px solid var(--gateway-line); border-radius: 16px; background: var(--gateway-surface); }
-.reliability-nodes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.reliability-nodes > span { display: flex; min-width: 0; flex-direction: column; justify-content: center; align-items: center; min-height: 84px; gap: 8px; padding: 10px; text-align: center; border: 1px solid var(--gateway-line); border-radius: 10px; background: var(--gateway-soft); font-size: 13px; font-weight: 600; }
-.reliability-nodes svg { color: var(--gateway-accent); }
-.figure-divider { position: relative; margin-block: 27px; border-top: 1px dashed var(--gateway-line); }
-.figure-divider span { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: inline-flex; gap: 7px; align-items: center; padding: 1px 10px; background: var(--gateway-surface); color: var(--gateway-muted); font-size: 12px; white-space: nowrap; }
-.status-preview { display: flex; align-items: center; justify-content: center; min-height: 52px; gap: 10px; border: 1px solid rgb(34 197 94 / 26%); border-radius: 10px; background: rgb(34 197 94 / 7%); color: #08734f; font-size: 14px; font-weight: 650; }
-:global(.dark) .status-preview { color: #80dab8; }
-.status-preview:hover { background: rgb(34 197 94 / 12%); }
-.reliability-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 26px; }
-.reliability-cards article { padding: 23px; border: 1px solid var(--gateway-line); border-radius: 12px; background: var(--gateway-soft); }
-.reliability-cards svg { color: var(--gateway-accent); }
-.reliability-cards h3 { margin-top: 9px; font-size: 16px; font-weight: 650; }
-.reliability-cards p { margin-top: 6px; color: var(--gateway-muted); font-size: 14px; line-height: 1.6; }
-
-.gateway-faq { padding-block: clamp(72px, 11vw, 128px); }
+.gateway-faq { padding-block: clamp(58px, 7vw, 100px); }
 .faq-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; gap: clamp(26px, 6vw, 72px); }
 .faq-intro .inline-link { margin-top: 20px; }
 .faq-rows details { padding-block: 18px; border-bottom: 1px solid var(--gateway-line); }
@@ -605,50 +451,25 @@ const faqItems = computed(() => [
 .faq-rows details p { margin: 7px 0; color: var(--gateway-muted); font-size: 15px; line-height: 1.65; }
 .faq-rows details .inline-link { margin-top: 3px; }
 
-.gateway-teams {
-  padding-block: clamp(74px, 10vw, 128px);
-  background: radial-gradient(ellipse at center top, rgb(87 86 232 / 8%), transparent 58%);
-}
-.team-shell { max-width: 1152px; }
-.team-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-block: 44px 30px; }
-.team-cards article { padding: 22px; border: 1px solid var(--gateway-line); border-radius: 12px; background: var(--gateway-surface); }
-.team-icon { display: grid; width: 38px; height: 38px; place-items: center; margin-bottom: 13px; border-radius: 8px; background: rgb(87 86 232 / 10%); color: var(--gateway-accent); }
-.team-cards h3 { font-size: 16px; font-weight: 650; }
-.team-cards p { margin-top: 6px; color: var(--gateway-muted); font-size: 14px; line-height: 1.55; }
-.team-actions { justify-content: center; }
+
 .gateway-start {
-  padding-block: clamp(82px, 12vw, 160px);
+  padding-block: clamp(54px, 6vw, 88px);
   border-block: 1px solid var(--gateway-line);
-  background: radial-gradient(ellipse at center bottom, rgb(87 86 232 / 12%), transparent 70%);
+  background: linear-gradient(115deg, var(--gateway-soft), color-mix(in srgb, var(--gateway-accent) 10%, var(--gateway-surface)));
 }
-.gateway-start h2 { font-size: clamp(38px, 5vw, 60px); }
-.gateway-start .detail-actions { margin-top: 26px; }
+.start-layout { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.start-layout h2 { font-size: clamp(26px, 2.85vw, 40px); line-height: 1.3; overflow-wrap: anywhere; }
+.start-layout p { margin-top: 10px; }
+.start-layout .detail-button { min-height: 46px; }
 
 @media (max-width: 940px) {
   .sdk-layout { grid-template-columns: minmax(0, 1fr); }
-  .routing-heading { align-items: start; flex-direction: column; }
-  .team-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
-  .reliability-shell { width: calc(100% - 32px); }
-  .route-graph { min-height: 335px; padding: 32px 0; }
-  .gateway-core { width: 70px; height: 70px; border-radius: 16px; }
-  .gateway-core svg { width: 28px; height: 28px; }
-  .route-node:not(.gateway-core) { width: 52px; height: 52px; border-radius: 12px; }
-  .route-client, .route-center { gap: 8px; font-size: 11px; text-align: center; }
-  .route-client::after, .route-center::after { width: 19vw; }
-  .route-targets { gap: 9px; justify-self: stretch; }
-  .route-targets::before { left: -8px; top: 16px; bottom: 16px; }
-  .route-targets li::before { width: 8px; }
-  .route-targets a { gap: 6px; padding: 8px 6px; border-radius: 8px; font-size: 11px; }
-  .route-targets a svg { width: 14px; height: 14px; }
-  .provider-tiles { grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); }
-  .faq-layout, .reliability-cards { grid-template-columns: minmax(0, 1fr); }
-  .team-cards { gap: 12px; }
-  .team-cards article { padding: 14px; }
-}
-@media (max-width: 365px) {
-  .team-cards { grid-template-columns: minmax(0, 1fr); }
+  .provider-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .provider-tiles a { flex-wrap: wrap; padding: 9px; font-size: 13px; gap: 6px; }
+  .provider-tiles span { margin-inline-start: 0; }
+  .faq-layout { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   .gateway-band * { transition: none !important; }

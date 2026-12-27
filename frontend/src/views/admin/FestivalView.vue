@@ -154,11 +154,11 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { BarChart3, CalendarDays, ClipboardList, Megaphone, Star } from '@lucide/vue'
+import { BarChart3, CalendarDays, ClipboardList, Megaphone, Star } from '@/components/icons/siteGlyphs'
 import FestivalOptions from '@/components/festival/FestivalOptions.vue'
 import FestivalReportView from '@/components/festival/FestivalReport.vue'
 import { getFestivalReport, themes, type FestivalReport } from '@/api/festival'
-import { Copy, Dices, Eye, Gift, Plus, RefreshCw, Save, Trash2, Users, Wallet } from '@lucide/vue'
+import { Copy, Dices, Eye, Gift, Plus, RefreshCw, Save, Trash2, Users, Wallet } from '@/components/icons/siteGlyphs'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { Button } from '@/components/ui/button'
@@ -322,7 +322,7 @@ onMounted(()=>load())
 .library .danger{color:#bc3928;background:#fff3ed}
 .warning{padding:10px 14px;color:#924710;background:#fff3cd;border-radius:12px}
 .sections{flex-wrap:wrap}
-.editor {--line:var(--app-border-subtle);color:var(--app-text-primary)}
+.editor {--line:var(--ui-border);color:var(--ui-text-highlighted)}
 .box,.banner,.sections,.savebar {border:1px solid var(--line);border-radius:18px;background:var(--app-surface-card,#fff);padding:24px}
 .overview {display:grid;grid-template-columns:1fr 1.65fr;gap:16px}
 .banner {position:relative;overflow:hidden;background:linear-gradient(130deg,#06382e,#09644d);color:#fff7de;min-height:165px;display:flex;align-items:center}
@@ -337,12 +337,12 @@ onMounted(()=>load())
 .summary {display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:24px}
 .metric {min-width:0;display:grid;gap:6px}
 .metric strong {font-size:clamp(17px,2vw,25px);letter-spacing:-.7px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-small,p {font-size:13px;color:var(--app-text-secondary);line-height:1.65}
+small,p {font-size:13px;color:var(--ui-text);line-height:1.65}
 progress {width:100%;height:6px;appearance:none;border-radius:8px;overflow:hidden;accent-color:#138467}
 progress::-webkit-progress-bar {background:#8b928d2b}
 progress::-webkit-progress-value {background:#138467}
 .sections {padding:5px;gap:4px;border-radius:14px;overflow-x:auto}
-.sections button {justify-content:center;font-size:14px;padding:10px 18px;flex:auto;border-radius:10px;white-space:nowrap;color:var(--app-text-secondary);font-weight:550}
+.sections button {justify-content:center;font-size:14px;padding:10px 18px;flex:auto;border-radius:10px;white-space:nowrap;color:var(--ui-text);font-weight:550}
 .sections .selected {background:#105541;color:white}
 h3 {font-size:17px;font-weight:670}
 header,.bottom {justify-content:space-between;flex-wrap:wrap}

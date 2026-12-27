@@ -1,158 +1,146 @@
 <template>
-  <section v-if="providers.length" class="gateway-vendors" aria-labelledby="gateway-vendors-title">
-    <div class="feature-shell">
-      <h2 id="gateway-vendors-title">{{ t('publicSite.market.providers') }}</h2>
-      <ul>
-        <li v-for="provider in providers.slice(0, 8)" :key="provider.name">
-          <RouterLink :to="provider.path">
-            <PlatformIcon :platform="provider.name as GroupPlatform" size="lg" aria-hidden="true" />
-            <span>{{ platformLabel(provider.name) }}</span>
-          </RouterLink>
-        </li>
-      </ul>
-    </div>
-  </section>
-
   <section id="features" class="gateway-features" aria-labelledby="gateway-features-title">
-    <div class="feature-shell">
-      <h2 id="gateway-features-title" class="section-heading">{{ t('publicHome.services.title') }}</h2>
-      <div class="primary-features">
-        <RouterLink
-          v-for="feature in primaryFeatures"
-          :key="feature.title"
-          :to="feature.to"
-          class="feature-card feature-card-large"
-        >
-          <span class="feature-icon"><Icon :name="feature.icon" size="xl" aria-hidden="true" /></span>
-          <h3>{{ feature.title }}</h3>
-          <p>{{ feature.description }}</p>
-          <span class="feature-link">{{ copy.learnMore }} <Icon name="arrowRight" size="sm" aria-hidden="true" /></span>
-        </RouterLink>
-      </div>
-      <div class="secondary-features">
-        <RouterLink
-          v-for="feature in secondaryFeatures"
-          :key="feature.title"
-          :to="feature.to"
-          class="feature-card"
-        >
-          <span class="feature-icon"><Icon :name="feature.icon" size="md" aria-hidden="true" /></span>
-          <h3>{{ feature.title }}</h3>
-          <p>{{ feature.description }}</p>
-          <span class="feature-link">{{ copy.learnMore }} <Icon name="arrowRight" size="sm" aria-hidden="true" /></span>
-        </RouterLink>
-      </div>
-    </div>
-  </section>
-
-  <section id="controls" class="gateway-controls" aria-labelledby="gateway-controls-title">
-    <div class="feature-shell">
-      <header class="section-header control-header">
-        <h2 id="gateway-controls-title" class="section-heading">{{ copy.controlTitle }} <em>{{ copy.controlAccent }}</em></h2>
-        <p>{{ copy.controlDescription }}</p>
+    <TabsRoot class="feature-shell" default-value="overview">
+      <header class="feature-heading">
+        <h2 id="gateway-features-title" class="section-heading">{{ t('publicHome.services.title') }}</h2>
+        <TabsList class="feature-tabs" :aria-label="t('publicHome.services.title')">
+          <TabsTrigger v-for="(value, i) in featureTabs" :key="value" :value="value">{{ landing.featureTabs[i] }}</TabsTrigger>
+        </TabsList>
       </header>
-      <div class="control-grid">
-        <article v-for="(control, index) in controls" :key="control.id" class="control-card">
-          <div class="control-caption">
-            <span>{{ String(index + 1).padStart(2, '0') }} / {{ control.label }}</span>
-            <i aria-hidden="true"></i>
-            <small>{{ copy.sample }}</small>
-          </div>
-          <h3>{{ control.title }}</h3>
-          <p>{{ control.description }}</p>
-          <ul v-if="control.id === 'limits'" class="control-progress">
-            <li v-for="item in quotas" :key="item.name">
-              <div><code>{{ item.name }}</code><strong>{{ item.percent }}%</strong></div>
-              <progress :value="item.percent" max="100" :aria-label="item.name"></progress>
-            </li>
-          </ul>
-          <ul v-else class="control-data">
-            <li v-for="[label, value] in control.rows" :key="label">
-              <code>{{ label }}</code><span>{{ value }}</span>
-            </li>
-          </ul>
-        </article>
-      </div>
-      <div class="control-setup">
-        <div>
-          <span class="control-caption">06 / {{ copy.setup }}</span>
-          <h3>{{ copy.setupTitle }}</h3>
-          <p>{{ copy.setupDescription }}</p>
-        </div>
-        <div class="setup-options">
-          <RouterLink v-for="(option, index) in setupOptions" :key="option.title" :to="option.to">
-            <span>{{ String(index + 1).padStart(2, '0') }}</span>
-            <strong>{{ option.title }}</strong>
-            <small>{{ option.description }}</small>
+      <TabsContent value="overview">
+        <div class="primary-features">
+          <RouterLink
+            v-for="feature in primaryFeatures"
+            :key="feature.title"
+            :to="feature.to"
+            class="feature-card feature-card-large"
+          >
+            <span class="feature-icon"><Icon :name="feature.icon" size="xl" aria-hidden="true" /></span>
+            <h3>{{ feature.title }}</h3>
+            <p>{{ feature.description }}</p>
+            <span class="feature-link">{{ copy.learnMore }} <Icon name="arrowRight" size="sm" aria-hidden="true" /></span>
           </RouterLink>
         </div>
-      </div>
-      <div class="control-actions">
-        <RouterLink to="/keys" class="control-cta">{{ t('publicHome.quickstart.createKey.title') }} <Icon name="arrowRight" size="sm" aria-hidden="true" /></RouterLink>
-        <RouterLink :to="docsPath">{{ t('publicSite.nav.apiDocs') }} <Icon name="externalLink" size="sm" aria-hidden="true" /></RouterLink>
-      </div>
-    </div>
-  </section>
-
-  <section id="products" class="gateway-products" aria-labelledby="gateway-products-title">
-    <div class="feature-shell">
-      <header class="section-header products-header">
-        <h2 id="gateway-products-title" class="section-heading">{{ copy.productsTitle }} <em>{{ copy.productsAccent }}</em></h2>
-        <p>{{ copy.productsDescription }}</p>
-      </header>
-      <div class="product-grid">
-        <article v-for="product in products" :key="product.id" class="product-ticket" :data-product="product.id">
-          <header class="product-copy">
-            <span class="product-kicker"><i aria-hidden="true"></i>{{ product.category }}</span>
-            <h3>{{ product.title }}</h3>
-            <p>{{ product.description }}</p>
-          </header>
-          <TabsRoot
-            v-slot="{ modelValue }"
-            :model-value="selectedScreens[product.id] || product.screens[0].id"
-            class="product-preview"
-            @update:model-value="selectedScreens[product.id] = String($event)"
+        <div class="secondary-features">
+          <RouterLink
+            v-for="feature in secondaryFeatures"
+            :key="feature.title"
+            :to="feature.to"
+            class="feature-shortcut"
+            :title="feature.description"
           >
-            <div class="preview-controls">
-              <TabsList :aria-label="product.title" class="preview-tabs">
-                <TabsTrigger v-for="screen in product.screens" :key="screen.id" :value="screen.id">{{ screen.tab }}</TabsTrigger>
-              </TabsList>
-              <div class="preview-arrows">
-                <span>{{ screenIndex(product, modelValue) + 1 }}/{{ product.screens.length }}</span>
-                <button type="button" :aria-label="copy.prev" @click="stepScreen(product, modelValue, -1)"><Icon name="chevronLeft" size="xs" aria-hidden="true" /></button>
-                <button type="button" :aria-label="copy.next" @click="stepScreen(product, modelValue, 1)"><Icon name="chevronRight" size="xs" aria-hidden="true" /></button>
-              </div>
+            <span class="feature-icon"><Icon :name="feature.icon" size="md" aria-hidden="true" /></span>
+            <h3>{{ feature.title }}</h3>
+            <Icon name="arrowRight" size="sm" aria-hidden="true" />
+          </RouterLink>
+        </div>
+      </TabsContent>
+      <TabsContent value="access">
+        <header class="section-header control-header">
+          <h2 id="gateway-controls-title" class="section-heading">{{ copy.controlTitle }} <em>{{ copy.controlAccent }}</em></h2>
+          <p>{{ copy.controlDescription }}</p>
+        </header>
+        <div class="control-grid">
+          <article v-for="(control, index) in controls" :key="control.id" class="control-card">
+            <div class="control-caption">
+              <span>{{ String(index + 1).padStart(2, '0') }} / {{ control.label }}</span>
+              <i aria-hidden="true"></i>
+              <small>{{ copy.sample }}</small>
             </div>
+            <h3>{{ control.title }}</h3>
+            <p>{{ control.description }}</p>
+            <ul v-if="control.id === 'limits'" class="control-progress">
+              <li v-for="item in quotas" :key="item.name">
+                <div><code>{{ item.name }}</code><strong>{{ item.percent }}%</strong></div>
+                <progress :value="item.percent" max="100" :aria-label="item.name"></progress>
+              </li>
+            </ul>
+            <ul v-else class="control-data">
+              <li v-for="[label, value] in control.rows" :key="label">
+                <code>{{ label }}</code><span>{{ value }}</span>
+              </li>
+            </ul>
+          </article>
+        </div>
+        <div class="control-setup">
+          <div>
+            <span class="control-caption">06 / {{ copy.setup }}</span>
+            <h3>{{ copy.setupTitle }}</h3>
+            <p>{{ copy.setupDescription }}</p>
+          </div>
+          <div class="setup-options">
+            <RouterLink v-for="(option, index) in setupOptions" :key="option.title" :to="option.to">
+              <span>{{ String(index + 1).padStart(2, '0') }}</span>
+              <strong>{{ option.title }}</strong>
+              <small>{{ option.description }}</small>
+            </RouterLink>
+          </div>
+        </div>
+        <div class="control-actions">
+          <RouterLink to="/keys" class="control-cta">{{ t('publicHome.quickstart.createKey.title') }} <Icon name="arrowRight" size="sm" aria-hidden="true" /></RouterLink>
+          <RouterLink :to="docsPath">{{ t('publicSite.nav.apiDocs') }} <Icon name="externalLink" size="sm" aria-hidden="true" /></RouterLink>
+        </div>
+      </TabsContent>
+      <TabsContent value="products">
+        <header class="section-header products-header">
+          <h2 id="gateway-products-title" class="section-heading">{{ copy.productsTitle }} <em>{{ copy.productsAccent }}</em></h2>
+          <p>{{ copy.productsDescription }}</p>
+        </header>
+        <div class="product-grid">
+          <article v-for="product in products" :key="product.id" class="product-ticket" :data-product="product.id">
+            <header class="product-copy">
+              <span class="product-kicker"><i aria-hidden="true"></i>{{ product.category }}</span>
+              <h3>{{ product.title }}</h3>
+              <p>{{ product.description }}</p>
+            </header>
+            <TabsRoot
+              v-slot="{ modelValue }"
+              :model-value="selectedScreens[product.id] || product.screens[0].id"
+              class="product-preview"
+              @update:model-value="selectedScreens[product.id] = String($event)"
+            >
+              <div class="preview-controls">
+                <TabsList :aria-label="product.title" class="preview-tabs">
+                  <TabsTrigger v-for="screen in product.screens" :key="screen.id" :value="screen.id">{{ screen.tab }}</TabsTrigger>
+                </TabsList>
+                <div class="preview-arrows">
+                  <span>{{ screenIndex(product, modelValue) + 1 }}/{{ product.screens.length }}</span>
+                  <button type="button" :aria-label="copy.prev" @click="stepScreen(product, modelValue, -1)"><Icon name="chevronLeft" size="xs" aria-hidden="true" /></button>
+                  <button type="button" :aria-label="copy.next" @click="stepScreen(product, modelValue, 1)"><Icon name="chevronRight" size="xs" aria-hidden="true" /></button>
+                </div>
+              </div>
 
-            <TabsContent v-for="screen in product.screens" :key="screen.id" :value="screen.id" class="preview-screen">
-              <div class="preview-heading">
-                <h4>{{ screen.title || screen.tab }}</h4>
-                <span v-if="screen.sample">{{ copy.sample }}</span>
-              </div>
-              <div v-if="screen.bars" class="preview-chart" aria-hidden="true">
-                <i v-for="(bar, position) in screen.bars" :key="position" :style="{ height: bar + '%' }"></i>
-              </div>
-              <p v-if="screen.code" class="preview-code"><code>{{ screen.code }}</code></p>
-              <div v-if="screen.headers" class="preview-scroll">
-                <table>
-                  <thead><tr><th v-for="label in screen.headers" :key="label" scope="col">{{ label }}</th></tr></thead>
-                  <tbody>
-                    <tr v-for="(row, rowIndex) in screen.rows" :key="rowIndex">
-                      <td v-for="(cell, cellIndex) in row" :key="cellIndex">{{ cell }}</td>
-                    </tr>
-                  </tbody>
-                </table>
-                <p v-if="!screen.rows?.length" class="preview-empty">{{ t('common.noData') }}</p>
-              </div>
-            </TabsContent>
-          </TabsRoot>
-          <footer class="ticket-footer">
-            <span aria-hidden="true" class="ticket-mark">{{ product.mark }} <i></i></span>
-            <RouterLink :to="product.to">{{ product.action }} <Icon name="externalLink" size="xs" aria-hidden="true" /></RouterLink>
-          </footer>
-        </article>
-      </div>
-    </div>
+              <TabsContent v-for="screen in product.screens" :key="screen.id" :value="screen.id" class="preview-screen">
+                <div class="preview-heading">
+                  <h4>{{ screen.title || screen.tab }}</h4>
+                  <span v-if="screen.sample">{{ copy.sample }}</span>
+                </div>
+                <div v-if="screen.bars" class="preview-chart" aria-hidden="true">
+                  <i v-for="(bar, position) in screen.bars" :key="position" :style="{ height: bar + '%' }"></i>
+                </div>
+                <p v-if="screen.code" class="preview-code"><code>{{ screen.code }}</code></p>
+                <div v-if="screen.headers" class="preview-scroll">
+                  <table>
+                    <thead><tr><th v-for="label in screen.headers" :key="label" scope="col">{{ label }}</th></tr></thead>
+                    <tbody>
+                      <tr v-for="(row, rowIndex) in screen.rows" :key="rowIndex">
+                        <td v-for="(cell, cellIndex) in row" :key="cellIndex">{{ cell }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <p v-if="!screen.rows?.length" class="preview-empty">{{ t('common.noData') }}</p>
+                </div>
+              </TabsContent>
+            </TabsRoot>
+            <footer class="ticket-footer">
+              <span aria-hidden="true" class="ticket-mark">{{ product.mark }} <i></i></span>
+              <RouterLink :to="product.to">{{ product.action }} <Icon name="externalLink" size="xs" aria-hidden="true" /></RouterLink>
+            </footer>
+          </article>
+        </div>
+      </TabsContent>
+    </TabsRoot>
+    <div class="feature-shell"><slot /></div>
   </section>
 </template>
 
@@ -162,23 +150,22 @@ import { useI18n } from 'vue-i18n'
 import { Tabs as TabsRoot, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { ModelPlazaGroup } from '@/api/modelPlaza'
 import Icon from '@/components/icons/Icon.vue'
-import PlatformIcon from '@/components/common/PlatformIcon.vue'
 import { catalogPrices, formatCatalogPrice, groupRate } from '@/components/modelPlaza/catalogPricing'
 import { BILLING_MODE_TOKEN } from '@/constants/channel'
 import { localizedPublicPath } from '@/i18n/localeConfig'
-import type { GroupPlatform } from '@/types'
-import { platformLabel } from '@/utils/platformColors'
+import { landingCopy } from './landingCopy'
 import { gatewayFeatureCopy } from './gatewayFeatureCopy'
 
 const props = defineProps<{
   siteName: string
-  providers: { name: string; count: number; path: string }[]
   groups: ModelPlazaGroup[]
   showModelPlaza: boolean
   showMonitor: boolean
 }>()
 
 const { locale, t } = useI18n()
+const featureTabs = ['overview', 'access', 'products'] as const
+const landing = computed(() => landingCopy(locale.value))
 const copy = computed(() => gatewayFeatureCopy[locale.value] ?? gatewayFeatureCopy.en)
 const docsPath = computed(() => localizedPublicPath('/docs/api', locale.value))
 const marketPath = computed(() => localizedPublicPath('/model-plaza', locale.value))
@@ -313,47 +300,12 @@ function stepScreen(product: Product, value: unknown, offset: number) {
 
 <style scoped>
 .feature-shell {
-  width: min(100% - clamp(32px, 5.8vw, 80px), 1280px);
+  width: min(calc(100% - 2 * var(--gateway-gutter)), var(--gateway-width));
   margin-inline: auto;
 }
-
-.gateway-vendors {
-  padding-block: 72px 80px;
-  color: var(--gateway-muted);
-}
-.gateway-vendors h2 {
-  text-align: center;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-.gateway-vendors ul {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: clamp(20px, 4.4vw, 65px);
-  margin-top: 40px;
-}
-.gateway-vendors a {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--gateway-ink);
-  font-size: clamp(21px, 2.45vw, 30px);
-  font-weight: 650;
-  letter-spacing: -.04em;
-  opacity: .74;
-}
-.gateway-vendors a:hover { opacity: 1; }
-
-.gateway-features,
-.gateway-controls,
-.gateway-products {
-  scroll-margin-top: 90px;
-  padding-block: clamp(62px, 9vw, 128px);
-}
 .gateway-features {
+  scroll-margin-top: 90px;
+  padding-block: clamp(48px, 6.2vw, 92px);
   background-image: radial-gradient(var(--gateway-line) .6px, transparent .6px);
   background-position: center;
   background-size: 34px 34px;
@@ -361,14 +313,38 @@ function stepScreen(product: Product, value: unknown, offset: number) {
 .section-heading {
   color: var(--gateway-ink);
   font-family: var(--gateway-display, inherit);
-  font-size: clamp(34px, 4vw, 48px);
+  font-size: clamp(28px, 3.25vw, 44px);
   font-weight: 700;
   letter-spacing: -.045em;
   line-height: 1.08;
   text-wrap: balance;
 }
 .section-heading em { color: var(--gateway-muted); font-style: normal; }
-.gateway-features .section-heading { max-width: 670px; margin-bottom: 62px; }
+.feature-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: 25px;
+}
+.feature-tabs { max-inline-size: 100%; height: auto; background: var(--gateway-soft); }
+.feature-tabs button { font-size: 14px; min-height: 34px; white-space: normal; }
+.feature-tabs button[aria-selected=true] { color: var(--gateway-accent); background: var(--gateway-surface); }
+.feature-shortcut {
+  display: flex;
+  min-height: 60px;
+  align-items: center;
+  gap: 9px;
+  padding-inline: 12px;
+  border-bottom: 1px solid var(--gateway-line);
+  font-size: 14px;
+  font-weight: 550;
+}
+.feature-shortcut .feature-icon { width: 30px; height: 30px; margin: 0; flex: none; }
+.feature-shortcut > :last-child { margin-inline-start: auto; color: var(--gateway-muted); flex: none; }
+.feature-shortcut:hover { color: var(--gateway-accent); }
+.section-header .section-heading { font-size: clamp(22px, 2.45vw, 32px); line-height: 1.3; }
 .primary-features,
 .secondary-features {
   display: grid;
@@ -380,10 +356,9 @@ function stepScreen(product: Product, value: unknown, offset: number) {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  min-height: 227px;
-  padding: 23px;
+  padding: 20px;
   border: 1px solid var(--gateway-line);
-  border-radius: 17px;
+  border-radius: 14px;
   background: var(--gateway-surface);
   box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
   transition: border-color .2s, box-shadow .2s;
@@ -393,31 +368,24 @@ function stepScreen(product: Product, value: unknown, offset: number) {
   box-shadow: 0 5px 22px rgb(0 0 0 / 6%);
 }
 .feature-card-large {
-  min-height: 363px;
-  padding: 32px;
-  border-radius: 20px;
-  outline: 1px solid color-mix(in srgb, var(--gateway-line) 48%, transparent);
-  outline-offset: 7px;
-  margin: 8px;
+  padding: clamp(20px, 2vw, 30px);
+  background: linear-gradient(135deg, var(--gateway-soft), var(--gateway-surface));
 }
 .feature-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 43px;
-  height: 43px;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
   margin-bottom: 16px;
   border-radius: 10px;
-  color: var(--gateway-muted);
+  color: var(--gateway-accent);
   background: var(--gateway-soft);
-  flex: none;
 }
 .feature-card-large .feature-icon {
-  width: 73px;
-  height: 73px;
-  border-radius: 13px;
-  margin-bottom: clamp(30px, 4.2vw, 55px);
-  background: color-mix(in srgb, var(--gateway-soft) 72%, var(--gateway-line));
+  width: 48px;
+  height: 48px;
+  background: var(--gateway-surface);
+  border: 1px solid var(--gateway-line);
 }
 .feature-card-large:nth-child(2) .feature-icon {
   background: color-mix(in srgb, var(--gateway-accent) 12%, var(--gateway-surface));
@@ -604,16 +572,12 @@ function stepScreen(product: Product, value: unknown, offset: number) {
 }
 .control-actions .control-cta {
   padding: 12px 22px;
-  border-radius: 999px;
+  border-radius: 10px;
   color: white;
-  background: var(--gateway-accent);
+  background: #195ff5;
   box-shadow: 0 5px 14px color-mix(in srgb, var(--gateway-accent) 26%, transparent);
 }
 
-.gateway-products {
-  border-block: 1px solid var(--gateway-line);
-  background: var(--gateway-soft);
-}
 .products-header { margin-bottom: 54px; }
 .products-header p { margin-top: 19px; }
 .product-grid {
@@ -818,8 +782,8 @@ function stepScreen(product: Product, value: unknown, offset: number) {
   outline-offset: 3px;
 }
 @media (max-width: 840px) {
-  .feature-card-large { min-height: 306px; padding: 24px; }
   .secondary-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .primary-features { grid-template-columns: minmax(0, 1fr); }
   .control-header, .control-setup { grid-template-columns: 1fr; }
   .control-header, .products-header { margin-bottom: 34px; }
   .control-card { grid-column: span 3; }
@@ -828,12 +792,11 @@ function stepScreen(product: Product, value: unknown, offset: number) {
   .product-ticket[data-product='gateway'] .product-preview { border-inline-start: 0; padding-top: 18px; }
 }
 @media (max-width: 580px) {
-  .gateway-vendors { padding-block: 48px; }
-  .gateway-vendors ul { margin-top: 25px; }
-  .gateway-vendors a { gap: 7px; }
-  .gateway-vendors svg { width: 23px; height: 23px; }
-  .gateway-features .section-heading { margin-bottom: 32px; }
-  .primary-features, .secondary-features, .product-grid, .control-grid { grid-template-columns: minmax(0, 1fr); }
+  .feature-tabs button { font-size: 13px; padding-inline: 8px; }
+  .feature-heading { margin-block-end: 14px; }
+  .secondary-features { row-gap: 0; }
+  .feature-shortcut { min-height: 52px; padding-inline: 4px; }
+  .primary-features, .product-grid, .control-grid { grid-template-columns: minmax(0, 1fr); }
   .control-grid .control-card, .product-ticket[data-product='gateway'] { grid-column: auto; }
   .feature-card, .feature-card-large { min-height: 0; }
   .feature-card-large { margin: 4px; outline-offset: 4px; }
@@ -842,6 +805,9 @@ function stepScreen(product: Product, value: unknown, offset: number) {
   .setup-options a { min-height: 0; }
   .ticket-footer { padding-inline: 17px; background-position: 16px 0; }
   .ticket-mark i { width: 55px; }
+}
+@media (max-width: 460px) {
+  .secondary-features { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   .feature-card { transition: none; }

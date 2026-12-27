@@ -407,10 +407,15 @@ export default {
     filters: {
       platformLabel: 'Plateforme',
       groupLabel: 'Groupe',
+      allGroups: 'Tous les groupes',
       rateLabel: 'Tarif',
+      allRates: 'Tous les tarifs',
       modelLabel: 'Modèle',
       searchPlaceholder: 'Rechercher des modèles',
-      all: 'Tous'
+      all: 'Tous',
+      resetFilters: 'Réinitialiser les filtres',
+      clearFilters: 'Effacer les filtres',
+      autoRelaxedHint: 'Le filtre en conflit a été réinitialisé sur Tous'
     },
     badges: {
       exclusive: 'Exclusif',
@@ -420,6 +425,9 @@ export default {
       noModels: 'Aucun modèle configuré pour ce groupe',
       noPricing: 'Tarification non configurée',
       peakNote: 'Heures de pointe {window} : multiplicateur ×{multiplier}',
+      independentRateItemImage: 'Image ×{multiplier}',
+      independentRateItemVideo: 'Vidéo ×{multiplier}',
+      independentRateNote: 'Tarif de facturation indépendant : {items} (multiplicateur fixe ; n’hérite pas du tarif de groupe ou personnel)',
       longContextDisabledNote: 'La tarification par paliers de long contexte est désactivée pour ce groupe : les requêtes au-delà du seuil sont facturées au tarif de base'
     },
     table: {
@@ -436,6 +444,9 @@ export default {
       reasoningMultiplierBadge: '{effort} ×{multiplier}',
       reasoningMultiplierHint: 'Lorsque l’effort de raisonnement transmis est {effort}, la facturation et le quota sont multipliés par {multiplier}. Les niveaux non configurés utilisent 1×',
       marginalBadge: 'paliers sur excédent',
+      timePricingHint: 'Les requêtes sur cette plage ({timezone}) sont facturées à {rate}x (tarif {base} × multiplicateur de plage {multiplier})',
+      timePricingHintWeekdays: 'Uniquement en semaine (lun–ven), les requêtes sur cette plage ({timezone}) sont facturées à {rate}x (tarif {base} × multiplicateur de plage {multiplier}) ; le week-end utilise le tarif standard',
+      timePricingHintPeak: ' ; ce tarif exclut les heures de pointe — en cas de chevauchement avec {window}, la part concernée est multipliée par ×{multiplier}',
       timePricingRowHint: 'Les requêtes sur cette plage ({timezone}) sont facturées aux tarifs de cette ligne',
       timePricingRowHintWeekdays: 'Uniquement en semaine (lun–ven), cette plage ({timezone}) utilise ces tarifs ; le week-end utilise les tarifs standard',
       timePricingRowHintPeak: ' ; ces tarifs excluent les heures de pointe — en cas de chevauchement avec {window}, la part concernée est multipliée par ×{multiplier}',
@@ -532,6 +543,16 @@ export default {
     invalidEmail: 'Veuillez saisir une adresse e-mail valide',
     optional: 'facultatif',
     selectOption: 'Sélectionner une option',
+    "selectKeyboardHint": "↑↓ choisir · Entrée confirmer · Échap fermer",
+    "sortAscending": "Croissant",
+    "sortDescending": "Décroissant",
+    "todayUsed": "Utilisé aujourd’hui",
+    "quickRecharge": {
+      "heading": "Accès rapides",
+      "online": "Recharger",
+      "redeemCode": "Utiliser un code",
+      "billing": "Commandes",
+    },
     searchPlaceholder: 'Rechercher...',
     noOptionsFound: 'Aucune option trouvée',
     noGroupsAvailable: 'Aucun groupe disponible',
@@ -727,6 +748,7 @@ export default {
     profile: 'Profil',
     modelPlaza: 'Place des modèles',
     lightMode: 'Mode clair',
+    language: 'Langue',
     darkMode: 'Mode sombre',
     collapse: 'Réduire',
     expand: 'Développer',
@@ -844,6 +866,35 @@ export default {
       sidebar: 'Classique'
     },
     reset: 'Réinitialiser'
+  },
+  "auth": {
+    "defaultSubtitle": "Passerelle unifiée d’API IA",
+  },
+  "commandPalette": {
+    "placeholder": "Rechercher des pages, actions ou chemins…",
+    "currentPage": "Page actuelle",
+    "groups": {
+      "recent": "Consultées récemment",
+      "navigation": "Navigation",
+      "admin": "Administration",
+      "quickActions": "Actions rapides",
+    },
+    "actions": {
+      "toggleTheme": "Basculer le thème clair / sombre",
+      "toggleThemeDesc": "Passer rapidement entre le mode clair et le mode sombre",
+      "focusSearch": "Activer la recherche de la page",
+      "focusSearchDesc": "Accéder au champ de recherche de cette page",
+    },
+    "emptyHint": "Essayez un nom de page, un chemin ou un mot-clé (ex. clés, facturation, thème)",
+    "clearSearch": "Effacer la recherche",
+    "shortcuts": {
+      "palette": "Palette",
+      "theme": "Thème",
+      "pageSearch": "Recherche page",
+      "navigate": "Naviguer",
+      "select": "Sélectionner",
+      "close": "Fermer",
+    },
   },
   commandMenu: {
     title: 'Menu de commandes',

@@ -3,8 +3,8 @@
     <div class="flex flex-wrap items-center gap-2">
       <span class="break-all font-mono text-sm font-semibold">{{ invoice.invoice_no }}</span>
       <InvoiceStatusBadge :status="invoice.status" :red-flush-status="invoice.red_flush_status" />
-      <ATag v-if="invoice.fee_refunded" color="green">{{ t('invoice.feeRefunded') }}</ATag>
-      <ATag v-else-if="invoice.fee_deducted">{{ t('invoice.feeDeducted') }}</ATag>
+      <UBadge variant="subtle" v-if="invoice.fee_refunded" color="success">{{ t('invoice.feeRefunded') }}</UBadge>
+      <UBadge variant="subtle" v-else-if="invoice.fee_deducted">{{ t('invoice.feeDeducted') }}</UBadge>
     </div>
     <dl class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
       <div v-for="[label, value] in rows" :key="label" class="min-w-0">
@@ -46,8 +46,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/tag/style/css.js'
 import type { InvoiceRequest } from '@/types/invoice'
 import InvoiceStatusBadge from './InvoiceStatusBadge.vue'
 import { useInvoicePresentation } from './presentation'

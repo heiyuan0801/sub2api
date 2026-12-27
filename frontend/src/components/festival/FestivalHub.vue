@@ -72,7 +72,7 @@
 </template>
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CalendarDays, ChevronRight, Code2, Dices, Flame, Gift, Image, Star, Ticket, Trophy, Users, Video, Wallet } from '@lucide/vue'
+import { CalendarDays, ChevronRight, Code2, Dices, Flame, Gift, Image, Star, Ticket, Trophy, Users, Video, Wallet } from '@/components/icons/siteGlyphs'
 import { festivalAction, itemNames, money, shanghai, type FestivalConfig, type FestivalItem, type FestivalOptions, type FestivalProgress } from '@/api/festival'
 import { extractApiErrorMessage } from '@/utils/apiError'
 const props=defineProps<{cfg:FestivalConfig;o:FestivalOptions;progress?:FestivalProgress;now:number;disabled:boolean;signed:boolean;invite:boolean;canInvite:boolean;login:string}>()

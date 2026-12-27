@@ -83,7 +83,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Copy, RefreshCw } from '@lucide/vue'
+import { Copy, RefreshCw } from '@/components/icons/siteGlyphs'
 import QRCode from 'qrcode'
 import { networks, usdtAPI, type AddressInfo, type Deposit } from '@/api/usdt'
 import { useClipboard } from '@/composables/useClipboard'

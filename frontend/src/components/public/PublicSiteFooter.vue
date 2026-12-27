@@ -88,7 +88,7 @@ import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
 import { sanitizeUrl } from '@/utils/url'
 import { parseSupportContact } from '@/utils/supportContact'
 import { platformLabel } from '@/utils/platformColors'
-import { Activity } from '@lucide/vue'
+import { Activity } from '@/components/icons/siteGlyphs'
 import { landingCopy } from './home/landingCopy'
 
 const { t, locale } = useI18n()
@@ -132,22 +132,15 @@ const currentYear = new Date().getFullYear()
 
 <style scoped>
 .public-footer {
-  --footer-background: #f2f5fa;
-  --footer-line: #e5e8ef;
-  --footer-heading: #1d2129;
-  --footer-text: #4e5969;
-  --footer-accent: #165dff;
+  --footer-background: var(--ui-bg-muted);
+  --footer-line: var(--ui-border);
+  --footer-heading: var(--ui-text-highlighted);
+  --footer-text: var(--ui-text-toned);
+  --footer-accent: var(--ui-primary);
   --footer-gutter: clamp(16px, 3vw, 36px);
   border-top: 1px solid var(--footer-line);
   background: var(--footer-background);
   color: var(--footer-text);
-}
-.dark .public-footer {
-  --footer-background: #141b29;
-  --footer-line: #253147;
-  --footer-heading: #edf2fa;
-  --footer-text: #9aa7bd;
-  --footer-accent: #4080ff;
 }
 .public-footer-main,
 .public-footer-bottom {
@@ -176,7 +169,7 @@ const currentYear = new Date().getFullYear()
 .public-footer-column { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; font-size: 13px; }
 .public-footer-column h2 { margin-bottom: 3px; color: var(--footer-heading); font-size: 13px; font-weight: 600; }
 .public-footer a:hover { color: var(--footer-accent); text-decoration: underline; text-underline-offset: 3px; }
-.public-footer a:focus-visible { outline: 2px solid #0071e3; outline-offset: 3px; }
+.public-footer a:focus-visible { outline: 2px solid var(--footer-accent); outline-offset: 3px; }
 .public-footer-contact p { line-height: 1.55; white-space: pre-line; }
 .public-footer-bottom {
   display: flex;

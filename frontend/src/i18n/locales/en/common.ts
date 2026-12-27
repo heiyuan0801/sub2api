@@ -71,6 +71,16 @@ export default {
     invalidEmail: 'Please enter a valid email address',
     optional: 'optional',
     selectOption: 'Select an option',
+    selectKeyboardHint: '↑↓ select · Enter confirm · Esc close',
+    sortAscending: 'Ascending',
+    sortDescending: 'Descending',
+    todayUsed: 'Today used',
+    quickRecharge: {
+      heading: 'Quick actions',
+      online: 'Recharge',
+      redeemCode: 'Redeem code',
+      billing: 'Orders',
+    },
     searchPlaceholder: 'Search...',
     noOptionsFound: 'No options found',
     noGroupsAvailable: 'No groups available',
@@ -196,6 +206,7 @@ export default {
     myAccount: 'My Account',
     lightMode: 'Light Mode',
     darkMode: 'Dark Mode',
+    language: 'Language',
     collapse: 'Collapse',
     expand: 'Expand',
     logout: 'Logout',
@@ -205,6 +216,8 @@ export default {
     recharge: 'Recharge',
     subscribe: 'Subscription',
     docs: 'Docs',
+    annualReport: 'Annual report',
+    festival: 'Holiday events',
     billingCenter: 'Billing',
     myOrders: 'My Orders',
     orderManagement: 'Orders',
@@ -237,6 +250,7 @@ export default {
 
   // Auth
   auth: {
+    defaultSubtitle: 'AI API Gateway',
     welcomeBack: 'Welcome Back',
     signInToAccount: 'Sign in to your account to continue',
     signIn: 'Sign In',
@@ -538,6 +552,33 @@ export default {
       openThemeSettings: 'Open Theme Settings'
     },
     hints: {
+      navigate: 'Navigate',
+      select: 'Select',
+      close: 'Close'
+    }
+  },
+
+  commandPalette: {
+    placeholder: 'Search pages, actions or paths…',
+    currentPage: 'Current page',
+    groups: {
+      recent: 'Recently visited',
+      navigation: 'Navigation',
+      admin: 'Administration',
+      quickActions: 'Quick Actions'
+    },
+    actions: {
+      toggleTheme: 'Toggle light / dark mode',
+      toggleThemeDesc: 'Switch between light and dark appearance',
+      focusSearch: 'Focus page search',
+      focusSearchDesc: 'Jump to the search input on this page'
+    },
+    emptyHint: 'Try a page name, route path, or keyword (e.g. keys, billing, theme)',
+    clearSearch: 'Clear search',
+    shortcuts: {
+      palette: 'Palette',
+      theme: 'Theme',
+      pageSearch: 'Page search',
       navigate: 'Navigate',
       select: 'Select',
       close: 'Close'

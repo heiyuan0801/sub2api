@@ -223,6 +223,58 @@ describe('HomeView compact mode', () => {
     wrapper.unmount()
   })
 
+  it('uses the visible catalog for the diagram, pricing links and client snippets', async () => {
+    language.value = 'zh'
+    vi.mocked(getModelPlaza).mockResolvedValueOnce({
+      description: '',
+      latest_models: [],
+      groups: ['openai', 'anthropic'].map((platform, i) => ({
+        id: i + 1, name: platform, platform, subscription_type: 'standard', is_exclusive: false, rate_multiplier: 1,
+        models: [{ platform, name: i ? 'claude-example' : 'gpt-example', pricing: null, official_pricing: null }],
+      } as ModelPlazaGroup)),
+    })
+    const wrapper = mountHome({ model_plaza_enabled: true, api_base_url: 'https://api.example.com/v1/' })
+    await flushPromises()
+    expect(wrapper.get('.hero-endpoint').text()).toBe('https://api.example.com/v1')
+    expect(wrapper.findAll('.gateway-map [data-platform]')).toHaveLength(2)
+    expect(wrapper.findAllComponents(RouterLinkStub).filter(link => link.classes('port')).map(link => link.props('to')))
+      .toEqual(['/pricing/openai?lang=zh', '/pricing/anthropic?lang=zh'])
+    expect(wrapper.findAll('#quick-start')).toHaveLength(1)
+    expect(wrapper.findAll('#api-example')).toHaveLength(1)
+    expect(wrapper.get('#api-example pre').text()).toContain('gpt-example')
+    const buttons = wrapper.findAll('#api-example [role="tab"]')
+    await buttons.find(button => button.text() === 'Claude Code')!.trigger('click')
+    expect(wrapper.get('#api-example pre').text()).toContain('claude --model claude-example')
+    expect(getModelPlaza).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
+
+  it('keeps private providers out of the default hero and offers a playground instead', async () => {
+    const wrapper = mountHome({ model_plaza_enabled: true, model_plaza_require_auth: true })
+    await flushPromises()
+    expect(wrapper.find('.gateway-map').exists()).toBe(true)
+    expect(wrapper.find('.gateway-map [data-platform]').exists()).toBe(false)
+    expect(wrapper.find('.provider-band').exists()).toBe(false)
+    expect(wrapper.findAllComponents(RouterLinkStub).filter(link => link.classes('hero-action')).map(link => link.props('to')))
+      .toEqual(['/keys', '/playground'])
+    expect(getModelPlaza).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('keeps access controls, product demos and dashboard preview available from the feature section', async () => {
+    const wrapper = mountHome()
+    const tabs = wrapper.findAll('.feature-tabs [role="tab"]')
+    expect(tabs).toHaveLength(3)
+    await tabs[1].trigger('click')
+    expect(wrapper.find('.control-grid').exists()).toBe(true)
+    await tabs[2].trigger('click')
+    expect(wrapper.find('.product-grid').exists()).toBe(true)
+    expect(wrapper.find('.dashboard-preview summary').exists()).toBe(true)
+    await tabs[0].trigger('click')
+    expect(wrapper.find('.feature-shortcut').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it('waits for visibility and shares a single refresh when a logged-in catalog becomes visible', async () => {
     authStore.isAuthenticated = true
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')

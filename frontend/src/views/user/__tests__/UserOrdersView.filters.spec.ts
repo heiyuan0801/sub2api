@@ -19,6 +19,9 @@ vi.mock('vue-i18n', async (importOriginal) => ({
   ...await importOriginal<typeof import('vue-i18n')>(),
   useI18n: () => ({ t: (key: string) => key })
 }))
+afterEach(() => {
+  document.body.innerHTML = ''
+})
 enableAutoUnmount(afterEach)
 
 beforeEach(() => {
@@ -50,8 +53,9 @@ describe('order status filtering', () => {
   it('loads the first page with the selected status', async () => {
     const wrapper = await openOrders()
     const select = wrapper.getComponent(Select)
-    await select.get('[role="combobox"]').trigger('click')
-    const options = new DOMWrapper(document.body).findAll('.arco-select-dropdown .arco-select-option')
+    await select.get('.select-trigger').trigger('click')
+    await flushPromises()
+    const options = new DOMWrapper(document.body).findAll('.select-dropdown-portal [role="option"]')
     await options.find(option => option.text() === 'payment.status.pending')!.trigger('click')
     await flushPromises()
     expect(api.getMyOrders).toHaveBeenLastCalledWith({ page: 1, page_size: 20, status: 'PENDING' })
@@ -96,7 +100,7 @@ describe('customer invoice visibility', () => {
     api.getMyOrders.mockResolvedValue({ data: { items: [{ id: 31 }], total: 100 } })
     const wrapper = await openOrders()
     expect(wrapper.text()).toContain('Eligibility unavailable')
-    await wrapper.findAll('.arco-tabs-tab').find(tab => tab.text() === 'invoice.myInvoices')!.trigger('click')
+    await wrapper.findAll('[role="tab"]').find(tab => tab.text() === 'invoice.myInvoices')!.trigger('mousedown', { button: 0 })
     expect(wrapper.findComponent(InvoiceList).exists()).toBe(true)
   })
 
@@ -104,7 +108,7 @@ describe('customer invoice visibility', () => {
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
     invoices.availability.mockResolvedValueOnce({ enabled: true })
     const wrapper = await openOrders()
-    await wrapper.findAll('.arco-tabs-tab').find(tab => tab.text() === 'invoice.myInvoices')!.trigger('click')
+    await wrapper.findAll('[role="tab"]').find(tab => tab.text() === 'invoice.myInvoices')!.trigger('mousedown', { button: 0 })
     expect(wrapper.findComponent(InvoiceList).exists()).toBe(true)
 
     let resolveOld!: (availability: { enabled: boolean }) => void

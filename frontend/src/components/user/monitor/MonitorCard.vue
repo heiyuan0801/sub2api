@@ -1,7 +1,7 @@
 <template>
   <button
     type="button"
-    class="group flex min-h-[260px] w-full flex-col rounded-xl border border-[var(--app-border-subtle)] bg-[var(--app-surface-card)] p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--app-border-strong)] hover:shadow-md sm:p-5"
+    class="group flex min-h-[260px] w-full flex-col rounded-xl border border-[var(--ui-border)] bg-[var(--ui-bg)] p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--ui-border-accented)] hover:shadow-md sm:p-5"
     @click="emit('click')"
   >
     <!-- Header: icon + name/model + status chip -->
@@ -13,7 +13,7 @@
         <ProviderIcon :provider="item.provider" :size="20" />
       </span>
       <div class="min-w-0 flex-1">
-        <div class="truncate text-sm font-semibold text-[var(--app-text-primary)] sm:text-base">
+        <div class="truncate text-sm font-semibold text-[var(--ui-text-highlighted)] sm:text-base">
           {{ item.name }}
         </div>
         <div class="mt-0.5 flex min-w-0 items-center gap-1.5">
@@ -24,12 +24,12 @@
             {{ providerLabel(item.provider) }}
           </span>
           <!-- 纯配额模式主模型是占位符 "quota"，展示层替换为本地化「配额」标签 -->
-          <span class="truncate font-mono text-xs text-[var(--app-text-muted)]">
+          <span class="truncate font-mono text-xs text-[var(--ui-text-muted)]">
             {{ formatMonitorModel(item.primary_model) }}
           </span>
           <span
             v-if="item.group_name"
-            class="inline-flex flex-shrink-0 items-center rounded bg-[var(--app-surface-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--app-text-secondary)]"
+            class="inline-flex flex-shrink-0 items-center rounded bg-[var(--ui-bg-muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--ui-text)]"
           >
             {{ item.group_name }}
           </span>
@@ -59,7 +59,7 @@
     <MonitorQuotaView v-if="quotaVisible" :snapshot="item.latest_quota" class="mt-2" />
 
     <!-- Divider -->
-    <div class="mt-4 border-t border-[var(--app-border-subtle)]"></div>
+    <div class="mt-4 border-t border-[var(--ui-border)]"></div>
 
     <!-- Availability row -->
     <MonitorAvailabilityRow

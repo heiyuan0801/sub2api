@@ -7,50 +7,50 @@
       </RouterLink>
     </div>
     <div class="space-y-5 px-5 py-4">
-      <AAlert v-if="error" type="error">
+      <UAlert variant="subtle" v-if="error" color="error"><template #description>
         {{ error }}
         <ul v-if="scopeLockRows.length" class="mt-2 list-disc space-y-0.5 pl-4">
           <li v-for="[status, count] in scopeLockRows" :key="status">{{ t(`invoice.scopeLockedCounts.${status}`, { count }) }}</li>
         </ul>
-      </AAlert>
+      </template></UAlert>
       <p v-if="loading" class="text-sm text-muted-foreground" role="status">{{ t('common.loading') }}</p>
-      <AButton v-else-if="!config" @click="load">{{ t('common.refresh') }}</AButton>
+      <UButton color="neutral" variant="outline" v-else-if="!config" @click="load">{{ t('common.refresh') }}</UButton>
       <template v-if="config">
         <label class="flex items-center justify-between gap-3 text-sm font-medium">
           <span>
             {{ t('invoice.enabled') }}
             <span id="invoice-visibility-hint" class="mt-1 block text-xs font-normal text-muted-foreground">{{ t('invoice.customerVisibilityHint') }}</span>
           </span>
-          <ASwitch v-model="config.invoice_enabled" :disabled="pending" aria-describedby="invoice-visibility-hint" />
+          <USwitch v-model="config.invoice_enabled" :disabled="pending" aria-describedby="invoice-visibility-hint" />
         </label>
-        <AAlert v-if="config.invoice_enabled && !providerConfigured" type="info">{{ t('invoice.configurationRequiredHint') }}</AAlert>
+        <UAlert variant="subtle" v-if="config.invoice_enabled && !providerConfigured" color="info"><template #description>{{ t('invoice.configurationRequiredHint') }}</template></UAlert>
         <div class="grid gap-4 sm:grid-cols-2">
           <label class="space-y-1 text-sm">
             <span>{{ t('invoice.providerUrl') }}</span>
-            <AInput v-model="config.invoice_api_base_url" :placeholder="defaultBaseURL" :disabled="pending" />
+            <UInput class="w-full" v-model="config.invoice_api_base_url" :placeholder="defaultBaseURL" :disabled="pending" />
           </label>
           <label class="space-y-1 text-sm">
             <span>{{ t('invoice.providerKey') }}</span>
-            <AInput v-model="apiKey" type="password" autocomplete="new-password" :disabled="pending"
+            <UInput class="w-full" v-model="apiKey" type="password" autocomplete="new-password" :disabled="pending"
               :placeholder="t(config.invoice_has_api_key ? 'invoice.secretConfigured' : 'invoice.secretMissing')" />
           </label>
           <label class="space-y-1 text-sm">
             <span>{{ t('invoice.surcharge') }} (%)</span>
-            <AInput v-model="config.invoice_fee_surcharge_percent" inputmode="decimal" :disabled="pending" />
+            <UInput class="w-full" v-model="config.invoice_fee_surcharge_percent" inputmode="decimal" :disabled="pending" />
           </label>
           <label class="space-y-1 text-sm">
             <span>{{ t('invoice.exchangeRate') }}</span>
-            <AInput v-model="config.invoice_cny_to_balance_rate" inputmode="decimal" :disabled="pending" />
+            <UInput class="w-full" v-model="config.invoice_cny_to_balance_rate" inputmode="decimal" :disabled="pending" />
             <span class="block text-xs text-muted-foreground">{{ t('invoice.exchangeRateHint') }}</span>
           </label>
           <label class="space-y-1 text-sm">
             <span>{{ t('invoice.item') }}</span>
-            <AInput v-model="config.invoice_default_item" :max-length="120" :disabled="pending" />
+            <UInput class="w-full" v-model="config.invoice_default_item" :maxlength="120" :disabled="pending" />
             <span v-if="usesOpenV1" class="block text-xs text-muted-foreground">{{ t('invoice.productDefaultItemHint') }}</span>
           </label>
           <label class="space-y-1 text-sm">
             <span>{{ t('invoice.minAmount') }}</span>
-            <AInput v-model="config.invoice_min_amount_cny" inputmode="decimal" :disabled="pending" />
+            <UInput class="w-full" v-model="config.invoice_min_amount_cny" inputmode="decimal" :disabled="pending" />
           </label>
         </div>
         <p v-if="usesOpenV1" class="border-t border-border pt-4 text-sm text-muted-foreground">{{ t('invoice.openV1SyncHint') }}</p>
@@ -58,36 +58,36 @@
           <div class="grid gap-4 sm:grid-cols-2">
             <label class="space-y-1 text-sm">
               <span>{{ t('invoice.webhookUrl') }}</span>
-              <AInput v-model="webhookUrl" :disabled="pending" />
+              <UInput class="w-full" v-model="webhookUrl" :disabled="pending" />
             </label>
             <label class="space-y-1 text-sm">
               <span>{{ t('invoice.webhookSecret') }}</span>
-              <AInput v-model="webhookSecret" type="password" autocomplete="new-password" :disabled="pending"
+              <UInput class="w-full" v-model="webhookSecret" type="password" autocomplete="new-password" :disabled="pending"
                 :placeholder="t(config.invoice_has_webhook_secret ? 'invoice.secretConfigured' : 'invoice.secretMissing')" />
             </label>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <label class="flex items-center gap-2 text-sm">
-              <ASwitch v-model="webhookEnabled" :disabled="pending" />
+              <USwitch v-model="webhookEnabled" :disabled="pending" />
               {{ t(webhookEnabled ? 'invoice.webhookEnabled' : 'invoice.webhookDisabled') }}
             </label>
           </div>
           <div class="flex flex-wrap gap-2">
-            <AButton :disabled="pending || !config.invoice_has_api_key || !webhookUrl.trim()" @click="confirmWebhook = true">
+            <UButton color="neutral" variant="outline" :disabled="pending || !config.invoice_has_api_key || !webhookUrl.trim()" @click="confirmWebhook = true">
               {{ t('invoice.webhookRegister') }}
-            </AButton>
-            <AButton :disabled="pending || !config.invoice_has_webhook_secret" @click="sendWebhookTest">
+            </UButton>
+            <UButton color="neutral" variant="outline" :disabled="pending || !config.invoice_has_webhook_secret" @click="sendWebhookTest">
               {{ t('invoice.webhookTest') }}
-            </AButton>
+            </UButton>
           </div>
         </div>
         <div class="flex flex-wrap gap-2 border-t border-border pt-4">
-          <AButton type="primary" :loading="pending" :disabled="!canSave" @click="save">
+          <UButton color="primary" :loading="pending" :disabled="!canSave" @click="save">
             {{ t('invoice.saveSettings') }}
-          </AButton>
-          <AButton :disabled="pending || providerDraftChanged" @click="test">
+          </UButton>
+          <UButton color="neutral" variant="outline" :disabled="pending || providerDraftChanged" @click="test">
             {{ t('invoice.testConnection') }}
-          </AButton>
+          </UButton>
         </div>
         <p v-if="providerDraftChanged" class="text-xs text-muted-foreground">{{ t('invoice.saveBeforeTestingHint') }}</p>
         <InvoiceProviderDetails v-if="provider && !endpointChanged" :result="provider" />
@@ -98,8 +98,8 @@
       <p class="text-sm">{{ t('invoice.webhookSaveHint') }}</p>
       <p class="mt-2 break-all text-sm text-muted-foreground">{{ webhookUrl }}</p>
       <template #footer>
-        <AButton @click="confirmWebhook = false">{{ t('common.cancel') }}</AButton>
-        <AButton type="primary" @click="registerWebhook">{{ t('common.confirm') }}</AButton>
+        <UButton color="neutral" variant="outline" @click="confirmWebhook = false">{{ t('common.cancel') }}</UButton>
+        <UButton color="primary" @click="registerWebhook">{{ t('common.confirm') }}</UButton>
       </template>
     </BaseDialog>
     <Teleport to="body">
@@ -111,12 +111,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AAlert from '@arco-design/web-vue/es/alert'
-import AButton from '@arco-design/web-vue/es/button'
-import AInput from '@arco-design/web-vue/es/input'
-import ASwitch from '@arco-design/web-vue/es/switch'
-import '@arco-design/web-vue/es/alert/style/css.js'
-import '@arco-design/web-vue/es/switch/style/css.js'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import TotpStepUpDialog from '@/components/auth/TotpStepUpDialog.vue'
 import InvoiceProviderDetails from './InvoiceProviderDetails.vue'

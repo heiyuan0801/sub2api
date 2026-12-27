@@ -4,38 +4,38 @@
       <div class="flex flex-wrap items-end gap-3">
         <label class="min-w-32 flex-1 text-sm sm:flex-none">
           <span class="mb-1 block">{{ t('invoice.statusTitle') }}</span>
-          <ASelect v-model="filters.status" :options="statusOptions" class="w-full sm:w-44" @change="resetPage" />
+          <Select v-model="filters.status" :options="statusOptions" class="w-full sm:w-44" @change="resetPage" />
         </label>
         <template v-if="admin">
           <label class="min-w-44 flex-1 text-sm">
             <span class="mb-1 block">{{ t('common.search') }}</span>
-            <AInput v-model="filters.search" :placeholder="t('invoice.search')" allow-clear @press-enter="resetPage" />
+            <UInput class="w-full" v-model="filters.search" :placeholder="t('invoice.search')" type="search" @keydown.enter.prevent="resetPage" />
           </label>
           <label class="min-w-32 flex-1 text-sm sm:flex-none">
             <span class="mb-1 block">{{ t('invoice.orderNo') }}</span>
-            <AInput v-model="filters.order_no" class="w-full sm:w-40" allow-clear @press-enter="resetPage" />
+            <UInput v-model="filters.order_no" class="w-full sm:w-40" type="search" @keydown.enter.prevent="resetPage" />
           </label>
         </template>
-        <AButton :loading="loading" @click="admin ? resetPage() : load()">
+        <UButton color="neutral" variant="outline" :loading="loading" @click="admin ? resetPage() : load()">
           {{ admin ? t('common.search') : t('common.refresh') }}
-        </AButton>
+        </UButton>
       </div>
       <div v-if="admin" class="mt-3 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-6">
         <label class="space-y-1 text-sm">
           <span>{{ t('invoice.userId') }}</span>
-          <AInput v-model="filters.user_id" inputmode="numeric" allow-clear @press-enter="resetPage" />
+          <UInput class="w-full" v-model="filters.user_id" inputmode="numeric" type="search" @keydown.enter.prevent="resetPage" />
         </label>
         <label class="space-y-1 text-sm">
           <span>{{ t('invoice.upstreamStatus') }}</span>
-          <ASelect v-model="filters.upstream_status" :options="statusOptions" @change="resetPage" />
+          <Select v-model="filters.upstream_status" :options="statusOptions" @change="resetPage" />
         </label>
         <label class="space-y-1 text-sm">
           <span>{{ t('invoice.category') }}</span>
-          <ASelect v-model="filters.category" :options="categoryOptions" @change="resetPage" />
+          <Select v-model="filters.category" :options="categoryOptions" @change="resetPage" />
         </label>
         <label class="space-y-1 text-sm">
           <span>{{ t('invoice.downloadAvailable') }}</span>
-          <ASelect v-model="filters.downloadable" :options="downloadOptions" @change="resetPage" />
+          <Select v-model="filters.downloadable" :options="downloadOptions" @change="resetPage" />
         </label>
         <label class="space-y-1 text-sm">
           <span>{{ t('invoice.fromDate') }}</span>
@@ -47,11 +47,11 @@
         </label>
       </div>
     </div>
-    <AAlert v-if="error" type="error">{{ error }}</AAlert>
+    <UAlert variant="subtle" v-if="error" color="error"><template #description>{{ error }}</template></UAlert>
     <DataTable :columns="columns" :data="items" :loading="loading">
-      <template #empty><AEmpty :description="t('invoice.empty')" /></template>
+      <template #empty><p class="text-center text-sm text-muted">{{ t('invoice.empty') }}</p></template>
       <template #cell-invoice_no="{ row }">
-        <AButton type="text" size="small" @click="openDetail(row.id)">{{ row.invoice_no }}</AButton>
+        <UButton color="neutral" variant="ghost" size="sm" @click="openDetail(row.id)">{{ row.invoice_no }}</UButton>
       </template>
       <template #cell-user_email="{ row }">
         <span class="break-all">{{ row.user_email || '#' + row.user_id }}</span>
@@ -82,11 +82,11 @@
       <template #cell-completed_at="{ value }">{{ date(value) }}</template>
       <template #cell-actions="{ row }">
         <div class="flex flex-wrap gap-1">
-          <AButton size="mini" type="text" @click="openDetail(row.id)">{{ t('invoice.details') }}</AButton>
-          <AButton v-if="canDownloadInvoice(row)" size="mini" type="text" :disabled="busy"
+          <UButton size="xs" color="neutral" variant="ghost" @click="openDetail(row.id)">{{ t('invoice.details') }}</UButton>
+          <UButton v-if="canDownloadInvoice(row)" size="xs" color="neutral" variant="ghost" :disabled="busy"
             @click="download(row, row.invoice_option_id ? 'original' : 'pdf')">
             {{ t(row.invoice_option_id ? 'invoice.downloadOriginal' : 'invoice.downloadPdf') }}
-          </AButton>
+          </UButton>
         </div>
       </template>
     </DataTable>
@@ -95,22 +95,22 @@
 
     <BaseDialog :show="detailId != null" :title="t('invoice.details')" :close-label="t('common.close')" width="wide" @close="closeDetail">
       <p v-if="detailLoading" class="text-sm text-muted-foreground" role="status">{{ t('common.loading') }}</p>
-      <AAlert v-if="detailError" type="error" class="mb-3">{{ detailError }}</AAlert>
+      <UAlert variant="subtle" v-if="detailError" color="error" class="mb-3"><template #description>{{ detailError }}</template></UAlert>
       <InvoiceDetail v-if="detail" :invoice="detail" :admin="admin" />
       <template v-if="detail" #footer>
         <template v-if="admin && detail.status === 'PENDING_REVIEW'">
-          <AButton status="danger" :disabled="busy" @click="askConfirm('reject')">{{ t('invoice.reject') }}</AButton>
-          <AButton type="primary" :disabled="busy" @click="askConfirm('approve')">{{ t('invoice.approve') }}</AButton>
+          <UButton color="error" :disabled="busy" @click="askConfirm('reject')">{{ t('invoice.reject') }}</UButton>
+          <UButton color="primary" :disabled="busy" @click="askConfirm('approve')">{{ t('invoice.approve') }}</UButton>
         </template>
-        <AButton v-if="admin && canCancel(detail)"
-          status="danger" :disabled="busy" @click="askConfirm('cancel')">{{ t('invoice.cancel') }}</AButton>
-        <AButton v-if="admin && canRetrySubmission(detail)" type="primary" :disabled="busy"
-          @click="askConfirm('retry-submission')">{{ t('invoice.retryAdminSubmission') }}</AButton>
-        <AButton v-if="canSync(detail)"
-          :loading="busy" @click="sync(detail.id)">{{ t('invoice.sync') }}</AButton>
+        <UButton v-if="admin && canCancel(detail)"
+          color="error" :disabled="busy" @click="askConfirm('cancel')">{{ t('invoice.cancel') }}</UButton>
+        <UButton v-if="admin && canRetrySubmission(detail)" color="primary" :disabled="busy"
+          @click="askConfirm('retry-submission')">{{ t('invoice.retryAdminSubmission') }}</UButton>
+        <UButton color="neutral" variant="outline" v-if="canSync(detail)"
+          :loading="busy" @click="sync(detail.id)">{{ t('invoice.sync') }}</UButton>
         <template v-if="canDownloadInvoice(detail)">
-          <AButton :disabled="busy" @click="download(detail, 'original')">{{ t('invoice.downloadOriginal') }}</AButton>
-          <AButton v-if="!detail.invoice_option_id" :disabled="busy" @click="download(detail, 'pdf')">{{ t('invoice.downloadPdf') }}</AButton>
+          <UButton color="neutral" variant="outline" :disabled="busy" @click="download(detail, 'original')">{{ t('invoice.downloadOriginal') }}</UButton>
+          <UButton color="neutral" variant="outline" v-if="!detail.invoice_option_id" :disabled="busy" @click="download(detail, 'pdf')">{{ t('invoice.downloadPdf') }}</UButton>
         </template>
       </template>
     </BaseDialog>
@@ -120,12 +120,12 @@
       <p v-if="confirmation" class="text-sm">{{ t(`invoice.${confirmationKey}Hint`) }}</p>
       <label v-if="requiresReason" class="mt-3 block space-y-1 text-sm">
         <span>{{ t(confirmation === 'reject' ? 'invoice.rejectReason' : 'invoice.remark') }}</span>
-        <ATextarea v-model="actionReason" :max-length="500" :auto-size="{ minRows: 3, maxRows: 5 }" />
+        <UTextarea class="w-full" v-model="actionReason" :maxlength="500" autoresize :rows="3" :maxrows="5" />
       </label>
       <template #footer>
-        <AButton @click="confirmation = null">{{ t('common.cancel') }}</AButton>
-        <AButton type="primary" :status="requiresReason ? 'danger' : 'normal'"
-          :disabled="requiresReason && !actionReason.trim()" @click="confirmAction">{{ t('common.confirm') }}</AButton>
+        <UButton color="neutral" variant="outline" @click="confirmation = null">{{ t('common.cancel') }}</UButton>
+        <UButton :color="requiresReason ? 'error' : 'primary'"
+          :disabled="requiresReason && !actionReason.trim()" @click="confirmAction">{{ t('common.confirm') }}</UButton>
       </template>
     </BaseDialog>
     <Teleport v-if="admin" to="body">
@@ -135,18 +135,9 @@
 </template>
 
 <script setup lang="ts">
+import Select from '@/components/common/Select.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AAlert from '@arco-design/web-vue/es/alert'
-import AButton from '@arco-design/web-vue/es/button'
-import AEmpty from '@arco-design/web-vue/es/empty'
-import AInput from '@arco-design/web-vue/es/input'
-import ASelect from '@arco-design/web-vue/es/select'
-import ATextarea from '@arco-design/web-vue/es/textarea'
-import '@arco-design/web-vue/es/alert/style/css.js'
-import '@arco-design/web-vue/es/empty/style/css.js'
-import '@arco-design/web-vue/es/select/style/css.js'
-import '@arco-design/web-vue/es/textarea/style/css.js'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import Pagination from '@/components/common/Pagination.vue'

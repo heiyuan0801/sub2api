@@ -41,7 +41,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
-import { Gift, ChevronRight, X, Sparkles, Clock3, ArrowRight } from '@lucide/vue'
+import { Gift, ChevronRight, X, Sparkles, Clock3, ArrowRight } from '@/components/icons/siteGlyphs'
 import { useAuthStore } from '@/stores/auth'
 import { useAppStore } from '@/stores/app'
 import { useAnnouncementStore } from '@/stores/announcements'

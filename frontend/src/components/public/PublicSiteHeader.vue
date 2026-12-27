@@ -21,24 +21,19 @@
       <div class="public-navigation-and-tools" :class="{ 'is-open': mobileOpen }">
         <nav v-if="isLanding" id="public-navigation" class="public-navigation" :class="{ 'is-open': mobileOpen }" :aria-label="t('publicSite.nav.mainNavigation')">
           <RouterLink v-if="showModels" :to="localizedPublicPath('/model-plaza', locale)" @click="mobileOpen = false">{{ t('publicSite.market.heading') }}</RouterLink>
-          <ADropdown v-for="group in landingMenus" :key="group.label" position="bl" trigger="click">
+          <UDropdownMenu
+            v-for="group in landingMenus"
+            :key="group.label"
+            :items="group.items.map(item => ({ ...item, onSelect: () => { mobileOpen = false } }))"
+            :content="{ align: 'start', sideOffset: 8 }"
+          >
             <button type="button" class="landing-menu-trigger">
               {{ group.label }} <Icon name="chevronDown" size="xs" aria-hidden="true" />
             </button>
-            <template #content>
-              <div class="landing-menu-items">
-                <ADoption v-for="item in group.items" :key="item.label" class="!p-0">
-                  <a v-if="typeof item.to === 'string' && item.to.startsWith('#')" :href="item.to" @click="mobileOpen = false">{{ item.label }}</a>
-                  <RouterLink v-else :to="item.to" @click="mobileOpen = false">{{ item.label }}</RouterLink>
-                </ADoption>
-              </div>
-            </template>
-          </ADropdown>
-          <a href="#quick-start" @click="mobileOpen = false">API</a>
+          </UDropdownMenu>
+          <a href="#quick-start" @click="mobileOpen = false">{{ t('publicPortal.nav.quickstart') }}</a>
           <RouterLink :to="localizedPublicPath('/docs', locale)" @click="mobileOpen = false">{{ t('docs.title') }}</RouterLink>
           <RouterLink :to="localizedPublicPath('/download', locale)" @click="mobileOpen = false">{{ t('publicPortal.nav.download') }}</RouterLink>
-          <RouterLink :to="localizedPublicPath('/blog', locale)" @click="mobileOpen = false">{{ t('blog.title') }}</RouterLink>
-          <RouterLink v-if="showModels" :to="localizedPublicPath('/model-plaza', locale)" @click="mobileOpen = false">{{ copy.pricing }}</RouterLink>
         </nav>
         <nav v-else id="public-navigation" class="public-navigation" :class="{ 'is-open': mobileOpen }" :aria-label="t('publicSite.nav.mainNavigation')">
           <RouterLink :to="localizedPublicPath('/home', locale)" @click="mobileOpen = false">{{ t('publicSite.market.home') }}</RouterLink>
@@ -101,7 +96,6 @@
           <button v-else type="button" class="public-icon-button" :aria-label="isDark ? t('publicSite.nav.lightMode') : t('publicSite.nav.darkMode')" @click="applyTheme(isDark ? 'light' : 'dark')">
             <Icon :name="isDark ? 'moon' : 'sun'" size="sm" />
           </button>
-          <ThemeConfigDrawer v-if="themeStore" :show-layout-options="false" />
           <Button v-if="authStore.isAuthenticated" as-child variant="default" size="sm" class="public-header-primary"><RouterLink :to="dashboardTarget">{{ t('publicSite.nav.enterConsole') }}</RouterLink></Button>
           <template v-else>
             <Button as-child variant="ghost" size="sm" class="public-header-login"><RouterLink :to="loginTarget">{{ t('publicSite.nav.login') }}</RouterLink></Button>
@@ -122,19 +116,15 @@
 import { Button } from '@/components/ui/button'
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { getActivePinia } from 'pinia'
-import { Activity, BookOpen, ChevronDown, Headphones, Monitor, Moon, Radio, Sun, Terminal } from '@lucide/vue'
+import { Activity, BookOpen, ChevronDown, Headphones, Monitor, Moon, Radio, Sun, Terminal } from '@/components/icons/siteGlyphs'
 import { onClickOutside, useResizeObserver } from '@vueuse/core'
-import ADropdown from '@arco-design/web-vue/es/dropdown'
-import '@arco-design/web-vue/es/dropdown/style/css.js'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { prefetchPath } from '@/composables/useRoutePrefetch'
-const ADoption = ADropdown.Option
 import { useI18n } from 'vue-i18n'
 import { localizedPublicPath, type LocaleCode } from '@/i18n/localeConfig'
 import Icon from '@/components/icons/Icon.vue'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import AnnouncementBell from '@/components/common/AnnouncementBell.vue'
-import ThemeConfigDrawer from '@/components/common/ThemeConfigDrawer.vue'
 import WebsiteStatusLink from '@/components/user/monitor/WebsiteStatusLink.vue'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
@@ -186,6 +176,7 @@ const themeChoices = computed(() => [
 const landingMenus = computed(() => [
   { label: copy.value.products, items: [
     { label: t('publicHome.services.title'), to: '#features' },
+    ...(showModels.value ? [{ label: copy.value.pricing, to: localizedPublicPath('/model-plaza', locale.value) }] : []),
     { label: t('publicHome.quickstart.createKey.title'), to: '/keys' },
     { label: t('publicHome.actions.dashboard'), to: dashboardTarget.value },
   ] },
@@ -322,13 +313,13 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .public-header {
-  --public-nav-bg: rgb(255 255 255 / 92%);
-  --public-nav-panel: #ffffff;
-  --public-nav-ink: #1d2129;
-  --public-nav-muted: #4e5969;
-  --public-nav-line: #e5e8ef;
-  --public-nav-hover: rgb(22 93 255 / 6%);
-  --public-nav-accent: #165dff;
+  --public-nav-bg: color-mix(in srgb, var(--ui-bg) 92%, transparent);
+  --public-nav-panel: var(--ui-bg);
+  --public-nav-ink: var(--ui-text-highlighted);
+  --public-nav-muted: var(--ui-text-toned);
+  --public-nav-line: var(--ui-border);
+  --public-nav-hover: var(--ui-bg-elevated);
+  --public-nav-accent: var(--ui-primary);
   position: sticky;
   top: 0;
   z-index: 40;
@@ -336,15 +327,6 @@ onBeforeUnmount(() => {
   background: var(--public-nav-bg);
   color: var(--public-nav-ink);
   backdrop-filter: saturate(160%) blur(20px);
-}
-.dark .public-header {
-  --public-nav-bg: rgb(20 27 41 / 92%);
-  --public-nav-panel: #171f2e;
-  --public-nav-ink: #edf2fa;
-  --public-nav-muted: #9aa7bd;
-  --public-nav-line: #253147;
-  --public-nav-hover: rgb(64 128 255 / 12%);
-  --public-nav-accent: #4080ff;
 }
 .public-header-inner {
   display: flex;
@@ -528,22 +510,18 @@ onBeforeUnmount(() => {
   .public-navigation .mobile-register { display: inline-flex; }
 }
 .landing-header {
-  top: 8px;
-  margin: 8px 8px 0;
-  border: 1px solid var(--gateway-line);
-  border-radius: 17px;
-  background: color-mix(in srgb, var(--gateway-surface) 88%, transparent);
+  border-bottom: 1px solid var(--gateway-line);
+  background: color-mix(in srgb, var(--gateway-surface) 92%, transparent);
   color: var(--gateway-ink);
-  box-shadow: 0 1px 2px #00000006;
 }
 .landing-header .public-header-inner {
   gap: clamp(10px, 1.2vw, 16px);
-  max-width: none;
-  min-height: 68px;
-  padding-inline: 19px;
+  max-width: calc(var(--gateway-width) + 2 * var(--gateway-gutter));
+  min-height: 72px;
+  padding-inline: var(--gateway-gutter);
 }
-.landing-header .public-brand { gap: 6px; font-size: 20px; font-weight: 700; }
-.landing-header .public-brand img { width: 24px; height: 24px; }
+.landing-header .public-brand { gap: 9px; font-size: 19px; font-weight: 680; }
+.landing-header .public-brand img { width: 30px; height: 30px; }
 .landing-header .public-navigation {
   column-gap: clamp(6px, 1vw, 18px);
   margin-inline: 0 auto;
@@ -562,19 +540,6 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   font-size: 13px;
 }
-.landing-menu-items {
-  z-index: 45;
-  min-width: 165px;
-  padding: 5px;
-  border: 1px solid var(--gateway-line);
-  border-radius: 10px;
-  background: var(--gateway-surface);
-  color: var(--gateway-ink);
-  box-shadow: 0 10px 24px #00000013;
-  font-size: 13px;
-}
-.landing-menu-items a { display: block; padding: 8px 11px; border-radius: 6px; }
-.landing-menu-items a[data-highlighted] { outline: none; background: var(--gateway-soft); }
 .landing-header .public-search {
   width: clamp(125px, 13vw, 183px);
   min-height: 34px;
@@ -613,8 +578,8 @@ onBeforeUnmount(() => {
 .landing-header .public-header-primary {
   min-height: 36px;
   border-radius: 8px;
-  background: var(--gateway-ink);
-  color: var(--gateway-surface);
+  background: #195ff5;
+  color: white;
 }
 .landing-header .public-header-primary:hover { opacity: .88; }
 .landing-header :is(a,button):focus-visible,
@@ -660,7 +625,6 @@ onBeforeUnmount(() => {
   border-top: 1px solid var(--gateway-line);
 }
 @media (max-width: 600px) {
-  .landing-header { border-radius: 13px; }
   .landing-header .public-header-inner { gap: 8px; padding-inline: 13px; }
   .landing-header .public-brand { font-size: 18px; }
   .landing-header .public-brand > span { max-width: 65vw; }

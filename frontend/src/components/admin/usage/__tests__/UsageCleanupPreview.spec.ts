@@ -17,7 +17,7 @@ it('shows the active cleanup scope on open, after edits and on confirmation', as
   const options = Intl.DateTimeFormat().resolvedOptions()
   const zone = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
   zone.mockReturnValue({ ...options, timeZone: 'Asia/Tokyo' })
-  // Arco mounts both the modal and the select popup into document.body.
+  // Nuxt UI mounts both the modal and the select popup into document.body.
   const dialog = mount(UsageCleanupDialog, {
     attachTo: document.body,
     props: {
@@ -35,7 +35,7 @@ it('shows the active cleanup scope on open, after edits and on confirmation', as
   expect(model.text()).toBe('first-model')
   await model.trigger('click')
   await flushPromises()
-  await wrapper.findAll('.s2a-select-dropdown [role="option"]').find(option => option.text() === 'second-model')!.trigger('click')
+  await wrapper.findAll('.select-dropdown-portal [role="option"]').find(option => option.text() === 'second-model')!.trigger('click')
   await wrapper.get('[aria-label="Clear user filter"]').trigger('click')
   expect(wrapper.text()).toContain('Asia/Tokyo')
   zone.mockReturnValue({ ...options, timeZone: 'Europe/Paris' })
@@ -58,7 +58,7 @@ it('shows the active cleanup scope on open, after edits and on confirmation', as
   })
   await wrapper.get('.select-trigger').trigger('click')
   await flushPromises()
-  await wrapper.findAll('.s2a-select-dropdown [role="option"]').find(option => option.text() === 'admin.usage.allModels')!.trigger('click')
+  await wrapper.findAll('.select-dropdown-portal [role="option"]').find(option => option.text() === 'admin.usage.allModels')!.trigger('click')
   await wrapper.get('button.btn-danger').trigger('click')
   const reopened = wrapper.findAll('[role="dialog"]')[1]
   for (const value of ['2026-08-31', '2026-09-03', 'Europe/Paris', 'admin.usage.allModels', '#55', '#66']) {

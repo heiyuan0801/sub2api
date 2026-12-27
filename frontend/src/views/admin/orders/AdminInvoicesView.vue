@@ -3,14 +3,14 @@
     <div class="space-y-4">
       <PageHeader :title="t('invoice.adminTitle')">
         <template #actions>
-          <AButton :loading="loading" @click="loadSummary(true)">{{ t('invoice.refreshProvider') }}</AButton>
+          <UButton color="neutral" variant="outline" :loading="loading" @click="loadSummary(true)">{{ t('invoice.refreshProvider') }}</UButton>
           <RouterLink class="btn btn-secondary btn-sm" :to="{ path: '/admin/settings', query: { tab: 'payment' } }">
             {{ t('invoice.configLink') }}
           </RouterLink>
         </template>
       </PageHeader>
 
-      <AAlert v-if="error" type="error">{{ error }}</AAlert>
+      <UAlert variant="subtle" v-if="error" color="error"><template #description>{{ error }}</template></UAlert>
       <section v-if="summary" class="space-y-4 rounded-xl border border-border bg-card p-4">
         <dl class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           <div v-for="[label, value] in summaryRows" :key="label">
@@ -20,9 +20,9 @@
         </dl>
         <InvoiceProviderDetails v-if="provider" :result="provider" class="border-t border-border pt-4" />
         <p v-else-if="!summary.upstream_error" class="text-xs text-muted-foreground">{{ t('invoice.notChecked') }}</p>
-        <AAlert v-if="summary.upstream_error || summary.last_error" type="warning">
+        <UAlert variant="subtle" v-if="summary.upstream_error || summary.last_error" color="warning"><template #description>
           {{ summary.upstream_error ? t('invoice.errors.INVOICE_PROVIDER_UNAVAILABLE') : summary.last_error }}
-        </AAlert>
+        </template></UAlert>
       </section>
       <InvoiceList admin @changed="loadSummary()" />
     </div>
@@ -32,9 +32,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AAlert from '@arco-design/web-vue/es/alert'
-import AButton from '@arco-design/web-vue/es/button'
-import '@arco-design/web-vue/es/alert/style/css.js'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import InvoiceList from '@/components/invoice/InvoiceList.vue'

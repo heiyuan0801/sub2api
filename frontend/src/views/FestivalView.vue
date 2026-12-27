@@ -198,7 +198,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { ArrowUpRight, CalendarCheck, ChevronRight, Coins, Copy, Dices, Gift, MailOpen, Megaphone, RotateCw, ScrollText, Sparkles, Star, Users, Wallet, WandSparkles, X } from '@lucide/vue'
+import { ArrowUpRight, CalendarCheck, ChevronRight, Coins, Copy, Dices, Gift, MailOpen, Megaphone, RotateCw, ScrollText, Sparkles, Star, Users, Wallet, WandSparkles, X } from '@/components/icons/siteGlyphs'
 import FestivalShareCard from '@/components/festival/FestivalShareCard.vue'
 import FestivalHub from '@/components/festival/FestivalHub.vue'
 import { getProgress, type SocialGame, type FestivalProgress, grantNames, themes, getFestival, manageFestival, money, shanghai, type Festival } from '@/api/festival'

@@ -108,7 +108,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useThemeStore } from '@/stores/theme'
 import { isMobileDevice } from '@/utils/device'
-import { AlertCircle, ArrowUpRight, Download, Maximize2, RefreshCw, ShieldCheck, X } from '@lucide/vue'
+import { AlertCircle, ArrowUpRight, Download, Maximize2, RefreshCw, ShieldCheck, X } from '@/components/icons/siteGlyphs'
 import DOMPurify from 'dompurify'
 import { Marked } from 'marked'
 import { getDesktopRelease, type DesktopAsset, type DesktopPackage, type DesktopRelease } from '@/api/desktopRelease'
@@ -270,7 +270,7 @@ h2 { font-size: 26px; font-weight: 650; letter-spacing: -.035em; line-height: 1.
 h2 span { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--muted); margin-inline-start: 5px; }
 .systems { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 405px), 1fr)); gap: 22px; }
 article, .placeholder { padding: 25px 27px 10px; min-width: 0; border: 1px solid var(--line); border-radius: 18px; }
-.placeholder { min-height: 222px; background: var(--app-surface-subtle); }
+.placeholder { min-height: 222px; background: var(--ui-bg-muted); }
 article h3 { gap: 10px; font-size: 22px; font-weight: 650; letter-spacing: -.03em; }
 article p { color: var(--muted); font-size: 13px; line-height: 1.55; margin: 6px 0 18px; }
 .package { min-height: 64px; gap: 15px; border-top: 1px solid var(--line); }
@@ -291,7 +291,7 @@ article p { color: var(--muted); font-size: 13px; line-height: 1.55; margin: 6px
 .markdown :deep(ol) { list-style: decimal; }
 .markdown :deep(li) { margin: 10px 0 10px 22px; padding-left: 4px; }
 .markdown :deep(li::marker) { color: var(--blue); }
-.markdown :deep(code) { color: var(--ink); background: var(--app-surface-subtle); border-radius: 4px; font-size: .9em; padding: 2px 5px; }
+.markdown :deep(code) { color: var(--ink); background: var(--ui-bg-muted); border-radius: 4px; font-size: .9em; padding: 2px 5px; }
 .markdown :deep(pre) { max-width: 100%; overflow: auto; }
 .credits { gap: 18px; margin-block: 36px 62px; flex-wrap: wrap; }
 .credits a { font-size: 13px; }

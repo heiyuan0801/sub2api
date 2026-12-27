@@ -65,7 +65,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Check, Copy, Gift, RefreshCw, Scissors, Users } from '@lucide/vue'
+import { Check, Copy, Gift, RefreshCw, Scissors, Users } from '@/components/icons/siteGlyphs'
 import { festivalAction, money, shanghai, type FestivalConfig, type FestivalProgress, type FestivalSocial, type SocialGame } from '@/api/festival'
 import { useClipboard } from '@/composables/useClipboard'
 import { extractApiErrorMessage } from '@/utils/apiError'

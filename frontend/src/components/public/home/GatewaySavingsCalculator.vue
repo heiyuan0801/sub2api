@@ -211,7 +211,7 @@
 import { computed, ref, useId, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowRight, Sparkles } from '@lucide/vue'
+import { ArrowRight, Sparkles } from '@/components/icons/siteGlyphs'
 import type { ModelPlazaGroup } from '@/api/modelPlaza'
 import { BILLING_MODE_TOKEN } from '@/constants/channel'
 import { catalogPrices, formatCatalogPrice, groupRate } from '@/components/modelPlaza/catalogPricing'
@@ -454,7 +454,7 @@ function formatUsd(value: number): string {
 .compare-item dd.is-struck { color: var(--gateway-muted); text-decoration: line-through; }
 .savings-actions { gap: 10px; }
 .savings-btn { flex: 1 1 160px; justify-content: center; text-align: center; padding: 12px; font-weight: 600; }
-.savings-btn-primary { color: hsl(var(--primary-foreground)); background: var(--savings-accent); border-color: var(--savings-accent); }
+.savings-btn-primary { color: var(--ui-text-inverted); background: var(--savings-accent); border-color: var(--savings-accent); }
 .savings-btn-primary:hover { opacity: .9; }
 @media (max-width: 900px) {
   .savings-grid { grid-template-columns: minmax(0, 1fr); }

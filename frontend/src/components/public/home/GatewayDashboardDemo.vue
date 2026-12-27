@@ -233,7 +233,7 @@ import { useMediaQuery } from '@vueuse/core'
 import {
   Activity, ArrowUpRight, BarChart3, CalendarDays, ChevronRight, Coins, Database, KeyRound, LayoutDashboard,
   LockKeyhole, LockKeyholeOpen, Maximize2, Minimize2, Monitor, PanelLeft, Play, Plus, Search, UserRound, Wallet,
-} from '@lucide/vue'
+} from '@/components/icons/siteGlyphs'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
 import { isLocaleCode } from '@/i18n/localeConfig'
 import { platformLabel } from '@/utils/platformColors'

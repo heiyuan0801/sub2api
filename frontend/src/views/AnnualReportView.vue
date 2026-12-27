@@ -13,7 +13,7 @@ import {
   Music2,
   Sparkles,
   VolumeX
-} from '@lucide/vue'
+} from '@/components/icons/siteGlyphs'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { getAffiliateDetail } from '@/api/user'

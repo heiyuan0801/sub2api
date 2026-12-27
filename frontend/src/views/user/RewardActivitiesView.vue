@@ -255,9 +255,9 @@ onMounted(load)
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border: 4px solid hsl(var(--background));
+  border: 4px solid var(--ui-bg);
   border-radius: 50%;
-  box-shadow: 0 0 0 1px hsl(var(--border));
+  box-shadow: 0 0 0 1px var(--ui-border);
   transition: transform 1.25s cubic-bezier(.12, .65, .16, 1);
 }
 .reward-wheel-label {
@@ -272,7 +272,7 @@ onMounted(load)
 .reward-wheel-center {
   position: absolute;
   inset: 43%;
-  border: 3px solid hsl(var(--background));
+  border: 3px solid var(--ui-bg);
   border-radius: 50%;
   background: #e3ca8c;
 }

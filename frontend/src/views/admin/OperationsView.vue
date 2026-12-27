@@ -257,7 +257,7 @@
 import OperationsToolkit from '@/components/admin/OperationsToolkit.vue'
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RefreshCw } from '@lucide/vue'
+import { RefreshCw } from '@/components/icons/siteGlyphs'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import { probeUpstreamBalance } from '@/api/admin/accounts'
 import {

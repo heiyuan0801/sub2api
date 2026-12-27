@@ -20,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-import { Copy } from '@lucide/vue'
+import { Copy } from '@/components/icons/siteGlyphs'
 import { useI18n } from 'vue-i18n'
 import { networks } from '@/api/usdt'
 import { useClipboard } from '@/composables/useClipboard'

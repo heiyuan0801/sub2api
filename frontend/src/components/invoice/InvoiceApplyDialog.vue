@@ -6,29 +6,29 @@
     width="wide"
     @close="close"
   >
-    <ASpin :loading="loadingOptions" class="block w-full">
-      <AAlert v-if="optionsError" type="error" class="mb-4">
+    <div :aria-busy="loadingOptions" class="block w-full">
+      <UIcon v-if="loadingOptions" name="i-kubai-loader-circle" class="mx-auto block size-5 animate-spin" role="status" />
+      <UAlert variant="subtle" v-if="optionsError" color="error" class="mb-4"><template #description>
         {{ optionsError }}
-        <AButton size="mini" type="text" @click="loadOptions">{{ t('common.refresh') }}</AButton>
-      </AAlert>
+        <UButton size="xs" color="neutral" variant="ghost" @click="loadOptions">{{ t('common.refresh') }}</UButton>
+      </template></UAlert>
       <div v-if="options" class="space-y-5">
         <section class="space-y-3" :aria-labelledby="`${fieldId}-buyer`">
           <h4 :id="`${fieldId}-buyer`" class="text-sm font-semibold">{{ t('invoice.buyerInfo') }}</h4>
           <div class="grid gap-3 sm:grid-cols-2">
             <label class="min-w-0 space-y-1 text-sm">
               <span class="font-medium">{{ t('invoice.buyer') }}</span>
-              <AInput v-model="form.buyer_name" :max-length="product ? 200 : 255" :disabled="formDisabled"
-                :word-length="characterCount" :word-slice="sliceCharacters" :error="Boolean(buyerName && buyerError)"
+              <UInput class="w-full" :model-value="form.buyer_name" @update:model-value="form.buyer_name = sliceCharacters(String($event ?? ''), product ? 200 : 255)" :disabled="formDisabled" :aria-invalid="Boolean(buyerName && buyerError)"
                 :placeholder="product && !product.company_name_required ? t('invoice.optional') : undefined"
-                :input-attrs="{ 'aria-required': product?.company_name_required ?? true }" />
+                v-bind="{ 'aria-required': product?.company_name_required ?? true }" />
               <span v-if="product && (product.company_name_required || buyerError)" class="block text-xs text-muted-foreground">
                 {{ t('invoice.buyerNameLength') }}
               </span>
             </label>
             <label class="min-w-0 space-y-1 text-sm">
               <span class="font-medium">{{ t('invoice.taxId') }}</span>
-              <AInput v-model="form.buyer_tax_id" :max-length="product ? 20 : 64" :disabled="formDisabled"
-                :error="Boolean(buyerTaxId && taxIdError)" :input-attrs="{ 'aria-required': taxIdRequired }"
+              <UInput class="w-full" v-model="form.buyer_tax_id" :maxlength="product ? 20 : 64" :disabled="formDisabled"
+                :aria-invalid="Boolean(buyerTaxId && taxIdError)" v-bind="{ 'aria-required': taxIdRequired }"
                 :placeholder="taxIdRequired ? t('invoice.taxIdRequired') : product ? t('invoice.optional') : undefined" />
               <span v-if="product" class="block text-xs text-muted-foreground">
                 {{ t(taxIdRequired ? 'invoice.taxIdRequiredFormat' : 'invoice.taxIdFormat') }}
@@ -88,13 +88,12 @@
               <label :for="`${fieldId}-item`" class="block font-medium">{{ t('invoice.item') }}</label>
               <Select v-if="product && !form.custom_item" :id="`${fieldId}-item`" v-model="form.listed_item"
                 :options="itemChoices" :disabled="formDisabled || !itemChoices.length" :searchable="false" />
-              <AInput v-else v-model="form.item_name" :input-attrs="{ id: `${fieldId}-item` }"
-                :placeholder="product ? undefined : options.default_item" :max-length="255"
-                :word-length="characterCount" :word-slice="sliceCharacters" :disabled="formDisabled" />
-              <AButton v-if="product?.allow_custom_invoice_item && itemChoices.length" size="mini" type="text"
+              <UInput class="w-full" v-else :model-value="form.item_name" v-bind="{ id: `${fieldId}-item` }"
+                :placeholder="product ? undefined : options.default_item" @update:model-value="form.item_name = sliceCharacters(String($event ?? ''), 255)" :disabled="formDisabled" />
+              <UButton v-if="product?.allow_custom_invoice_item && itemChoices.length" size="xs" color="neutral" variant="ghost"
                 :disabled="formDisabled" @click="form.custom_item = !form.custom_item">
                 {{ t(form.custom_item ? 'invoice.selectListedItem' : 'invoice.enterCustomItem') }}
-              </AButton>
+              </UButton>
               <p v-if="product && !itemChoices.length && !product.allow_custom_invoice_item" class="text-xs text-muted-foreground">
                 {{ t('invoice.noProductItems') }}
               </p>
@@ -107,18 +106,15 @@
           <div class="grid gap-3 sm:grid-cols-2">
             <label class="min-w-0 space-y-1 text-sm">
               <span class="font-medium">{{ t('invoice.specification') }}</span>
-              <AInput v-model="form.specification" :max-length="product ? 200 : 255" :disabled="formDisabled"
-                :word-length="characterCount" :word-slice="sliceCharacters" />
+              <UInput class="w-full" :model-value="form.specification" @update:model-value="form.specification = sliceCharacters(String($event ?? ''), product ? 200 : 255)" :disabled="formDisabled" />
             </label>
             <label class="min-w-0 space-y-1 text-sm">
               <span class="font-medium">{{ t('invoice.unit') }}</span>
-              <AInput v-model="form.unit" :max-length="product ? 32 : 64" :disabled="formDisabled"
-                :word-length="characterCount" :word-slice="sliceCharacters" />
+              <UInput class="w-full" :model-value="form.unit" @update:model-value="form.unit = sliceCharacters(String($event ?? ''), product ? 32 : 64)" :disabled="formDisabled" />
             </label>
             <label class="min-w-0 space-y-1 text-sm sm:col-span-2">
               <span class="font-medium">{{ t('invoice.remark') }}</span>
-              <ATextarea v-model="form.remark" :max-length="product ? 300 : 500" :auto-size="{ minRows: 2, maxRows: 4 }" :disabled="formDisabled"
-                :word-length="characterCount" :word-slice="sliceCharacters" />
+              <UTextarea class="w-full" :model-value="form.remark" @update:model-value="form.remark = sliceCharacters(String($event ?? ''), product ? 300 : 500)" autoresize :rows="2" :maxrows="4" :disabled="formDisabled" />
             </label>
           </div>
         </section>
@@ -126,21 +122,21 @@
         <section class="space-y-3" :aria-labelledby="`${fieldId}-quote`">
           <h4 :id="`${fieldId}-quote`" class="text-sm font-semibold">{{ t('invoice.quoteSummary') }}</h4>
           <p v-if="quoteLoading" class="text-sm text-muted-foreground" role="status">{{ t('common.loading') }}</p>
-          <AAlert v-if="quoteError" type="error">
+          <UAlert variant="subtle" v-if="quoteError" color="error"><template #description>
             {{ quoteError }}
-            <AButton size="mini" type="text" @click="retryPreview">{{ t('common.refresh') }}</AButton>
-          </AAlert>
-          <AAlert v-if="quoteValidationError" type="error">
+            <UButton size="xs" color="neutral" variant="ghost" @click="retryPreview">{{ t('common.refresh') }}</UButton>
+          </template></UAlert>
+          <UAlert variant="subtle" v-if="quoteValidationError" color="error"><template #description>
             {{ quoteValidationError }}
-            <AButton size="mini" type="text" @click="loadOptions">{{ t('common.refresh') }}</AButton>
-          </AAlert>
+            <UButton size="xs" color="neutral" variant="ghost" @click="loadOptions">{{ t('common.refresh') }}</UButton>
+          </template></UAlert>
           <dl v-if="quote" class="grid grid-cols-2 gap-3 rounded-lg border border-border bg-muted/30 p-3 text-xs sm:grid-cols-3">
             <div v-for="[label, value] in quoteRows" :key="label">
               <dt class="text-muted-foreground">{{ t(`invoice.${label}`) }}</dt>
               <dd class="break-all font-semibold tabular-nums">{{ value }}</dd>
             </div>
           </dl>
-          <AAlert v-if="quote && !quote.sufficient_balance" type="warning">{{ t('invoice.insufficient') }}</AAlert>
+          <UAlert variant="subtle" v-if="quote && !quote.sufficient_balance" color="warning"><template #description>{{ t('invoice.insufficient') }}</template></UAlert>
         </section>
 
         <section class="space-y-2 rounded-lg border border-border bg-muted/30 p-3 sm:p-4" :aria-labelledby="`${fieldId}-notice`">
@@ -151,20 +147,21 @@
               <p>{{ t('invoice.agreement.review') }}</p>
               <p>{{ t('invoice.agreement.outcome') }}</p>
             </div>
-            <ACheckbox v-model="agreementAccepted" :disabled="formDisabled" class="min-h-11 max-w-full text-sm font-medium">
+            <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
+              <input v-model="agreementAccepted" type="checkbox" class="size-4 shrink-0 rounded accent-primary" :disabled="formDisabled" />
               {{ t('invoice.agreement.accept') }}
-            </ACheckbox>
+            </label>
           </template>
-          <AAlert v-else type="warning">{{ t('invoice.agreement.unavailable') }}</AAlert>
+          <UAlert variant="subtle" v-else color="warning"><template #description>{{ t('invoice.agreement.unavailable') }}</template></UAlert>
         </section>
       </div>
-      <AAlert v-if="submitError" type="error" class="mt-3">{{ submitError }}</AAlert>
-    </ASpin>
+      <UAlert variant="subtle" v-if="submitError" color="error" class="mt-3"><template #description>{{ submitError }}</template></UAlert>
+    </div>
     <template #footer>
-      <AButton :disabled="submitting" @click="close">{{ t('common.cancel') }}</AButton>
-      <AButton type="primary" :loading="submitting" :disabled="!canSubmit" @click="submit">
+      <UButton color="neutral" variant="outline" :disabled="submitting" @click="close">{{ t('common.cancel') }}</UButton>
+      <UButton color="primary" :loading="submitting" :disabled="!canSubmit" @click="submit">
         {{ t(retryQuote ? 'invoice.retrySubmission' : 'invoice.submit') }}
-      </AButton>
+      </UButton>
     </template>
   </BaseDialog>
 </template>
@@ -172,16 +169,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AAlert from '@arco-design/web-vue/es/alert'
-import AButton from '@arco-design/web-vue/es/button'
-import ACheckbox from '@arco-design/web-vue/es/checkbox'
-import AInput from '@arco-design/web-vue/es/input'
-import ASpin from '@arco-design/web-vue/es/spin'
-import ATextarea from '@arco-design/web-vue/es/textarea'
-import '@arco-design/web-vue/es/alert/style/css.js'
-import '@arco-design/web-vue/es/checkbox/style/css.js'
-import '@arco-design/web-vue/es/spin/style/css.js'
-import '@arco-design/web-vue/es/textarea/style/css.js'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import Select from '@/components/common/Select.vue'
 import { useInvoicePresentation } from './presentation'

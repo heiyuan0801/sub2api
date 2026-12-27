@@ -1,26 +1,23 @@
 <template>
-  <AButton type="outline" class="min-w-fit flex-1" :data-testid="routing ? 'ticket-routing-settings' : 'ticket-ai-settings'" @click="open">
-    <template #icon><component :is="routing ? Workflow : Bot" :size="16" aria-hidden="true" /></template>
+  <UButton color="neutral" variant="outline" class="min-w-fit flex-1" :data-testid="routing ? 'ticket-routing-settings' : 'ticket-ai-settings'" @click="open">
+    <template #leading><component :is="routing ? Workflow : Bot" :size="16" aria-hidden="true" /></template>
     {{ t(routing ? 'tickets.routing.settings' : 'tickets.ai.settings') }}
-  </AButton>
-  <AModal
-    :visible="visible"
+  </UButton>
+  <BaseDialog
+    :show="visible"
     :title="t(routing ? 'tickets.routing.settings' : 'tickets.ai.settings')"
-    :width="'min(520px, calc(100vw - 24px))'"
-    :footer="false"
-    :closable="!busy"
-    :mask-closable="!busy"
-    :esc-to-close="!busy"
-    unmount-on-close
-    @cancel="close"
+    :show-close-button="!busy"
+    :close-on-escape="!busy"
+    :close-on-click-outside="!busy"
+    @close="close"
   >
-    <div v-if="loading" class="flex justify-center p-6"><ASpin /></div>
-    <AAlert v-else-if="loadFailed" type="error">{{ t('tickets.ai.loadFailed') }}</AAlert>
+    <div v-if="loading" class="flex justify-center p-6"><UIcon name="i-kubai-loader-circle" class="size-5 animate-spin" role="status" :aria-label="t('common.loading')" /></div>
+    <UAlert variant="subtle" v-else-if="loadFailed" color="error"><template #description>{{ t('tickets.ai.loadFailed') }}</template></UAlert>
     <form v-else class="space-y-4" data-testid="ticket-ai-form" @submit.prevent="run('save')">
-      <div class="rounded-lg border border-[var(--app-border-subtle)] bg-[var(--app-surface-subtle)] p-3">
+      <div class="rounded-lg border border-[var(--ui-border)] bg-[var(--ui-bg-muted)] p-3">
         <div class="flex items-center justify-between gap-3">
           <span id="ticket-ai-enable-label" class="font-medium">{{ t(routing ? 'tickets.routing.enabled' : 'tickets.ai.enabled') }}</span>
-          <ASwitch
+          <USwitch
             v-model="form.enabled"
             aria-labelledby="ticket-ai-enable-label"
             data-testid="ticket-ai-enable"
@@ -31,19 +28,19 @@
       </div>
       <div class="space-y-1.5">
         <label class="block font-medium" for="ticket-ai-url">{{ t(routing ? 'tickets.routing.baseUrl' : 'tickets.ai.baseUrl') }}</label>
-        <AInput
+        <UInput class="w-full"
           v-model="form.base_url"
-          :input-attrs="{ id: 'ticket-ai-url' }"
-          placeholder="https://api.openai.com/v1"
+          v-bind="{ id: 'ticket-ai-url' }"
+          :placeholder="routing ? 'https://app.vllm-sr.ai/v1' : 'https://api.openai.com/v1'"
           :disabled="busy || routing"
         />
         <p class="text-xs text-muted-foreground">{{ t(routing ? 'tickets.routing.urlHint' : 'tickets.ai.urlHint') }}</p>
       </div>
       <div class="space-y-1.5">
         <label class="block font-medium" for="ticket-ai-model">{{ t('tickets.ai.model') }}</label>
-        <AInput
+        <UInput class="w-full"
           v-model="form.model"
-          :input-attrs="{ id: 'ticket-ai-model' }"
+          v-bind="{ id: 'ticket-ai-model' }"
           :placeholder="routing ? 'vllm-sr/mobius-1' : 'gpt-4.1-mini'"
           :disabled="busy"
         />
@@ -51,63 +48,52 @@
       <div class="space-y-1.5">
         <div class="flex items-center justify-between gap-2">
           <label class="font-medium" for="ticket-ai-key">API Key</label>
-          <AButton
+          <UButton
             v-if="form.has_api_key"
-            type="text"
-            size="mini"
+            color="neutral" variant="ghost"
+            size="xs"
             :disabled="busy"
             @click="toggleClear"
           >
             {{ t(clearKey ? 'tickets.ai.undo' : 'tickets.ai.remove') }}
-          </AButton>
+          </UButton>
         </div>
-        <AInput
+        <UInput class="w-full"
           v-model="key"
           type="password"
-          :input-attrs="{ id: 'ticket-ai-key', autocomplete: 'new-password' }"
+          v-bind="{ id: 'ticket-ai-key', autocomplete: 'new-password' }"
           :placeholder="keyHint"
           :disabled="busy || clearKey"
         />
       </div>
-      <AAlert v-if="error" type="error" data-testid="ticket-ai-error">{{ error }}</AAlert>
-      <AAlert v-else-if="tested" type="success" data-testid="ticket-ai-tested">{{ testMessage }}</AAlert>
+      <UAlert variant="subtle" v-if="error" color="error" data-testid="ticket-ai-error"><template #description>{{ error }}</template></UAlert>
+      <UAlert variant="subtle" v-else-if="tested" color="success" data-testid="ticket-ai-tested"><template #description>{{ testMessage }}</template></UAlert>
       <div class="flex flex-wrap items-center gap-2">
-        <AButton
+        <UButton color="neutral" variant="outline"
           class="mr-auto"
           :loading="action === 'test'"
           :disabled="busy"
           data-testid="ticket-ai-test"
           @click="run('test')"
-        >{{ t('tickets.ai.test') }}</AButton>
-        <AButton type="outline" :disabled="busy" @click="close">{{ t('common.cancel') }}</AButton>
-        <AButton
-          type="primary"
-          html-type="submit"
+        >{{ t('tickets.ai.test') }}</UButton>
+        <UButton color="neutral" variant="outline" :disabled="busy" @click="close">{{ t('common.cancel') }}</UButton>
+        <UButton
+          color="primary"
+          type="submit"
           :loading="action === 'save'"
           :disabled="busy"
           data-testid="ticket-ai-save"
-        >{{ t('common.save') }}</AButton>
+        >{{ t('common.save') }}</UButton>
       </div>
     </form>
-  </AModal>
+  </BaseDialog>
 </template>
 
 <script setup lang="ts">
+import BaseDialog from '@/components/common/BaseDialog.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Bot, Workflow } from '@lucide/vue'
-import AAlert from '@arco-design/web-vue/es/alert'
-import AButton from '@arco-design/web-vue/es/button'
-import AInput from '@arco-design/web-vue/es/input'
-import AModal from '@arco-design/web-vue/es/modal'
-import ASpin from '@arco-design/web-vue/es/spin'
-import ASwitch from '@arco-design/web-vue/es/switch'
-import '@arco-design/web-vue/es/alert/style/css.js'
-import '@arco-design/web-vue/es/button/style/css.js'
-import '@arco-design/web-vue/es/input/style/css.js'
-import '@arco-design/web-vue/es/modal/style/css.js'
-import '@arco-design/web-vue/es/spin/style/css.js'
-import '@arco-design/web-vue/es/switch/style/css.js'
+import { Bot, Workflow } from '@/components/icons/siteGlyphs'
 import { adminTicketsAPI, type TicketAISettings, type TicketAIInput } from '@/api/supportTickets'
 import { useAppStore } from '@/stores/app'
 

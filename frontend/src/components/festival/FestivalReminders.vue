@@ -40,7 +40,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { BellRing, Send } from '@lucide/vue'
+import { BellRing, Send } from '@/components/icons/siteGlyphs'
 import type { FestivalConfig, FestivalReminders } from '@/api/festival'
 import { inviteMessage, phases } from './promotion'
 
@@ -62,7 +62,7 @@ function add(token: string) {
 h3,.controls,.tokens {display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 h3 {font-size:17px;font-weight:650;margin:24px 0 16px}
 .settings {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:15px}
-p,.sample {font-size:13px;line-height:1.7;color:var(--app-text-secondary);margin:12px 0}
+p,.sample {font-size:13px;line-height:1.7;color:var(--ui-text);margin:12px 0}
 .phase,.sample {border:1px solid var(--line);padding:14px;border-radius:13px;margin-top:12px}
 .controls {gap:12px 18px;font-size:14px}
 input[type=checkbox] {accent-color:#157452;vertical-align:-2px;width:15px;height:15px}
@@ -73,7 +73,7 @@ select {margin-left:auto}
 .tokens button {border:1px solid var(--line);padding:5px 9px;font-size:12px;border-radius:8px}
 .tokens button:hover,.sample {background:#1897650d}
 .sample {white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:0}
-.sample b {display:block;color:var(--app-text-primary);margin-bottom:5px}
+.sample b {display:block;color:var(--ui-text-highlighted);margin-bottom:5px}
 .warn {color:#c5721d}
 @media(max-width:580px){select{width:100%}.controls strong{width:100%}}
 </style>

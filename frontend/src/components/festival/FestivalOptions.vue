@@ -74,7 +74,7 @@
   </section>
 </template>
 <script setup lang="ts">
-import { Plus } from '@lucide/vue'
+import { Plus } from '@/components/icons/siteGlyphs'
 import { itemNames, shanghai, type FestivalConfig, type FestivalOptions } from '@/api/festival'
 import AmountField from './AmountField.vue'
 import FestivalReminders from './FestivalReminders.vue'
@@ -93,5 +93,5 @@ function timeChange(e:Event){
 }
 </script>
 <style scoped>
-.box{border:1px solid var(--line);border-radius:18px;background:var(--app-surface-card,#fff);padding:24px}.grid-set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px 18px;align-items:end;margin:16px 0}h3{font-size:17px;font-weight:650}p{font-size:13px;color:var(--app-text-secondary);margin-bottom:18px}header,button{display:flex;gap:6px;align-items:center}header{justify-content:space-between;margin:20px 0 12px}button{font-size:13px;color:var(--app-text-secondary);font-weight:550;padding:9px 4px;justify-content:center}article{border-top:1px solid var(--line);padding-top:12px}select{display:block;background:transparent;border:1px solid var(--line);border-radius:9px;height:40px;margin-top:6px;width:100%;padding-inline:10px}
+.box{border:1px solid var(--line);border-radius:18px;background:var(--app-surface-card,#fff);padding:24px}.grid-set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px 18px;align-items:end;margin:16px 0}h3{font-size:17px;font-weight:650}p{font-size:13px;color:var(--ui-text);margin-bottom:18px}header,button{display:flex;gap:6px;align-items:center}header{justify-content:space-between;margin:20px 0 12px}button{font-size:13px;color:var(--ui-text);font-weight:550;padding:9px 4px;justify-content:center}article{border-top:1px solid var(--line);padding-top:12px}select{display:block;background:transparent;border:1px solid var(--line);border-radius:9px;height:40px;margin-top:6px;width:100%;padding-inline:10px}
 </style>

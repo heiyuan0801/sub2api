@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import { createPinia } from 'pinia'
-import ASwitch from '@arco-design/web-vue/es/switch'
+import USwitch from '@nuxt/ui/components/Switch.vue'
 import InvoiceSettingsSection from '../InvoiceSettingsSection.vue'
 import messages from '@/i18n/locales/en'
 import type { InvoiceConfig } from '@/types/invoice'
@@ -52,7 +52,7 @@ describe('invoice provider settings', () => {
     const save = () => wrapper.findAll('button').find(button => button.text() === 'Save invoice settings')!
     expect(wrapper.text()).toContain('Turning it off hides invoice requests, history, and downloads from customers.')
     expect(wrapper.text()).toContain('Save this setting to apply it.')
-    wrapper.getComponent(ASwitch).vm.$emit('update:modelValue', true)
+    wrapper.getComponent(USwitch).vm.$emit('update:modelValue', true)
     await wrapper.vm.$nextTick()
     expect(wrapper.text()).toContain('Enter the provider URL and API key before enabling customer invoicing.')
     expect(save().attributes('disabled')).toBeDefined()

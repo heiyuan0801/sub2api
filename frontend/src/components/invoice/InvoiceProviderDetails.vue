@@ -1,7 +1,7 @@
 <template>
   <dl class="grid gap-3 text-sm sm:grid-cols-3">
     <div v-if="result.balance && result.options" class="sm:col-span-3">
-      <ATag color="green">{{ t('invoice.connected') }}</ATag>
+      <UBadge variant="subtle" color="success">{{ t('invoice.connected') }}</UBadge>
     </div>
     <div v-for="[label, amount] in quotaRows" :key="label">
       <dt class="text-muted-foreground">{{ t(`invoice.${label}`) }}</dt>
@@ -18,15 +18,15 @@
     <div v-if="result.options?.rates && Object.keys(result.options.rates).length" class="sm:col-span-3">
       <dt class="text-muted-foreground">{{ t('invoice.upstreamRate') }}</dt>
       <dd class="mt-1 flex flex-wrap gap-2">
-        <ATag v-for="(rate, tax) in result.options.rates" :key="tax">{{ taxRate(tax) }} · {{ rate }}%</ATag>
+        <UBadge variant="subtle" v-for="(rate, tax) in result.options.rates" :key="tax">{{ taxRate(tax) }} · {{ rate }}%</UBadge>
       </dd>
     </div>
     <div v-if="result.options?.products?.length" class="sm:col-span-3">
       <dt class="text-muted-foreground">{{ t('invoice.productRates') }}</dt>
       <dd class="mt-1 flex flex-wrap gap-2">
-        <ATag v-for="product in result.options.products" :key="product.id">
+        <UBadge variant="subtle" v-for="product in result.options.products" :key="product.id">
           {{ product.label }} · {{ product.customer_fee_rate_bps / 100 }}%
-        </ATag>
+        </UBadge>
       </dd>
     </div>
   </dl>
@@ -35,8 +35,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ATag from '@arco-design/web-vue/es/tag'
-import '@arco-design/web-vue/es/tag/style/css.js'
 import type { InvoiceNumber, InvoiceProviderStatus } from '@/types/invoice'
 import { formatPaymentAmount } from '@/components/payment/currency'
 import { useInvoicePresentation } from './presentation'

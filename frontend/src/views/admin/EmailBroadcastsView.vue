@@ -1428,7 +1428,7 @@ import {
   Sparkles,
   Trash2,
   Users,
-} from '@lucide/vue'
+} from '@/components/icons/siteGlyphs'
 
 import { adminAPI } from '@/api/admin'
 import {

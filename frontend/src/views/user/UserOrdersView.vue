@@ -3,20 +3,20 @@
     <div class="space-y-6">
       <PageHeader :title="t('nav.myOrders')">
         <template #actions>
-          <button
-            type="button"
-            class="btn btn-primary h-9 px-3.5 text-sm"
-            @click="router.push('/purchase')"
-          >
+          <UButton color="primary" size="sm" @click="router.push('/purchase')">
             {{ t('payment.result.backToRecharge') }}
-          </button>
+          </UButton>
         </template>
       </PageHeader>
 
-      <ATabs v-if="invoiceEnabled" :active-key="activeTab" type="rounded" @change="switchTab">
-        <ATabPane key="orders" :title="t('invoice.orders')" />
-        <ATabPane key="invoices" :title="t('invoice.myInvoices')" />
-      </ATabs>
+      <UTabs
+        v-if="invoiceEnabled"
+        :model-value="activeTab"
+        :items="[{ label: t('invoice.orders'), value: 'orders' }, { label: t('invoice.myInvoices'), value: 'invoices' }]"
+        :content="false"
+        class="w-fit max-w-full"
+        @update:model-value="switchTab"
+      />
 
       <InvoiceList v-if="invoiceEnabled && activeTab === 'invoices'" :focus-id="invoiceFocusId"
         @detail-closed="invoiceFocusId = undefined" @disabled="disableInvoices" @changed="fetchOrders" />
@@ -42,7 +42,7 @@
         </div>
 
         <!-- Table -->
-        <AAlert v-if="invoiceEnabled && eligibilityError" type="warning">{{ eligibilityError }}</AAlert>
+        <UAlert variant="subtle" v-if="invoiceEnabled && eligibilityError" color="warning"><template #description>{{ eligibilityError }}</template></UAlert>
 
         <OrderTable :orders="orders" :loading="loading" :show-invoice="invoiceEnabled">
           <template v-if="invoiceEnabled" #invoice="{ row }">
@@ -51,12 +51,12 @@
               <InvoiceStatusBadge :status="eligibility[row.id].invoice?.status ?? ''"
                 :red-flush-status="eligibility[row.id].invoice?.red_flush_status" />
             </button>
-            <ACheckbox v-else-if="eligibility[row.id]?.eligible" :model-value="selectedOrders.has(row.id)"
+            <UCheckbox v-else-if="eligibility[row.id]?.eligible" :model-value="selectedOrders.has(row.id)"
               :disabled="!selectedOrders.has(row.id) && selectedOrders.size >= 100"
               :aria-label="t('invoice.selectOrder', { id: row.id })"
-              @change="value => toggleInvoiceOrder(row, Boolean(value))">
+              @update:model-value="toggleInvoiceOrder(row, $event === true)"><template #label>
               {{ t('invoice.eligible') }}
-            </ACheckbox>
+            </template></UCheckbox>
             <span v-else class="text-xs text-muted-foreground">{{ eligibilityLoading ? '—' : t('invoice.ineligible') }}</span>
           </template>
           <template #actions="{ row }">
@@ -116,8 +116,8 @@
             <p v-if="selectedOrders.size === 100" class="text-xs text-muted-foreground">{{ t('invoice.maximumOrders') }}</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <AButton size="small" @click="selectedOrders.clear()">{{ t('invoice.clear') }}</AButton>
-            <AButton type="primary" size="small" :disabled="eligibilityLoading || !!eligibilityError" @click="invoiceApplyOpen = true">{{ t('invoice.apply') }}</AButton>
+            <UButton color="neutral" variant="outline" size="sm" @click="selectedOrders.clear()">{{ t('invoice.clear') }}</UButton>
+            <UButton color="primary" size="sm" :disabled="eligibilityLoading || !!eligibilityError" @click="invoiceApplyOpen = true">{{ t('invoice.apply') }}</UButton>
           </div>
         </div>
       </template>
@@ -161,10 +161,15 @@
             </div>
           </template>
         </div>
-        <p v-if="refundQuoteLoading" class="text-sm text-muted-foreground" role="status">{{ t('common.loading') }}</p>
-        <AAlert v-else-if="refundQuoteError" type="error" :show-icon="true" role="alert">
-          {{ refundQuoteError }}
-        </AAlert>
+        <p v-if="refundQuoteLoading" class="text-sm text-muted" role="status">{{ t('common.loading') }}</p>
+        <UAlert
+          v-else-if="refundQuoteError"
+          color="error"
+          variant="subtle"
+          icon="i-kubai-circle-alert"
+          role="alert"
+          :description="refundQuoteError"
+        />
         <div>
           <label class="mb-1.5 block text-sm font-medium text-foreground">{{ t('payment.refundReason') }}</label>
           <textarea
@@ -190,13 +195,18 @@
       width="wide"
       @close="closeReceiptDialog"
     >
-      <div v-if="receiptLoading" class="flex items-center justify-center py-10 text-sm text-muted-foreground" role="status">
+      <div v-if="receiptLoading" class="flex items-center justify-center py-10 text-sm text-muted" role="status">
         {{ t('common.loading') }}
       </div>
 
-      <AAlert v-else-if="receiptError" type="error" :show-icon="true" role="alert">
-        {{ receiptError }}
-      </AAlert>
+      <UAlert
+        v-else-if="receiptError"
+        color="error"
+        variant="subtle"
+        icon="i-kubai-circle-alert"
+        role="alert"
+        :description="receiptError"
+      />
 
       <div v-else-if="receiptData" class="space-y-4" data-testid="receipt-preview">
         <!-- Non-Latin hint for printable fallback -->
@@ -360,29 +370,43 @@
 
       <template #footer>
         <div class="flex flex-wrap items-center justify-end gap-2.5">
-          <button type="button" class="btn btn-secondary h-9 px-3.5 text-sm" @click="closeReceiptDialog">
+          <UButton type="button" color="neutral" variant="outline" @click="closeReceiptDialog">
             {{ t('common.close') }}
-          </button>
-          <button
+          </UButton>
+          <UButton
             v-if="receiptData"
             type="button"
-            class="btn btn-secondary inline-flex h-9 items-center gap-1.5 px-3.5 text-sm"
+            color="neutral"
+            variant="outline"
             data-testid="print-receipt-btn"
             @click="handlePrintReceipt"
           >
-            <Printer class="size-4" aria-hidden="true" />
+            <svg
+              class="size-4 shrink-0"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" />
+              <rect x="6" y="14" width="12" height="8" rx="1" />
+            </svg>
             <span>{{ t('payment.receipt.printSavePdf') }}</span>
-          </button>
-          <button
+          </UButton>
+          <UButton
             v-if="receiptData"
             type="button"
-            class="btn btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-sm"
+            color="primary"
             data-testid="confirm-download-receipt-pdf-btn"
             @click="handleDownloadReceiptPdf"
           >
-            <Download class="size-4" aria-hidden="true" />
+            <Icon name="download" size="sm" />
             <span>{{ t('payment.receipt.downloadPdf') }}</span>
-          </button>
+          </UButton>
         </div>
       </template>
     </BaseDialog>
@@ -408,17 +432,10 @@ import {
   type ReceiptPdfLabels,
 } from '@/utils/receiptPdf'
 import type { OrderReceipt, PaymentOrder } from '@/types/payment'
-import { Download, FileText, Printer } from '@lucide/vue'
-import AAlert from '@arco-design/web-vue/es/alert'
-import AButton from '@arco-design/web-vue/es/button'
-import ACheckbox from '@arco-design/web-vue/es/checkbox'
-import ATabs from '@arco-design/web-vue/es/tabs'
-import '@arco-design/web-vue/es/checkbox/style/css.js'
-import '@arco-design/web-vue/es/tabs/style/css.js'
+import { FileText } from '@/components/icons/siteGlyphs'
 import InvoiceApplyDialog from '@/components/invoice/InvoiceApplyDialog.vue'
 import InvoiceList from '@/components/invoice/InvoiceList.vue'
 import InvoiceStatusBadge from '@/components/invoice/InvoiceStatusBadge.vue'
-import '@arco-design/web-vue/es/alert/style/css.js'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import Pagination from '@/components/common/Pagination.vue'
@@ -432,7 +449,6 @@ const { t, locale } = useI18n()
 const router = useRouter()
 const appStore = useAppStore()
 const authStore = useAuthStore()
-const ATabPane = ATabs.TabPane
 
 const loading = ref(false)
 const actionLoading = ref(false)

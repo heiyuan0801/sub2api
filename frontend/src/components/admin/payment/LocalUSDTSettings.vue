@@ -72,7 +72,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { RefreshCw } from '@lucide/vue'
+import { RefreshCw } from '@/components/icons/siteGlyphs'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores'
 import { networks, usdtAPI, type LocalUSDTConfig, type LocalUSDTNetwork } from '@/api/usdt'

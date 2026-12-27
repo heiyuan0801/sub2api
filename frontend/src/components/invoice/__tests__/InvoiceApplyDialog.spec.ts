@@ -252,13 +252,13 @@ describe('invoice application preview', () => {
     ])
 
     for (const [select, option] of [[type, 'Special invoice · IT support invoice · 8.25% total fee rate'], [item, 'Hosting']] as const) {
-      const input = select.get('[role="combobox"]')
+      const input = select.get('.select-trigger')
       expect(input.element.closest('label')).toBeNull()
       expect(wrapper.get(`label[for="${input.attributes('id')}"]`).exists()).toBe(true)
       await select.get('.select-trigger').trigger('click')
       await flushPromises()
       expect(input.attributes('aria-expanded')).toBe('true')
-      const optionNode = Array.from(document.querySelectorAll<HTMLElement>('.arco-select-option'))
+      const optionNode = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'))
         .find(node => node.textContent?.trim() === option)
       expect(optionNode).toBeDefined()
       optionNode?.click()
@@ -283,7 +283,7 @@ describe('invoice application preview', () => {
       { value: '3%', label: '3% · 8% total fee rate' },
     ])
     for (const select of wrapper.findAllComponents(Select)) {
-      const input = select.get('[role="combobox"]')
+      const input = select.get('.select-trigger')
       expect(input.element.closest('label')).toBeNull()
       expect(wrapper.get(`label[for="${input.attributes('id')}"]`).exists()).toBe(true)
     }
