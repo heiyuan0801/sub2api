@@ -18,7 +18,7 @@
           </div>
           <div class="model-identity">
             <div class="model-heading">
-              <h2 id="plaza-model-detail-title">{{ model.name }}</h2>
+              <h2 id="plaza-model-detail-title">{{ toolSpec ? `${toolSpec.endpoint} · ${t(toolSpec.titleKey)}` : model.name }}</h2>
               <UButton color="neutral" variant="ghost" square class="model-copy" :class="{ 'is-copied': copiedKey === 'name' }" :aria-label="copiedKey === 'name' ? t('common.copied') : t('publicSite.models.copyName')" @click="copyValue(model.name, 'name')">
                 <Icon v-if="copiedKey === 'name'" name="check" :size="17" aria-hidden="true" />
                 <Icon v-else name="copy" :size="17" aria-hidden="true" />
@@ -113,6 +113,7 @@ import type { ModelPlazaGroup, PlazaModel } from '@/api/modelPlaza'
 import { useClipboard } from '@/composables/useClipboard'
 import type { GroupPlatform } from '@/types'
 import { platformLabel } from '@/utils/platformColors'
+import { getDeepSeekToolSpec } from '@/utils/deepseekTools'
 import { getGrowthCopy } from '@/features/overseas/growthCopy'
 import { inferModelCapabilities, type ModelCapabilityId } from './catalogPricing'
 import PlazaModelOverview from './PlazaModelOverview.vue'
@@ -154,8 +155,12 @@ let startedOnBackdrop = false
 const pricingGroup = computed(() => props.groups.find(group => group.id === pricingGroupId.value) ?? props.groups[0])
 // 目录传入的每组只包含当前模型，同名模型在不同分组可以有不同的计费方式。
 const pricingModel = computed(() => pricingGroup.value?.models[0] ?? props.model)
-const dynamicPricing = computed(() => pricingGroup.value?.peak_rate_enabled || Boolean(pricingModel.value.time_pricing?.periods.length))
+const toolSpec = computed(() => getDeepSeekToolSpec(pricingModel.value.name))
+const dynamicPricing = computed(() => !toolSpec.value && (
+  pricingGroup.value?.peak_rate_enabled || Boolean(pricingModel.value.time_pricing?.periods.length)
+))
 const billingLabel = computed(() => {
+  if (toolSpec.value) return t('modelPlaza.table.perTool')
   if (dynamicPricing.value) return t('publicSite.modelDetail.dynamicBilling')
   switch (pricingModel.value.pricing?.billing_mode) {
     case 'image': return t('publicSite.models.imageBilling')

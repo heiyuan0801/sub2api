@@ -775,7 +775,12 @@ func (d inflightEstimateDeps) estimateOne(ctx context.Context, apiKey *APIKey, m
 		}
 	}
 	if req.SearchCalls > 0 {
-		if d.billing != nil {
+		if apiKey != nil && apiKey.Group != nil && apiKey.Group.Platform == PlatformDeepseek {
+			toolRate := resolveToolRateMultiplier(apiKey, d.baseRate(ctx, apiKey))
+			if b := CalculateDeepSeekToolCost(ctx, d.resolver, apiKey.Group, DeepSeekToolsLabelSearch, float64(req.SearchCalls), toolRate); b != nil && b.ActualCost > 0 {
+				cost += b.ActualCost
+			}
+		} else if d.billing != nil {
 			if b := d.billing.CalculateSearchCost(req.SearchCalls, groupSearchPricePer1kFromAPIKey(apiKey), textRate); b != nil && b.ActualCost > 0 {
 				cost += b.ActualCost
 			}
@@ -805,6 +810,29 @@ func (d inflightEstimateDeps) estimate(ctx context.Context, apiKey *APIKey, req 
 		}
 		cost := d.billing.CalculateVideoCost(req.Model, "", max(req.Units, 1), req.VideoDurationSeconds, videoPriceConfigFromAPIKey(apiKey), resolveVideoRateMultiplier(apiKey, base))
 		return cost.ActualCost, cost.ActualCost == 0 || validCost(cost.ActualCost)
+	}
+	if apiKey.Group != nil && apiKey.Group.Platform == PlatformDeepseek && IsDeepSeekToolLabel(req.Model) {
+		toolRate := resolveToolRateMultiplier(apiKey, base)
+		if toolRate <= 0 {
+			return 0, true
+		}
+		var units float64
+		switch strings.ToLower(strings.TrimSpace(req.Model)) {
+		case DeepSeekToolsLabelSearch, DeepSeekToolsLabelFetch:
+			calls := req.SearchCalls
+			if req.Units > calls {
+				calls = req.Units
+			}
+			if calls <= 0 {
+				calls = 1
+			}
+			units = float64(calls)
+		case DeepSeekToolsLabelOCR:
+			units = float64(clampDeepSeekOCRPages(req.Units))
+		case DeepSeekToolsLabelASR, DeepSeekToolsLabelTTS:
+			units = req.AudioUnits
+		}
+		return CalculateDeepSeekToolCost(ctx, d.resolver, apiKey.Group, req.Model, units, toolRate).ActualCost, true
 	}
 	textRate, imageRate := computePeakAwareMultipliers(apiKey, base, inflightPricingAt(ctx))
 	if textRate <= 0 && imageRate <= 0 {

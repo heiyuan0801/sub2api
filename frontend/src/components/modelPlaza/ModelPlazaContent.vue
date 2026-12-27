@@ -199,6 +199,7 @@ import { offerPages, offerRates } from './offerPages'
 import { BILLING_MODE_IMAGE, BILLING_MODE_VIDEO, BILLING_MODE_TOKEN } from '@/constants/channel'
 import { prefetchPath } from '@/composables/useRoutePrefetch'
 import { platformLabel } from '@/utils/platformColors'
+import { matchesDeepSeekToolQuery } from '@/utils/deepseekTools'
 import { getProviderPricingCopy, providerHubDisplayName, providerPricingPath } from '@/utils/providerPricing'
 import type { ModelPlazaGroup, ModelPlazaResponse, PlazaModel } from '@/api/modelPlaza'
 
@@ -438,7 +439,9 @@ const filteredGroups = computed(() => {
           const fields = [m.name, g.name, m.platform, platformLabel(m.platform)].map((v) =>
             v.toLowerCase()
           )
-          return terms.every((term) => fields.some((field) => field.includes(term)))
+          return terms.every((term) =>
+            fields.some((field) => field.includes(term)) || matchesDeepSeekToolQuery(m.name, term)
+          )
         }),
       }))
       .filter((g) => g.models.length > 0)

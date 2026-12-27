@@ -1,4 +1,5 @@
 import type { ModelPlazaGroup, PlazaLatestModel, PlazaModel } from '@/api/modelPlaza'
+import { deepSeekToolSortOrder } from '@/utils/deepseekTools'
 import { BILLING_MODE_TOKEN } from '@/constants/channel'
 import { catalogPrices, computeSavingsPercent, groupRate, modelRate } from './catalogPricing'
 
@@ -11,6 +12,10 @@ export function defaultModelOrder(models: PlazaModel[]) {
     const ta = (a.pricing?.billing_mode || BILLING_MODE_TOKEN) === BILLING_MODE_TOKEN
     const tb = (b.pricing?.billing_mode || BILLING_MODE_TOKEN) === BILLING_MODE_TOKEN
     if (ta !== tb) return ta ? -1 : 1
+    if (!ta) {
+      const order = deepSeekToolSortOrder(a.name) - deepSeekToolSortOrder(b.name)
+      if (order) return order
+    }
     const pa = a.official_pricing?.output_price ?? null
     const pb = b.official_pricing?.output_price ?? null
     if (pa != null && pb != null && pa !== pb) return pb - pa

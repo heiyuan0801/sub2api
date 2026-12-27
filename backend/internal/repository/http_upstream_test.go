@@ -19,9 +19,25 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/pkg/tlsfingerprint"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/xai"
 	"github.com/Wei-Shaw/sub2api/internal/service"
+	"github.com/Wei-Shaw/sub2api/internal/util/urlvalidator"
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 )
+
+// Exercise the socket guard independently of the preflight DNS check.
+func TestHTTPUpstreamPublicHostsOnlyGuardsActualDial(t *testing.T) {
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = listener.Close() })
+	dial := publicHostsOnlyDialContext(newUpstreamDialer().DialContext)
+	addr := listener.Addr().String()
+	conn, err := dial(service.WithHTTPUpstreamPublicHostsOnly(t.Context()), "tcp4", addr)
+	require.Nil(t, conn)
+	require.ErrorIs(t, err, urlvalidator.ErrOutboundTargetNotAllowed)
+	conn, err = dial(t.Context(), "tcp4", addr)
+	require.NoError(t, err)
+	require.NoError(t, conn.Close())
+}
 
 func TestHTTPUpstreamDoCanDisableRedirectsPerRequest(t *testing.T) {
 	var redirectedCalls atomic.Int64
@@ -1044,4 +1060,16 @@ func TestHTTPUpstreamPublicHostsOnlyValidatesEveryRedirectHop(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, client.CheckRedirect(publicHop, via))
 	require.Error(t, client.CheckRedirect(publicHop, make([]*http.Request, 10)), "redirect chain stays capped")
+}
+
+func TestHTTPUpstreamDeepSeekToolsProfileDisablesResponseHeaderTimeout(t *testing.T) {
+	upstream, ok := NewHTTPUpstream(nil).(*httpUpstreamService)
+	require.True(t, ok)
+
+	base := upstream.resolvePoolSettings(upstream.getIsolationMode(), 1)
+	require.Greater(t, base.responseHeaderTimeout, time.Duration(0), "default profile keeps a non-zero response header timeout")
+
+	dsSettings := upstream.applyProfilePoolSettings(base, service.HTTPUpstreamProfileDeepSeekTools)
+	require.Zero(t, dsSettings.responseHeaderTimeout, "deepseek_tools profile must disable response header timeout so long OCR/ASR/TTS calls rely on request context deadline")
+	require.Equal(t, upstreamProtocolModeDeepSeekTools, upstream.resolveProtocolMode(service.HTTPUpstreamProfileDeepSeekTools, directProxyKey, nil))
 }

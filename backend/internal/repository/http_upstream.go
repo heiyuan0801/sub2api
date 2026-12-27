@@ -14,11 +14,13 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"github.com/andybalholm/brotli"
@@ -103,6 +105,7 @@ const (
 	upstreamProtocolModeOpenAIH2         = "openai_h2"
 	upstreamProtocolModeOpenAIH1Fallback = "openai_h1_fallback"
 	upstreamProtocolModeGrok             = "grok"
+	upstreamProtocolModeDeepSeekTools    = "deepseek_tools"
 )
 
 var errUpstreamClientLimitReached = errors.New("upstream client cache limit reached")
@@ -678,6 +681,9 @@ func (s *httpUpstreamService) validateRequestHost(req *http.Request) error {
 	if host == "" {
 		return errors.New("request host is empty")
 	}
+	if publicHostsOnly {
+		return urlvalidator.ValidatePublicHost(req.Context(), host)
+	}
 	if err := urlvalidator.ValidateResolvedIP(host); err != nil {
 		return err
 	}
@@ -981,6 +987,10 @@ func (s *httpUpstreamService) resolvePoolSettings(isolation string, accountConcu
 
 func (s *httpUpstreamService) applyProfilePoolSettings(settings poolSettings, profile service.HTTPUpstreamProfile) poolSettings {
 	switch profile {
+	case service.HTTPUpstreamProfileDeepSeekTools:
+		// DeepSeek standalone tools set their own per-endpoint context deadlines
+		// (OCR 200s / ASR 12m / TTS 32m); never impose a shorter response header timer.
+		settings.responseHeaderTimeout = 0
 	case service.HTTPUpstreamProfileOpenAI:
 		settings.responseHeaderTimeout = 0
 		if s != nil && s.cfg != nil && s.cfg.Gateway.OpenAIResponseHeaderTimeout > 0 {
@@ -1072,6 +1082,9 @@ func (s *httpUpstreamService) resolveOpenAIHTTP2Settings() openAIHTTP2Settings {
 }
 
 func (s *httpUpstreamService) resolveProtocolMode(profile service.HTTPUpstreamProfile, proxyKey string, parsedProxy *url.URL) string {
+	if profile == service.HTTPUpstreamProfileDeepSeekTools {
+		return upstreamProtocolModeDeepSeekTools
+	}
 	if profile == service.HTTPUpstreamProfileLongStream {
 		return upstreamProtocolModeLongStreamH2
 	}
@@ -1376,6 +1389,29 @@ func newUpstreamDialer() *net.Dialer {
 	}
 }
 
+// The dialer calls Control with the actual numeric destination after DNS and
+// before connect. Retain the normal TCP settings when applying this extra check.
+func publicHostsOnlyDialContext(base func(context.Context, string, string) (net.Conn, error)) func(context.Context, string, string) (net.Conn, error) {
+	guarded := newUpstreamDialer()
+	control := guarded.Control
+	guarded.Control = func(network, address string, raw syscall.RawConn) error {
+		target, err := netip.ParseAddrPort(address)
+		if err != nil || !urlvalidator.IsPublicResolvedIP(target.Addr()) {
+			return urlvalidator.ErrOutboundTargetNotAllowed
+		}
+		if control != nil {
+			return control(network, address, raw)
+		}
+		return nil
+	}
+	return func(ctx context.Context, network, addr string) (net.Conn, error) {
+		if service.HTTPUpstreamPublicHostsOnly(ctx) {
+			return guarded.DialContext(ctx, network, addr)
+		}
+		return base(ctx, network, addr)
+	}
+}
+
 // buildUpstreamTransport 构建上游请求的 Transport
 // 使用配置文件中的连接池参数，支持生产环境调优
 //
@@ -1397,7 +1433,7 @@ func newUpstreamDialer() *net.Dialer {
 //   - ResponseHeaderTimeout: 等待响应头超时（不影响流式传输）
 func buildUpstreamTransport(settings poolSettings, proxyURL *url.URL, protocolMode string) (*http.Transport, error) {
 	transport := &http.Transport{
-		DialContext:           newUpstreamDialer().DialContext,
+		DialContext:           publicHostsOnlyDialContext(newUpstreamDialer().DialContext),
 		TLSHandshakeTimeout:   defaultUpstreamTLSHandshakeTimeout,
 		MaxIdleConns:          settings.maxIdleConns,
 		MaxIdleConnsPerHost:   settings.maxIdleConnsPerHost,
