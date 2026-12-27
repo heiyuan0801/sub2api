@@ -37,6 +37,7 @@ func calculateGatewayRefundAmount(orderAmount, payAmount, refundAmount float64, 
 		return 0
 	}
 	fractionDigits := int32(payment.CurrencyMaxFractionDigits(currency))
+	// A partial refund must stay proportional, even one cent below the full amount.
 	if refundAmount >= orderAmount {
 		return decimal.NewFromFloat(payAmount).Round(fractionDigits).InexactFloat64()
 	}

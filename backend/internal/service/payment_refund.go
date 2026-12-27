@@ -281,13 +281,15 @@ func (s *PaymentService) PrepareRefund(ctx context.Context, oid int64, amt float
 		amt = maxAmount
 	}
 	orderCurrency := PaymentOrderCurrency(o)
-	amt = math.Round(amt*100) / 100
+	amt = decimal.NewFromFloat(amt).Round(2).InexactFloat64()
 	if userStripeRefund && amt > maxAmount {
 		return nil, nil, infraerrors.BadRequest("REFUND_REQUEST_AMOUNT_EXCEEDED", "refund amount exceeds the submitted request")
 	}
-	if amt <= 0 || amt > maxAmount {
+	if amt <= 0 || maxAmount <= 0 || paymentAmountExceedsByMoreThanTolerance(amt, maxAmount, orderCurrency) {
 		return nil, nil, infraerrors.BadRequest("REFUND_AMOUNT_EXCEEDED", "refund amount exceeds recharge")
 	}
+	// Reconciliation tolerance must not increase the balance deduction.
+	amt = math.Min(amt, maxAmount)
 	ga := calculateGatewayRefundAmount(o.Amount, o.PayAmount, amt, orderCurrency)
 	if inst.ProviderKey == payment.TypeStripe && ga <= 0 {
 		return nil, nil, infraerrors.BadRequest("INVALID_AMOUNT", "refund rounds to zero in the Stripe payment currency")
