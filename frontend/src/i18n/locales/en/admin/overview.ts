@@ -1187,6 +1187,7 @@ export default {
         searchPricePer1k: 'Search price per 1k calls (USD)',
         pricePlaceholder: 'optional',
         deepseekToolsTitle: 'DeepSeek Tool Pricing',
+        deepseekToolAvailabilityHint: 'Uncheck a tool to hide it from Model Plaza and disable its standalone endpoint for this group. Saved prices are kept.',
         deepseekToolsHint: 'Covers Search, Fetch, OCR, TTS, and ASR endpoints. Leave empty for official base prices; 0 means free. Empty Fetch inherits the Search base price. Applies the effective group/user multiplier by default (excluding peak rate), or enable an independent tool multiplier. Channel or group per-request pricing cards can further override these values.',
         toolRateIndependent: 'Use independent tool multiplier',
         toolRateMultiplier: 'Independent tool multiplier',

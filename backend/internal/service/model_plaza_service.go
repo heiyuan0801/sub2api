@@ -225,6 +225,10 @@ func (s *ModelPlazaService) listGroups(ctx context.Context, includeEmpty bool) (
 				if m.Platform == PlatformDeepseek && IsDeepSeekToolAlias(m.Name) {
 					continue
 				}
+				// Explicit channel tool prices must respect the same group selection as auto-listed tools.
+				if pg.Platform == PlatformDeepseek && IsDeepSeekToolLabel(m.Name) && !groupEnt[gid].DeepSeekToolEnabled(m.Name) {
+					continue
+				}
 				key := modelKey{platform: m.Platform, name: m.Name}
 				firstListedAt := ch.ModelFirstListedAt[NormalizeModelListingKey(m.Platform, m.Name)]
 				if at, seen := idx[key]; seen {
@@ -570,7 +574,7 @@ func appendDeepSeekToolPlazaModels(pg *PlazaGroup, g *Group) {
 		existing[strings.ToLower(strings.TrimSpace(pg.Models[i].Name))] = struct{}{}
 	}
 	for _, toolModel := range DeepSeekToolCatalogOrder {
-		if _, ok := existing[toolModel]; ok {
+		if _, ok := existing[toolModel]; ok || !g.DeepSeekToolEnabled(toolModel) {
 			continue
 		}
 		pg.Models = append(pg.Models, PlazaModel{

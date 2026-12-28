@@ -1432,6 +1432,18 @@ func (_u *GroupUpdate) AddProfitSafetyBuffer(v float64) *GroupUpdate {
 	return _u
 }
 
+// SetDisabledDeepseekTools sets the "disabled_deepseek_tools" field.
+func (_u *GroupUpdate) SetDisabledDeepseekTools(v []string) *GroupUpdate {
+	_u.mutation.SetDisabledDeepseekTools(v)
+	return _u
+}
+
+// AppendDisabledDeepseekTools appends value to the "disabled_deepseek_tools" field.
+func (_u *GroupUpdate) AppendDisabledDeepseekTools(v []string) *GroupUpdate {
+	_u.mutation.AppendDisabledDeepseekTools(v)
+	return _u
+}
+
 // AddAPIKeyIDs adds the "api_keys" edge to the APIKey entity by IDs.
 func (_u *GroupUpdate) AddAPIKeyIDs(ids ...int64) *GroupUpdate {
 	_u.mutation.AddAPIKeyIDs(ids...)
@@ -2213,6 +2225,14 @@ func (_u *GroupUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedProfitSafetyBuffer(); ok {
 		_spec.AddField(group.FieldProfitSafetyBuffer, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.DisabledDeepseekTools(); ok {
+		_spec.SetField(group.FieldDisabledDeepseekTools, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedDisabledDeepseekTools(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, group.FieldDisabledDeepseekTools, value)
+		})
 	}
 	if _u.mutation.APIKeysCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -3923,6 +3943,18 @@ func (_u *GroupUpdateOne) AddProfitSafetyBuffer(v float64) *GroupUpdateOne {
 	return _u
 }
 
+// SetDisabledDeepseekTools sets the "disabled_deepseek_tools" field.
+func (_u *GroupUpdateOne) SetDisabledDeepseekTools(v []string) *GroupUpdateOne {
+	_u.mutation.SetDisabledDeepseekTools(v)
+	return _u
+}
+
+// AppendDisabledDeepseekTools appends value to the "disabled_deepseek_tools" field.
+func (_u *GroupUpdateOne) AppendDisabledDeepseekTools(v []string) *GroupUpdateOne {
+	_u.mutation.AppendDisabledDeepseekTools(v)
+	return _u
+}
+
 // AddAPIKeyIDs adds the "api_keys" edge to the APIKey entity by IDs.
 func (_u *GroupUpdateOne) AddAPIKeyIDs(ids ...int64) *GroupUpdateOne {
 	_u.mutation.AddAPIKeyIDs(ids...)
@@ -4734,6 +4766,14 @@ func (_u *GroupUpdateOne) sqlSave(ctx context.Context) (_node *Group, err error)
 	}
 	if value, ok := _u.mutation.AddedProfitSafetyBuffer(); ok {
 		_spec.AddField(group.FieldProfitSafetyBuffer, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.DisabledDeepseekTools(); ok {
+		_spec.SetField(group.FieldDisabledDeepseekTools, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedDisabledDeepseekTools(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, group.FieldDisabledDeepseekTools, value)
+		})
 	}
 	if _u.mutation.APIKeysCleared() {
 		edge := &sqlgraph.EdgeSpec{

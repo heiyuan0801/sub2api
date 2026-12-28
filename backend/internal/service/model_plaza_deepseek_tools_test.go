@@ -124,3 +124,40 @@ func TestListPlazaGroups_CompositeGroupFiltersDeepSeekShortAliasesWithoutAddingS
 	require.NotContains(t, byName, "deepseek-ocr")
 	require.NotContains(t, byName, DeepSeekToolsLabelSearch)
 }
+
+func TestListPlazaGroups_DeepSeekDisabledToolsByGroup(t *testing.T) {
+	channels := []Channel{{
+		ID: 1, Name: "ds", Status: StatusActive, GroupIDs: []int64{10, 11, 12},
+		ModelPricing: []ChannelModelPricing{
+			{Platform: PlatformDeepseek, Models: []string{"deepseek-v4.1-flash", "deepseek-search"}, BillingMode: BillingModeToken, InputPrice: testPtrFloat64(1e-6), OutputPrice: testPtrFloat64(4e-6)},
+			{Platform: PlatformDeepseek, Models: []string{DeepSeekToolsLabelSearch}, BillingMode: BillingModePerRequest, PerRequestPrice: testPtrFloat64(0.1)},
+		},
+	}}
+	groups := []Group{
+		{ID: 10, Name: "some", Platform: PlatformDeepseek, RateMultiplier: 1, DisabledDeepSeekTools: []string{DeepSeekToolsLabelSearch, DeepSeekToolsLabelOCR}},
+		{ID: 11, Name: "all", Platform: PlatformDeepseek, RateMultiplier: 1},
+		{ID: 12, Name: "none", Platform: PlatformDeepseek, RateMultiplier: 1, DisabledDeepSeekTools: DeepSeekToolCatalogOrder},
+	}
+	svc := newPlazaServiceWithBilling(channels, groups, map[int64]string{10: PlatformDeepseek, 11: PlatformDeepseek, 12: PlatformDeepseek}, nil)
+	out, err := svc.ListGroups(context.Background())
+	require.NoError(t, err)
+	require.Len(t, out, 3)
+	for _, pg := range out {
+		byName := plazaModelsByName(pg.Models)
+		require.Contains(t, byName, "deepseek-v4.1-flash")
+		require.NotContains(t, byName, "deepseek-search")
+		switch pg.Name {
+		case "some":
+			require.NotContains(t, byName, DeepSeekToolsLabelSearch)
+			require.NotContains(t, byName, DeepSeekToolsLabelOCR)
+			require.Contains(t, byName, DeepSeekToolsLabelFetch)
+			require.Len(t, byName, 4)
+		case "all":
+			require.Len(t, byName, 6)
+		case "none":
+			require.Len(t, byName, 1)
+		default:
+			t.Fatalf("unexpected group %q", pg.Name)
+		}
+	}
+}

@@ -36,6 +36,7 @@ func TestGroupHandler_DeepSeekToolsTriStateAndSecretMasking(t *testing.T) {
 	secretKey := "sk-super-secret-search-key"
 	price := 6.5
 	returned := &service.Group{
+		DisabledDeepSeekTools: []string{service.DeepSeekToolsLabelSearch},
 		ID:                    200,
 		Name:                  "ds-tools",
 		Platform:              service.PlatformDeepseek,
@@ -58,6 +59,7 @@ func TestGroupHandler_DeepSeekToolsTriStateAndSecretMasking(t *testing.T) {
 
 	// Create passes all tool pricing & search provider fields and NEVER leaks search_provider_api_key in response.
 	createBody := `{
+        "disabled_deepseek_tools": ["deepseek-tools-search"],
 		"name": "ds-tools",
 		"platform": "deepseek",
 		"rate_multiplier": 1.5,
@@ -79,6 +81,7 @@ func TestGroupHandler_DeepSeekToolsTriStateAndSecretMasking(t *testing.T) {
 
 	require.Len(t, svc.createdGroups, 1)
 	created := svc.createdGroups[0]
+	require.Equal(t, returned.DisabledDeepSeekTools, created.DisabledDeepSeekTools)
 	require.True(t, created.ToolRateIndependent)
 	require.NotNil(t, created.ToolRateMultiplier)
 	require.InDelta(t, 0.75, *created.ToolRateMultiplier, 1e-12)
@@ -103,6 +106,7 @@ func TestGroupHandler_DeepSeekToolsTriStateAndSecretMasking(t *testing.T) {
 		Data map[string]any `json:"data"`
 	}
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &createResp))
+	require.Equal(t, []any{service.DeepSeekToolsLabelSearch}, createResp.Data["disabled_deepseek_tools"])
 	require.Equal(t, true, createResp.Data["search_provider_api_key_set"])
 	require.Equal(t, "https://search.example.com", createResp.Data["search_provider_base_url"])
 	_, leakedField := createResp.Data["search_provider_api_key"]
@@ -110,6 +114,7 @@ func TestGroupHandler_DeepSeekToolsTriStateAndSecretMasking(t *testing.T) {
 
 	// Update tri-state: omitted vs null vs -1 vs 0 vs number.
 	updateBody := `{
+        "disabled_deepseek_tools": [],
 		"search_price_per_1k": null,
 		"fetch_price_per_1k": -1,
 		"ocr_price_per_1k_pages": 0,
@@ -123,6 +128,7 @@ func TestGroupHandler_DeepSeekToolsTriStateAndSecretMasking(t *testing.T) {
 
 	require.Len(t, svc.updatedGroups, 1)
 	upd := svc.updatedGroups[0]
+	require.Equal(t, []string{}, upd.DisabledDeepSeekTools)
 	require.True(t, upd.SearchPricePer1kSet)
 	require.Nil(t, upd.SearchPricePer1k)
 	require.True(t, upd.FetchPricePer1kSet)

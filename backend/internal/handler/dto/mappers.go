@@ -151,6 +151,7 @@ func GroupFromServiceAdmin(g *service.Group) *AdminGroup {
 	}
 	out := &AdminGroup{
 		Group:                       groupFromServiceBase(g),
+		DisabledDeepSeekTools:       g.DisabledDeepSeekTools,
 		SearchProviderBaseURL:       g.SearchProviderBaseURL,
 		SearchProviderAPIKeySet:     g.SearchProviderAPIKey != nil && *g.SearchProviderAPIKey != "",
 		ForceOpenAIFast:             g.ForceOpenAIFast,

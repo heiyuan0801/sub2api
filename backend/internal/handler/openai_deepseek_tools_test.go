@@ -22,7 +22,7 @@ import (
 	"go.uber.org/zap/zaptest/observer"
 )
 
-func TestDeepSeekToolsNonDeepSeekGroupReturns404(t *testing.T) {
+func TestDeepSeekToolsGroupAccess(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	h := NewOpenAIGatewayHandler(
 		&service.OpenAIGatewayService{},
@@ -56,6 +56,21 @@ func TestDeepSeekToolsNonDeepSeekGroupReturns404(t *testing.T) {
 			tc.fn(c)
 			require.Equal(t, http.StatusNotFound, rec.Code)
 			require.Equal(t, "not_found_error", gjson.GetBytes(rec.Body.Bytes(), "error.type").String())
+
+			rec = httptest.NewRecorder()
+			c, _ = gin.CreateTestContext(rec)
+			body := strings.NewReader("unread")
+			c.Request = httptest.NewRequest(http.MethodPost, tc.path, body)
+			c.Set(string(middleware2.ContextKeyAPIKey), &service.APIKey{
+				ID: 1, UserID: 2, GroupID: &groupID,
+				Group: &service.Group{ID: groupID, Platform: service.PlatformDeepseek,
+					DisabledDeepSeekTools: []string{"deepseek-tools-" + tc.name}},
+			})
+			c.Set(string(middleware2.ContextKeyUser), middleware2.AuthSubject{UserID: 2, Concurrency: 5})
+			tc.fn(c)
+			require.Equal(t, http.StatusForbidden, rec.Code)
+			require.Equal(t, "permission_error", gjson.GetBytes(rec.Body.Bytes(), "error.type").String())
+			require.Equal(t, len("unread"), body.Len())
 		})
 	}
 }

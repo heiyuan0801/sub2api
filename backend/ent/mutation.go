@@ -22563,6 +22563,8 @@ type GroupMutation struct {
 	addprofit_min_margin                    *float64
 	profit_safety_buffer                    *float64
 	addprofit_safety_buffer                 *float64
+	disabled_deepseek_tools                 *[]string
+	appenddisabled_deepseek_tools           []string
 	clearedFields                           map[string]struct{}
 	api_keys                                map[int64]struct{}
 	removedapi_keys                         map[int64]struct{}
@@ -26559,6 +26561,57 @@ func (m *GroupMutation) ResetProfitSafetyBuffer() {
 	m.addprofit_safety_buffer = nil
 }
 
+// SetDisabledDeepseekTools sets the "disabled_deepseek_tools" field.
+func (m *GroupMutation) SetDisabledDeepseekTools(s []string) {
+	m.disabled_deepseek_tools = &s
+	m.appenddisabled_deepseek_tools = nil
+}
+
+// DisabledDeepseekTools returns the value of the "disabled_deepseek_tools" field in the mutation.
+func (m *GroupMutation) DisabledDeepseekTools() (r []string, exists bool) {
+	v := m.disabled_deepseek_tools
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDisabledDeepseekTools returns the old "disabled_deepseek_tools" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldDisabledDeepseekTools(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDisabledDeepseekTools is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDisabledDeepseekTools requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDisabledDeepseekTools: %w", err)
+	}
+	return oldValue.DisabledDeepseekTools, nil
+}
+
+// AppendDisabledDeepseekTools adds s to the "disabled_deepseek_tools" field.
+func (m *GroupMutation) AppendDisabledDeepseekTools(s []string) {
+	m.appenddisabled_deepseek_tools = append(m.appenddisabled_deepseek_tools, s...)
+}
+
+// AppendedDisabledDeepseekTools returns the list of values that were appended to the "disabled_deepseek_tools" field in this mutation.
+func (m *GroupMutation) AppendedDisabledDeepseekTools() ([]string, bool) {
+	if len(m.appenddisabled_deepseek_tools) == 0 {
+		return nil, false
+	}
+	return m.appenddisabled_deepseek_tools, true
+}
+
+// ResetDisabledDeepseekTools resets all changes to the "disabled_deepseek_tools" field.
+func (m *GroupMutation) ResetDisabledDeepseekTools() {
+	m.disabled_deepseek_tools = nil
+	m.appenddisabled_deepseek_tools = nil
+}
+
 // AddAPIKeyIDs adds the "api_keys" edge to the APIKey entity by ids.
 func (m *GroupMutation) AddAPIKeyIDs(ids ...int64) {
 	if m.api_keys == nil {
@@ -26917,7 +26970,7 @@ func (m *GroupMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GroupMutation) Fields() []string {
-	fields := make([]string, 0, 78)
+	fields := make([]string, 0, 79)
 	if m.created_at != nil {
 		fields = append(fields, group.FieldCreatedAt)
 	}
@@ -27152,6 +27205,9 @@ func (m *GroupMutation) Fields() []string {
 	if m.profit_safety_buffer != nil {
 		fields = append(fields, group.FieldProfitSafetyBuffer)
 	}
+	if m.disabled_deepseek_tools != nil {
+		fields = append(fields, group.FieldDisabledDeepseekTools)
+	}
 	return fields
 }
 
@@ -27316,6 +27372,8 @@ func (m *GroupMutation) Field(name string) (ent.Value, bool) {
 		return m.ProfitMinMargin()
 	case group.FieldProfitSafetyBuffer:
 		return m.ProfitSafetyBuffer()
+	case group.FieldDisabledDeepseekTools:
+		return m.DisabledDeepseekTools()
 	}
 	return nil, false
 }
@@ -27481,6 +27539,8 @@ func (m *GroupMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldProfitMinMargin(ctx)
 	case group.FieldProfitSafetyBuffer:
 		return m.OldProfitSafetyBuffer(ctx)
+	case group.FieldDisabledDeepseekTools:
+		return m.OldDisabledDeepseekTools(ctx)
 	}
 	return nil, fmt.Errorf("unknown Group field %s", name)
 }
@@ -28035,6 +28095,13 @@ func (m *GroupMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetProfitSafetyBuffer(v)
+		return nil
+	case group.FieldDisabledDeepseekTools:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDisabledDeepseekTools(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Group field %s", name)
@@ -28858,6 +28925,9 @@ func (m *GroupMutation) ResetField(name string) error {
 		return nil
 	case group.FieldProfitSafetyBuffer:
 		m.ResetProfitSafetyBuffer()
+		return nil
+	case group.FieldDisabledDeepseekTools:
+		m.ResetDisabledDeepseekTools()
 		return nil
 	}
 	return fmt.Errorf("unknown Group field %s", name)

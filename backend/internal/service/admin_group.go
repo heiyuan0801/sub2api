@@ -27,6 +27,33 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/util/urlvalidator"
 )
 
+// Tools are independent of model routing. An empty list restores the default
+// and an omitted update leaves the previous selection unchanged.
+func applyDeepSeekToolSettings(group *Group, raw []string) error {
+	if group.Platform != PlatformDeepseek {
+		group.DisabledDeepSeekTools = nil
+		group.ToolRateIndependent = false
+		group.ToolRateMultiplier = 1.0
+		group.FetchPricePer1k = nil
+		return nil
+	}
+	if raw == nil {
+		return nil
+	}
+	var disabled []string
+	for _, value := range raw {
+		label := strings.ToLower(strings.TrimSpace(value))
+		if !IsDeepSeekToolLabel(label) {
+			return infraerrors.BadRequest("INVALID_DEEPSEEK_TOOL", "Unknown DeepSeek tool")
+		}
+		if !slices.Contains(disabled, label) {
+			disabled = append(disabled, label)
+		}
+	}
+	group.DisabledDeepSeekTools = disabled
+	return nil
+}
+
 // Group management implementations
 func (s *adminServiceImpl) ValidateSimpleModeGroupOperation(operation AdminGroupOperation) error {
 	return ValidateSimpleModeGroupOperation(s.cfg, operation)
@@ -739,10 +766,8 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 	}
 	sanitizeGroupMessagesDispatchFields(group)
 	sanitizeGroupOpenAIFast(group)
-	if group.Platform != PlatformDeepseek {
-		group.ToolRateIndependent = false
-		group.ToolRateMultiplier = 1.0
-		group.FetchPricePer1k = nil
+	if err := applyDeepSeekToolSettings(group, input.DisabledDeepSeekTools); err != nil {
+		return nil, err
 	}
 	if group.Platform != PlatformOpenAI && group.Platform != PlatformComposite {
 		group.AllowLive = false
@@ -1406,10 +1431,8 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 	}
 	sanitizeGroupMessagesDispatchFields(group)
 	sanitizeGroupOpenAIFast(group)
-	if group.Platform != PlatformDeepseek {
-		group.ToolRateIndependent = false
-		group.ToolRateMultiplier = 1.0
-		group.FetchPricePer1k = nil
+	if err := applyDeepSeekToolSettings(group, input.DisabledDeepSeekTools); err != nil {
+		return nil, err
 	}
 	if group.Platform != PlatformOpenAI && group.Platform != PlatformComposite {
 		group.AllowLive = false

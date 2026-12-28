@@ -1184,6 +1184,7 @@ export default {
         searchPricePer1k: '搜索每千次价格（USD）',
         pricePlaceholder: '可选',
         deepseekToolsTitle: 'DeepSeek 工具定价',
+        deepseekToolAvailabilityHint: '取消勾选后，该工具会从模型广场隐藏，本分组也将停用对应的独立接口。已设置的价格会保留。',
         deepseekToolsHint: '涵盖 Search、Fetch、OCR、TTS、ASR 五个工具端点。留空用官方基准价，填 0 表示免费；Fetch 留空时默认继承 Search 基准价。默认叠加分组/用户生效倍率（不含高峰倍率），也可开启工具独立倍率；渠道或分组逐模型按次价卡可进一步覆盖。',
         toolRateIndependent: '使用工具独立倍率',
         toolRateMultiplier: '工具独立倍率',

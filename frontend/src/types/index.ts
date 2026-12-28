@@ -790,6 +790,7 @@ export interface Group {
 }
 
 export interface AdminGroup extends Group {
+  disabled_deepseek_tools?: string[]
   // 管理端的 name / description 始终是原字段，各语言译文另放在 i18n 里
   i18n?: GroupI18n
   force_openai_fast: boolean
@@ -1000,6 +1001,7 @@ export interface CreateGroupRequest {
   video_price_1080p?: number | null
   video_model_prices?: VideoModelPrices
   web_search_price_per_call?: number | null
+  disabled_deepseek_tools?: string[]
   tool_rate_independent?: boolean
   tool_rate_multiplier?: number
   search_price_per_1k?: number | null
@@ -1079,6 +1081,7 @@ export interface UpdateGroupRequest {
   video_price_1080p?: number | null
   video_model_prices?: VideoModelPrices
   web_search_price_per_call?: number | null
+  disabled_deepseek_tools?: string[]
   tool_rate_independent?: boolean
   tool_rate_multiplier?: number
   search_price_per_1k?: number | null

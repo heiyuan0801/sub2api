@@ -278,8 +278,9 @@ type CreateGroupInput struct {
 	// Codex alpha/search 网页搜索单次价格（USD/次，仅 openai 平台使用）；nil/负数按默认价 0.01 处理
 	WebSearchPricePerCall *float64
 	// DeepSeek 工具独立倍率与单价配置
-	ToolRateIndependent bool
-	ToolRateMultiplier  *float64
+	DisabledDeepSeekTools []string
+	ToolRateIndependent   bool
+	ToolRateMultiplier    *float64
 	// 搜索/抓取/OCR 工具单价 per 1k
 	SearchPricePer1k   *float64
 	FetchPricePer1k    *float64
@@ -373,8 +374,9 @@ type UpdateGroupInput struct {
 	// Codex alpha/search 网页搜索单次价格（USD/次）；nil 表示不修改，负数表示清除回默认价 0.01
 	WebSearchPricePerCall *float64
 	// DeepSeek 工具独立倍率；nil 表示不修改
-	ToolRateIndependent *bool
-	ToolRateMultiplier  *float64
+	DisabledDeepSeekTools []string
+	ToolRateIndependent   *bool
+	ToolRateMultiplier    *float64
 	// 搜索/抓取/OCR 工具单价；nil 不修改，显式 null (*Set=true) 或负数清除
 	SearchPricePer1k      *float64
 	SearchPricePer1kSet   bool

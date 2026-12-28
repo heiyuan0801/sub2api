@@ -1649,6 +1649,7 @@ export default {
       },
       explicitPricing: {
         deepseekToolsTitle: 'Preços das ferramentas DeepSeek',
+        deepseekToolAvailabilityHint: 'Desmarque uma ferramenta para ocultá-la no catálogo de modelos e desativar seu endpoint independente neste grupo. Os preços são mantidos.',
         deepseekToolsHint: 'Cobre os endpoints Search, Fetch, OCR, TTS e ASR. Deixe vazio para usar os preços base oficiais; 0 significa grátis. Fetch vazio herda o preço base de Search. Aplica o multiplicador efetivo do grupo/usuário por padrão (sem tarifa de pico), ou ative um multiplicador independente para ferramentas.',
         toolRateIndependent: 'Usar multiplicador independente para ferramentas',
         toolRateMultiplier: 'Multiplicador independente de ferramentas',

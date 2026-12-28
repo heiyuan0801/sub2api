@@ -172,6 +172,8 @@ const (
 	FieldProfitMinMargin = "profit_min_margin"
 	// FieldProfitSafetyBuffer holds the string denoting the profit_safety_buffer field in the database.
 	FieldProfitSafetyBuffer = "profit_safety_buffer"
+	// FieldDisabledDeepseekTools holds the string denoting the disabled_deepseek_tools field in the database.
+	FieldDisabledDeepseekTools = "disabled_deepseek_tools"
 	// EdgeAPIKeys holds the string denoting the api_keys edge name in mutations.
 	EdgeAPIKeys = "api_keys"
 	// EdgeRedeemCodes holds the string denoting the redeem_codes edge name in mutations.
@@ -325,6 +327,7 @@ var Columns = []string{
 	FieldProfitControlEnabled,
 	FieldProfitMinMargin,
 	FieldProfitSafetyBuffer,
+	FieldDisabledDeepseekTools,
 }
 
 var (
@@ -488,6 +491,8 @@ var (
 	DefaultProfitMinMargin float64
 	// DefaultProfitSafetyBuffer holds the default value on creation for the "profit_safety_buffer" field.
 	DefaultProfitSafetyBuffer float64
+	// DefaultDisabledDeepseekTools holds the default value on creation for the "disabled_deepseek_tools" field.
+	DefaultDisabledDeepseekTools []string
 )
 
 // OrderOption defines the ordering options for the Group queries.

@@ -1649,6 +1649,7 @@ export default {
       },
       explicitPricing: {
         deepseekToolsTitle: 'DeepSeek-Tool-Preise',
+        deepseekToolAvailabilityHint: 'Abgewählte Tools werden im Modellkatalog ausgeblendet. Ihre separaten Endpunkte sind für diese Gruppe gesperrt. Die Preise bleiben gespeichert.',
         deepseekToolsHint: 'Gilt für Search-, Fetch-, OCR-, TTS- und ASR-Endpunkte. Leer lassen für offizielle Basispreise; 0 bedeutet kostenlos. Ein leeres Fetch-Feld übernimmt den Search-Basispreis. Standardmäßig gilt der effektive Gruppen-/Nutzerfaktor (ohne Spitzenzeit), oder aktivieren Sie einen unabhängigen Tool-Faktor.',
         toolRateIndependent: 'Unabhängigen Tool-Faktor verwenden',
         toolRateMultiplier: 'Unabhängiger Tool-Faktor',

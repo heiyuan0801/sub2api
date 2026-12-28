@@ -14,7 +14,7 @@ import (
 	"github.com/dgraph-io/ristretto"
 )
 
-const apiKeyAuthSnapshotVersion = 31 // v31: DeepSeek 工具价格、独立倍率与搜索服务配置。
+const apiKeyAuthSnapshotVersion = 32 // v32: 分组停用的 DeepSeek 独立工具。
 
 type apiKeyAuthCacheConfig struct {
 	l1Size        int
@@ -408,6 +408,7 @@ func (s *APIKeyService) snapshotFromAPIKey(ctx context.Context, apiKey *APIKey) 
 			VideoPrice1080P:                 apiKey.Group.VideoPrice1080P,
 			VideoModelPrices:                NormalizeVideoModelPrices(apiKey.Group.VideoModelPrices),
 			WebSearchPricePerCall:           apiKey.Group.WebSearchPricePerCall,
+			DisabledDeepSeekTools:           append([]string(nil), apiKey.Group.DisabledDeepSeekTools...),
 			ToolRateIndependent:             apiKey.Group.ToolRateIndependent,
 			ToolRateMultiplier:              apiKey.Group.ToolRateMultiplier,
 			SearchPricePer1k:                apiKey.Group.SearchPricePer1k,
@@ -523,6 +524,7 @@ func (s *APIKeyService) snapshotToAPIKey(key string, snapshot *APIKeyAuthSnapsho
 			VideoPrice1080P:                 snapshot.Group.VideoPrice1080P,
 			VideoModelPrices:                NormalizeVideoModelPrices(snapshot.Group.VideoModelPrices),
 			WebSearchPricePerCall:           snapshot.Group.WebSearchPricePerCall,
+			DisabledDeepSeekTools:           append([]string(nil), snapshot.Group.DisabledDeepSeekTools...),
 			ToolRateIndependent:             snapshot.Group.ToolRateIndependent,
 			ToolRateMultiplier:              snapshot.Group.ToolRateMultiplier,
 			SearchPricePer1k:                snapshot.Group.SearchPricePer1k,

@@ -16,6 +16,33 @@
       </HelpTooltip>
     </div>
 
+    <fieldset class="mb-4">
+      <legend class="sr-only">{{ t('admin.groups.explicitPricing.deepseekToolsTitle') }}</legend>
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <label
+          v-for="model in DEEPSEEK_TOOL_MODELS"
+          :key="model"
+          class="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm"
+          :class="enabledTools.includes(model) ? 'border-primary/40 bg-primary/5 text-highlighted' : 'border-default text-muted'"
+        >
+          <input
+            v-model="enabledTools"
+            type="checkbox"
+            class="shrink-0 rounded border-default accent-primary"
+            :value="model"
+            :data-testid="`${mode}-enable-${model}`"
+          />
+          <span class="min-w-0">
+            {{ t(DEEPSEEK_TOOL_SPECS[model].titleKey) }}
+            <code class="block break-all text-xs text-muted">{{ model }}</code>
+          </span>
+        </label>
+      </div>
+      <p class="mt-2 text-xs leading-5 text-muted">
+        {{ t('admin.groups.explicitPricing.deepseekToolAvailabilityHint') }}
+      </p>
+    </fieldset>
+
     <div class="mb-4">
       <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-default">
         <input
@@ -50,6 +77,7 @@
         </label>
         <input
           v-model.number="searchPricePer1k"
+          :disabled="!searchOrFetchEnabled"
           type="number"
           step="0.000001"
           min="0"
@@ -64,6 +92,7 @@
         </label>
         <input
           v-model.number="fetchPricePer1k"
+          :disabled="!enabledTools.includes('deepseek-tools-fetch')"
           type="number"
           step="0.000001"
           min="0"
@@ -78,6 +107,7 @@
         </label>
         <input
           v-model.number="ocrPricePer1kPages"
+          :disabled="!enabledTools.includes('deepseek-tools-ocr')"
           type="number"
           step="0.000001"
           min="0"
@@ -92,6 +122,7 @@
         </label>
         <input
           v-model.number="audioTtsPricePerMillionChars"
+          :disabled="!enabledTools.includes('deepseek-tools-tts')"
           type="number"
           step="0.000001"
           min="0"
@@ -106,6 +137,7 @@
         </label>
         <input
           v-model.number="audioSttPricePerHour"
+          :disabled="!enabledTools.includes('deepseek-tools-asr')"
           type="number"
           step="0.000001"
           min="0"
@@ -118,6 +150,7 @@
 
     <!-- Live effective unit price preview -->
     <div
+      v-if="enabledPreviews.length"
       class="mt-3.5 rounded-lg border border-default bg-elevated/50 p-3 text-xs text-default"
       :data-testid="`${mode}-deepseek-tool-preview`"
     >
@@ -130,7 +163,7 @@
       </div>
       <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2 md:grid-cols-3">
         <div
-          v-for="item in deepSeekToolPreview.items"
+          v-for="item in enabledPreviews"
           :key="item.model"
           class="flex items-center justify-between gap-2 rounded-md border border-default/70 bg-default/60 px-2.5 py-1.5"
           :data-testid="`${mode}-deepseek-preview-${item.model}`"
@@ -158,7 +191,7 @@
     </div>
 
     <!-- Dedicated search/fetch provider settings -->
-    <div class="mt-4 grid grid-cols-1 gap-3 border-t border-default/60 pt-4 md:grid-cols-2">
+    <div v-if="searchOrFetchEnabled" class="mt-4 grid grid-cols-1 gap-3 border-t border-default/60 pt-4 md:grid-cols-2">
       <div>
         <label class="input-label">
           {{ t('admin.groups.explicitPricing.searchProviderBaseUrl') }}
@@ -211,7 +244,9 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import HelpTooltip from '@/components/common/HelpTooltip.vue'
 import {
+  DEEPSEEK_TOOL_MODELS,
   DEEPSEEK_TOOL_SPECS,
+  type DeepSeekToolModel,
   computeDeepSeekToolPreviews,
   formatDeepSeekToolAmount,
   type DeepSeekToolPreviewItem,
@@ -227,6 +262,19 @@ const props = defineProps<{
 function normalizePriceInput(value: number | null | '') {
   return value === '' ? null : value
 }
+
+const disabledTools = defineModel<string[]>('disabledTools', { required: true })
+const enabledTools = computed<DeepSeekToolModel[]>({
+  get: () => DEEPSEEK_TOOL_MODELS.filter((model) => !disabledTools.value.includes(model)),
+  set: (selected) => {
+    disabledTools.value = DEEPSEEK_TOOL_MODELS.filter((model) => !selected.includes(model))
+  },
+})
+
+// Fetch can still inherit the Search price and upstream when Search itself is off.
+const searchOrFetchEnabled = computed(() =>
+  enabledTools.value.includes('deepseek-tools-search') || enabledTools.value.includes('deepseek-tools-fetch'),
+)
 
 const toolRateIndependent = defineModel<boolean>('toolRateIndependent', { required: true })
 const toolRateMultiplier = defineModel<number | ''>('toolRateMultiplier', { required: true })
@@ -263,6 +311,10 @@ const deepSeekToolPreview = computed(() =>
     audio_tts_price_per_million_chars: audioTtsPricePerMillionChars.value,
     audio_stt_price_per_hour: audioSttPricePerHour.value,
   }),
+)
+
+const enabledPreviews = computed(() =>
+  deepSeekToolPreview.value.items.filter(({ model }) => enabledTools.value.includes(model)),
 )
 
 function formatDeepSeekToolPreviewValue(item: DeepSeekToolPreviewItem): string {

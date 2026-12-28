@@ -200,6 +200,7 @@ func TestAdminGroup_DuplicateCopiesToolPricingButOmitsSearchProviderCredentials(
 		RateMultiplier:        1.2,
 		ToolRateIndependent:   true,
 		ToolRateMultiplier:    0.75,
+		DisabledDeepSeekTools: []string{DeepSeekToolsLabelTTS},
 		SearchPricePer1k:      f64PtrTest(7.0),
 		FetchPricePer1k:       f64PtrTest(3.0),
 		OCRPricePer1kPages:    f64PtrTest(2.0),
@@ -213,6 +214,7 @@ func TestAdminGroup_DuplicateCopiesToolPricingButOmitsSearchProviderCredentials(
 	require.NoError(t, err)
 	require.NotNil(t, dup)
 	require.True(t, dup.ToolRateIndependent)
+	require.False(t, dup.DeepSeekToolEnabled(DeepSeekToolsLabelTTS))
 	require.InDelta(t, 0.75, dup.ToolRateMultiplier, 1e-12)
 	require.NotNil(t, dup.SearchPricePer1k)
 	require.InDelta(t, 7.0, *dup.SearchPricePer1k, 1e-12)
@@ -241,6 +243,7 @@ func TestAPIKeyAuthSnapshot_RoundTripsDeepSeekToolsAndSearchProviderFields(t *te
 			RateMultiplier:               2.0,
 			ToolRateIndependent:          true,
 			ToolRateMultiplier:           0.5,
+			DisabledDeepSeekTools:        []string{DeepSeekToolsLabelFetch},
 			SearchPricePer1k:             f64PtrTest(6.0),
 			FetchPricePer1k:              f64PtrTest(0.0),
 			OCRPricePer1kPages:           f64PtrTest(2.5),
@@ -265,6 +268,8 @@ func TestAPIKeyAuthSnapshot_RoundTripsDeepSeekToolsAndSearchProviderFields(t *te
 	require.NotNil(t, restored)
 	require.NotNil(t, restored.Group)
 	require.True(t, restored.Group.ToolRateIndependent)
+	require.False(t, restored.Group.DeepSeekToolEnabled(DeepSeekToolsLabelFetch))
+	require.True(t, restored.Group.DeepSeekToolEnabled(DeepSeekToolsLabelSearch))
 	require.InDelta(t, 0.5, restored.Group.ToolRateMultiplier, 1e-12)
 	require.Equal(t, orig.Group.SearchPricePer1k, restored.Group.SearchPricePer1k)
 	require.Equal(t, orig.Group.FetchPricePer1k, restored.Group.FetchPricePer1k)
@@ -273,4 +278,30 @@ func TestAPIKeyAuthSnapshot_RoundTripsDeepSeekToolsAndSearchProviderFields(t *te
 	require.Equal(t, orig.Group.AudioSTTPricePerHour, restored.Group.AudioSTTPricePerHour)
 	require.Equal(t, orig.Group.SearchProviderBaseURL, restored.Group.SearchProviderBaseURL)
 	require.Equal(t, orig.Group.SearchProviderAPIKey, restored.Group.SearchProviderAPIKey)
+}
+
+func TestAdminGroupDisabledDeepSeekTools(t *testing.T) {
+	ctx := context.Background()
+	repo := &deepSeekGroupRepoStub{}
+	svc := &adminServiceImpl{groupRepo: repo}
+	group, err := svc.CreateGroup(ctx, &CreateGroupInput{
+		Name: "ds", Platform: PlatformDeepseek, RateMultiplier: 1,
+		DisabledDeepSeekTools: []string{" DeepSeek-Tools-Search ", DeepSeekToolsLabelSearch},
+		SearchPricePer1k:      f64PtrTest(6),
+	})
+	require.NoError(t, err)
+	require.Equal(t, []string{DeepSeekToolsLabelSearch}, group.DisabledDeepSeekTools)
+	require.False(t, group.DeepSeekToolEnabled(DeepSeekToolsLabelSearch))
+	require.True(t, group.DeepSeekToolEnabled(DeepSeekToolsLabelFetch))
+
+	_, err = svc.UpdateGroup(ctx, group.ID, &UpdateGroupInput{DisabledDeepSeekTools: []string{"deepseek-chat"}})
+	require.Equal(t, "INVALID_DEEPSEEK_TOOL", infraerrors.Reason(err))
+	require.Nil(t, repo.updated)
+	updated, err := svc.UpdateGroup(ctx, group.ID, &UpdateGroupInput{Name: "renamed"})
+	require.NoError(t, err)
+	require.False(t, updated.DeepSeekToolEnabled(DeepSeekToolsLabelSearch))
+	updated, err = svc.UpdateGroup(ctx, group.ID, &UpdateGroupInput{DisabledDeepSeekTools: []string{}})
+	require.NoError(t, err)
+	require.True(t, updated.DeepSeekToolEnabled(DeepSeekToolsLabelSearch))
+	require.Equal(t, f64PtrTest(6), updated.SearchPricePer1k)
 }

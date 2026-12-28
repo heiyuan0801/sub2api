@@ -1050,6 +1050,12 @@ func (_c *GroupCreate) SetNillableProfitSafetyBuffer(v *float64) *GroupCreate {
 	return _c
 }
 
+// SetDisabledDeepseekTools sets the "disabled_deepseek_tools" field.
+func (_c *GroupCreate) SetDisabledDeepseekTools(v []string) *GroupCreate {
+	_c.mutation.SetDisabledDeepseekTools(v)
+	return _c
+}
+
 // AddAPIKeyIDs adds the "api_keys" edge to the APIKey entity by IDs.
 func (_c *GroupCreate) AddAPIKeyIDs(ids ...int64) *GroupCreate {
 	_c.mutation.AddAPIKeyIDs(ids...)
@@ -1383,6 +1389,10 @@ func (_c *GroupCreate) defaults() error {
 		v := group.DefaultProfitSafetyBuffer
 		_c.mutation.SetProfitSafetyBuffer(v)
 	}
+	if _, ok := _c.mutation.DisabledDeepseekTools(); !ok {
+		v := group.DefaultDisabledDeepseekTools
+		_c.mutation.SetDisabledDeepseekTools(v)
+	}
 	return nil
 }
 
@@ -1620,6 +1630,9 @@ func (_c *GroupCreate) check() error {
 	}
 	if _, ok := _c.mutation.ProfitSafetyBuffer(); !ok {
 		return &ValidationError{Name: "profit_safety_buffer", err: errors.New(`ent: missing required field "Group.profit_safety_buffer"`)}
+	}
+	if _, ok := _c.mutation.DisabledDeepseekTools(); !ok {
+		return &ValidationError{Name: "disabled_deepseek_tools", err: errors.New(`ent: missing required field "Group.disabled_deepseek_tools"`)}
 	}
 	return nil
 }
@@ -1959,6 +1972,10 @@ func (_c *GroupCreate) createSpec() (*Group, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ProfitSafetyBuffer(); ok {
 		_spec.SetField(group.FieldProfitSafetyBuffer, field.TypeFloat64, value)
 		_node.ProfitSafetyBuffer = value
+	}
+	if value, ok := _c.mutation.DisabledDeepseekTools(); ok {
+		_spec.SetField(group.FieldDisabledDeepseekTools, field.TypeJSON, value)
+		_node.DisabledDeepseekTools = value
 	}
 	if nodes := _c.mutation.APIKeysIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -3367,6 +3384,18 @@ func (u *GroupUpsert) UpdateProfitSafetyBuffer() *GroupUpsert {
 // AddProfitSafetyBuffer adds v to the "profit_safety_buffer" field.
 func (u *GroupUpsert) AddProfitSafetyBuffer(v float64) *GroupUpsert {
 	u.Add(group.FieldProfitSafetyBuffer, v)
+	return u
+}
+
+// SetDisabledDeepseekTools sets the "disabled_deepseek_tools" field.
+func (u *GroupUpsert) SetDisabledDeepseekTools(v []string) *GroupUpsert {
+	u.Set(group.FieldDisabledDeepseekTools, v)
+	return u
+}
+
+// UpdateDisabledDeepseekTools sets the "disabled_deepseek_tools" field to the value that was provided on create.
+func (u *GroupUpsert) UpdateDisabledDeepseekTools() *GroupUpsert {
+	u.SetExcluded(group.FieldDisabledDeepseekTools)
 	return u
 }
 
@@ -4878,6 +4907,20 @@ func (u *GroupUpsertOne) AddProfitSafetyBuffer(v float64) *GroupUpsertOne {
 func (u *GroupUpsertOne) UpdateProfitSafetyBuffer() *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
 		s.UpdateProfitSafetyBuffer()
+	})
+}
+
+// SetDisabledDeepseekTools sets the "disabled_deepseek_tools" field.
+func (u *GroupUpsertOne) SetDisabledDeepseekTools(v []string) *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetDisabledDeepseekTools(v)
+	})
+}
+
+// UpdateDisabledDeepseekTools sets the "disabled_deepseek_tools" field to the value that was provided on create.
+func (u *GroupUpsertOne) UpdateDisabledDeepseekTools() *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateDisabledDeepseekTools()
 	})
 }
 
@@ -6555,6 +6598,20 @@ func (u *GroupUpsertBulk) AddProfitSafetyBuffer(v float64) *GroupUpsertBulk {
 func (u *GroupUpsertBulk) UpdateProfitSafetyBuffer() *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
 		s.UpdateProfitSafetyBuffer()
+	})
+}
+
+// SetDisabledDeepseekTools sets the "disabled_deepseek_tools" field.
+func (u *GroupUpsertBulk) SetDisabledDeepseekTools(v []string) *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetDisabledDeepseekTools(v)
+	})
+}
+
+// UpdateDisabledDeepseekTools sets the "disabled_deepseek_tools" field to the value that was provided on create.
+func (u *GroupUpsertBulk) UpdateDisabledDeepseekTools() *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateDisabledDeepseekTools()
 	})
 }
 

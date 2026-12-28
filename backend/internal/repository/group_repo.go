@@ -119,6 +119,7 @@ func createGroupRecord(ctx context.Context, client *dbent.Client, groupIn *servi
 		SetBatchImageHoldMultiplier(groupIn.BatchImageHoldMultiplier).
 		SetVideoRateIndependent(groupIn.VideoRateIndependent).
 		SetVideoRateMultiplier(groupIn.VideoRateMultiplier).
+		SetDisabledDeepseekTools(append([]string{}, groupIn.DisabledDeepSeekTools...)).
 		SetToolRateIndependent(groupIn.ToolRateIndependent).
 		SetToolRateMultiplier(groupIn.ToolRateMultiplier).
 		SetNillableVideoPrice480p(groupIn.VideoPrice480P).
@@ -325,6 +326,7 @@ func (r *groupRepository) Update(ctx context.Context, groupIn *service.Group) er
 		SetBatchImageHoldMultiplier(groupIn.BatchImageHoldMultiplier).
 		SetVideoRateIndependent(groupIn.VideoRateIndependent).
 		SetVideoRateMultiplier(groupIn.VideoRateMultiplier).
+		SetDisabledDeepseekTools(append([]string{}, groupIn.DisabledDeepSeekTools...)).
 		SetToolRateIndependent(groupIn.ToolRateIndependent).
 		SetToolRateMultiplier(groupIn.ToolRateMultiplier).
 		SetNillableVideoPrice480p(groupIn.VideoPrice480P).

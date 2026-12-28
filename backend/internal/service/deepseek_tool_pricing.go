@@ -7,6 +7,7 @@ import (
 	"math"
 	"mime"
 	"mime/multipart"
+	"slices"
 	"strings"
 )
 
@@ -43,6 +44,14 @@ func IsDeepSeekToolLabel(model string) bool {
 	default:
 		return false
 	}
+}
+
+// DeepSeekToolEnabled gates standalone endpoints only. Chat tool calls and
+// historical usage keep their existing pricing regardless of this setting.
+func (g *Group) DeepSeekToolEnabled(label string) bool {
+	label = strings.ToLower(strings.TrimSpace(label))
+	return g != nil && g.Platform == PlatformDeepseek && IsDeepSeekToolLabel(label) &&
+		!slices.Contains(g.DisabledDeepSeekTools, label)
 }
 
 // IsDeepSeekToolAlias reports whether model is one of the five non-official

@@ -56,6 +56,23 @@ function tokenModel(overrides: Partial<PlazaModel> = {}): PlazaModel {
   }
 }
 
+function mockMobileViewport() {
+  const original = window.matchMedia
+  window.matchMedia = vi.fn((query: string) => ({
+    matches: query === '(min-width: 768px)' ? false : true,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  })) as unknown as typeof window.matchMedia
+  return () => {
+    window.matchMedia = original
+  }
+}
+
 function mountTable(
   models: PlazaModel[],
   rateMultiplier: number,
@@ -517,7 +534,7 @@ describe('PlazaModelPricingTable 分时计价芯片', () => {
     })
   }
 
-  it('以紧凑分时芯片展示同一模型的所有时段(保留一行标准价与高精度极小倍率)', () => {
+  it('只展示分时优惠，保留一行标准价与高精度极小倍率', () => {
     const model = timePricedModel()
     model.time_pricing!.periods[0].multiplier = 0.25
     const wrapper = mountTable([model], 0.001)
@@ -526,13 +543,33 @@ describe('PlazaModelPricingTable 分时计价芯片', () => {
     expect(trs[0].findAll('td')[1].text()).toBe('$0.003')
 
     const chips = wrapper.findAll('[data-testid="plaza-time-chip"]')
-    expect(chips).toHaveLength(2)
+    expect(chips).toHaveLength(1)
     expect(chips[0].text()).toContain('0.00025x')
     expect(chips[0].text()).toContain('00:30–08:30')
     expect(chips[0].classes().join(' ')).toContain('emerald')
-    expect(chips[1].text()).toContain('0.0012x')
-    expect(chips[1].text()).toContain('18:00–22:00')
-    expect(chips[1].classes().join(' ')).toContain('rose')
+    expect(wrapper.text()).not.toContain('18:00–22:00')
+  })
+
+  it.each([0.25, 0.35, 0.45])('桌面和手机都隐藏分组倍率 %s 叠加 2 倍高峰后的红色标签', (rate) => {
+    const model = timePricedModel()
+    model.time_pricing!.periods = [{ start_time: '09:00', end_time: '12:00', multiplier: 2 }]
+    const wrapper = mountTable([model], rate)
+    expect(wrapper.find('[data-testid="plaza-time-pricing"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('09:00–12:00')
+    expect(wrapper.text()).not.toContain(`${rate * 2}x`)
+    const detail = mountTable([model], rate, null, { pricesOnly: true })
+    expect(detail.text()).not.toContain('09:00–12:00')
+    const restore = mockMobileViewport()
+    try {
+      const mobile = mountTable([model], rate)
+      expect(mobile.get('[data-testid="plaza-mobile-rate"]').text()).toBe(`${rate}x`)
+      expect(mobile.text()).not.toContain('09:00–12:00')
+      expect(mobile.text()).not.toContain(`${rate * 2}x`)
+      mobile.unmount()
+    } finally {
+      restore()
+    }
+    expect(model.time_pricing!.periods[0].multiplier).toBe(2)
   })
 
   it('仅工作日生效时芯片带工作日前缀并换用工作日 tooltip,高峰开启时追加高峰披露', () => {
@@ -590,23 +627,6 @@ describe('PlazaModelPricingTable DeepSeek 工具端点', () => {
               ...(currency ? { pricing_currency: currency } : {}),
             },
     })
-  }
-
-  function mockMobileViewport() {
-    const original = window.matchMedia
-    window.matchMedia = vi.fn((query: string) => ({
-      matches: query === '(min-width: 768px)' ? false : true,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })) as unknown as typeof window.matchMedia
-    return () => {
-      window.matchMedia = original
-    }
   }
 
   it('按标准顺序展示 5 个工具端点及对应计费单位，采用端点优先标题与合并官方参考价列', () => {

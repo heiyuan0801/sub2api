@@ -1637,6 +1637,7 @@ export default {
       },
       "explicitPricing": {
         "deepseekToolsTitle": "DeepSeek 도구 가격 설정",
+        "deepseekToolAvailabilityHint": "체크를 해제하면 모델 광장에서 도구가 숨겨지고 이 그룹의 전용 엔드포인트가 비활성화됩니다. 설정한 가격은 유지됩니다.",
         "deepseekToolsHint": "Search, Fetch, OCR, TTS, ASR 도구 엔드포인트에 적용됩니다. 비워 두면 공식 기본 가격을 사용하며 0은 무료입니다. Fetch가 비어 있으면 Search 기본 가격을 상속합니다. 기본값으로 그룹/사용자 유효 배율(피크 배율 제외)이 적용되며 독립 도구 배율을 활성화할 수도 있습니다.",
         "toolRateIndependent": "도구 독립 배율 사용",
         "toolRateMultiplier": "도구 독립 배율",

@@ -71,11 +71,12 @@ type Group struct {
 	WebSearchPricePerCall *float64
 
 	// 搜索/工具调用显式定价与工具独立倍率。
-	ToolRateIndependent bool
-	ToolRateMultiplier  float64
-	SearchPricePer1k    *float64
-	FetchPricePer1k     *float64
-	OCRPricePer1kPages  *float64
+	DisabledDeepSeekTools []string
+	ToolRateIndependent   bool
+	ToolRateMultiplier    float64
+	SearchPricePer1k      *float64
+	FetchPricePer1k       *float64
+	OCRPricePer1kPages    *float64
 	// 独立搜索服务凭据（DeepSeek /v1/tools/search 与 /v1/tools/fetch）；
 	// 为空表示回落到账号自带 base_url / api_key。
 	SearchProviderBaseURL *string

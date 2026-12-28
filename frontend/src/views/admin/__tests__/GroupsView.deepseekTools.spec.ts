@@ -233,6 +233,7 @@ beforeEach(() => {
       makeGroup({
         id: 99,
         name: 'DS Custom',
+        disabled_deepseek_tools: ['deepseek-tools-search'],
         rate_multiplier: 0.3,
         tool_rate_independent: true,
         tool_rate_multiplier: 1,
@@ -304,6 +305,40 @@ describe('GroupsView DeepSeek tool pricing & search provider', () => {
     expect(wrapper.find('[data-testid="create-search-price"]').exists()).toBe(true)
   })
 
+  it('starts with all five tools enabled and allows disabling all of them without losing prices', async () => {
+    const wrapper = await render()
+    await openCreate(wrapper, 'deepseek')
+    const boxes = wrapper.findAll<HTMLInputElement>('input[data-testid^="create-enable-deepseek-tools-"]')
+    expect(boxes).toHaveLength(5)
+    expect(boxes.every((box) => box.element.checked)).toBe(true)
+    await wrapper.get('[data-testid="create-search-price"]').setValue('4')
+    for (const box of boxes) await box.setValue(false)
+    expect(wrapper.find('[data-testid="create-deepseek-tool-preview"]').exists()).toBe(false)
+    await wrapper.get('#create-group-form').trigger('submit')
+    await flushPromises()
+    expect(mocks.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        disabled_deepseek_tools: boxes.map((box) => box.element.value),
+        search_price_per_1k: 4,
+      }),
+    )
+  })
+
+  it('keeps Fetch available when Search is off and submits an explicit empty list on re-enable', async () => {
+    const wrapper = await render()
+    await openEdit(wrapper, 99)
+    const search = wrapper.get<HTMLInputElement>('[data-testid="edit-enable-deepseek-tools-search"]')
+    expect(search.element.checked).toBe(false)
+    expect(wrapper.find('[data-testid="edit-deepseek-preview-deepseek-tools-search"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="edit-deepseek-preview-deepseek-tools-fetch"]').exists()).toBe(true)
+    expect(wrapper.get<HTMLInputElement>('[data-testid="edit-search-price"]').element.disabled).toBe(false)
+    await search.setValue(true)
+    expect(wrapper.find('[data-testid="edit-deepseek-preview-deepseek-tools-search"]').exists()).toBe(true)
+    await wrapper.get('#edit-group-form').trigger('submit')
+    await flushPromises()
+    expect(mocks.update).toHaveBeenCalledWith(99, expect.objectContaining({ disabled_deepseek_tools: [] }))
+  })
+
   it('submits tool_rate_independent, tool_rate_multiplier, tool prices, and search provider on create', async () => {
     const wrapper = await render()
     await openCreate(wrapper, 'deepseek')
@@ -326,6 +361,7 @@ describe('GroupsView DeepSeek tool pricing & search provider', () => {
         platform: 'deepseek',
         tool_rate_independent: true,
         tool_rate_multiplier: 0.5,
+        disabled_deepseek_tools: [],
         search_price_per_1k: 4,
         fetch_price_per_1k: 0,
         ocr_price_per_1k_pages: 1.2,
@@ -365,6 +401,7 @@ describe('GroupsView DeepSeek tool pricing & search provider', () => {
       expect.objectContaining({
         tool_rate_independent: true,
         tool_rate_multiplier: 1,
+        disabled_deepseek_tools: ['deepseek-tools-search'],
         search_price_per_1k: 1.5,
         fetch_price_per_1k: 0,
         ocr_price_per_1k_pages: -1,

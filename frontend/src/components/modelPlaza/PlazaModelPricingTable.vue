@@ -172,12 +172,7 @@
           <span
             v-for="g in row.timeGroups"
             :key="g.multiplier"
-            :class="[
-              'inline-flex flex-wrap items-center gap-x-1 rounded-md px-1.5 py-0.5 text-xs font-medium leading-4',
-              g.rate > effectiveRate
-                ? 'bg-rose-50 text-rose-700 dark:bg-rose-900/20 dark:text-rose-300'
-                : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300'
-            ]"
+            class="inline-flex flex-wrap items-center gap-x-1 rounded-md px-1.5 py-0.5 text-xs font-medium leading-4 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300"
             :title="timePricingHint(row.model, g)"
           >
             <span class="font-mono font-bold">{{ g.rate }}x</span>
@@ -634,18 +629,13 @@
                 <span>{{ t('modelPlaza.table.billingLabel') }}:</span>
                 <code class="rounded bg-elevated px-1.5 py-px font-mono text-[10.5px] text-muted">{{ row.model.name }}</code>
               </div>
-              <!-- 分时倍率:相同倍率的时段合并成一个芯片,价格列只展示标准价;高于标准价用玫红,低于用翠绿 -->
+              <!-- 只展示分时优惠，价格列保留标准价 -->
               <div v-if="row.timeGroups.length" class="mt-1.5 flex flex-wrap gap-1" data-testid="plaza-time-pricing">
                 <span
                   v-for="g in row.timeGroups"
                   :key="g.multiplier"
                   data-testid="plaza-time-chip"
-                  :class="[
-                    'inline-flex flex-wrap items-center gap-x-1 rounded-md px-1.5 py-0.5 text-xs font-medium leading-4',
-                    g.rate > effectiveRate
-                      ? 'bg-rose-50 text-rose-700 dark:bg-rose-900/20 dark:text-rose-300'
-                      : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300'
-                  ]"
+                  class="inline-flex flex-wrap items-center gap-x-1 rounded-md px-1.5 py-0.5 text-xs font-medium leading-4 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300"
                   :title="timePricingHint(row.model, g)"
                 >
                   <span class="font-mono font-bold">{{ g.rate }}x</span>
@@ -1205,6 +1195,8 @@ interface TimeGroup {
 function timeGroups(m: PlazaModel): TimeGroup[] {
   const groups = new Map<number, TimeGroup>()
   for (const p of m.time_pricing?.periods ?? []) {
+    // 在叠加分组/用户倍率前筛掉高峰时段。比如 0.35 × 2 得到的 0.7 仍是加价。
+    if (p.multiplier >= 1) continue
     let g = groups.get(p.multiplier)
     if (!g) {
       g = {

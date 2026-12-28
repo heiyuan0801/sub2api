@@ -1637,6 +1637,7 @@ export default {
       },
       "explicitPricing": {
         "deepseekToolsTitle": "DeepSeek 工具定價",
+        "deepseekToolAvailabilityHint": "取消勾選後，該工具會從模型廣場隱藏，此群組也將停用對應的獨立端點。已設定的價格會保留。",
         "deepseekToolsHint": "涵蓋 Search、Fetch、OCR、TTS、ASR 五個工具端點。留空使用官方基準價，填 0 表示免費；Fetch 留空時預設繼承 Search 基準價。預設套用群組／使用者生效倍率（不含高峰倍率），也可開啟工具獨立倍率；通路或群組逐模型按次價卡可進一步覆蓋。",
         "toolRateIndependent": "使用工具獨立倍率",
         "toolRateMultiplier": "工具獨立倍率",

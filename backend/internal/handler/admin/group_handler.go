@@ -243,6 +243,7 @@ type CreateGroupRequest struct {
 	VideoPrice1080P              *float64                      `json:"video_price_1080p"`
 	VideoModelPrices             map[string]map[string]float64 `json:"video_model_prices,omitempty"`
 	WebSearchPricePerCall        *float64                      `json:"web_search_price_per_call"`
+	DisabledDeepSeekTools        []string                      `json:"disabled_deepseek_tools"`
 	ToolRateIndependent          bool                          `json:"tool_rate_independent"`
 	ToolRateMultiplier           *float64                      `json:"tool_rate_multiplier"`
 	SearchPricePer1k             *float64                      `json:"search_price_per_1k"`
@@ -332,6 +333,7 @@ type UpdateGroupRequest struct {
 	VideoPrice1080P                 *float64                      `json:"video_price_1080p"`
 	VideoModelPrices                map[string]map[string]float64 `json:"video_model_prices,omitempty"`
 	WebSearchPricePerCall           *float64                      `json:"web_search_price_per_call"`
+	DisabledDeepSeekTools           []string                      `json:"disabled_deepseek_tools"`
 	ToolRateIndependent             *bool                         `json:"tool_rate_independent"`
 	ToolRateMultiplier              *float64                      `json:"tool_rate_multiplier"`
 	SearchPricePer1k                optionalLimitField            `json:"search_price_per_1k"`
@@ -748,6 +750,7 @@ func (h *GroupHandler) Create(c *gin.Context) {
 		VideoPrice1080P:                 req.VideoPrice1080P,
 		VideoModelPrices:                req.VideoModelPrices,
 		WebSearchPricePerCall:           req.WebSearchPricePerCall,
+		DisabledDeepSeekTools:           req.DisabledDeepSeekTools,
 		ToolRateIndependent:             req.ToolRateIndependent,
 		ToolRateMultiplier:              req.ToolRateMultiplier,
 		SearchPricePer1k:                req.SearchPricePer1k,
@@ -906,6 +909,7 @@ func (h *GroupHandler) Update(c *gin.Context) {
 		VideoPrice1080P:                 req.VideoPrice1080P,
 		VideoModelPrices:                req.VideoModelPrices,
 		WebSearchPricePerCall:           req.WebSearchPricePerCall,
+		DisabledDeepSeekTools:           req.DisabledDeepSeekTools,
 		ToolRateIndependent:             req.ToolRateIndependent,
 		ToolRateMultiplier:              req.ToolRateMultiplier,
 		SearchPricePer1k:                req.SearchPricePer1k.value,

@@ -1637,6 +1637,7 @@ export default {
       },
       "explicitPricing": {
         "deepseekToolsTitle": "DeepSeek ツール料金設定",
+        "deepseekToolAvailabilityHint": "チェックを外すと、このグループのツールはモデル広場に表示されず、専用エンドポイントも無効になります。設定した料金は保持されます。",
         "deepseekToolsHint": "Search・Fetch・OCR・TTS・ASR の各ツールエンドポイントに適用されます。空欄は公式基準価格、0 は無料になります。Fetch が空欄の場合は Search の基準価格を引き継ぎます。既定ではグループ／ユーザーの実効倍率（ピーク倍率を除く）を適用し、独立ツール倍率も有効化できます。",
         "toolRateIndependent": "ツール独立倍率を使用",
         "toolRateMultiplier": "ツール独立倍率",
