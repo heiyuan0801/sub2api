@@ -167,19 +167,13 @@
           </div>
         </div>
 
-        <!-- 分时倍率芯片 -->
-        <div v-if="row.timeGroups.length" class="flex flex-wrap gap-1">
-          <span
-            v-for="g in row.timeGroups"
-            :key="g.multiplier"
-            class="inline-flex flex-wrap items-center gap-x-1 rounded-md px-1.5 py-0.5 text-xs font-medium leading-4 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300"
-            :title="timePricingHint(row.model, g)"
-          >
-            <span class="font-mono font-bold">{{ g.rate }}x</span>
-            <span v-if="row.model.time_pricing?.weekdays_only">{{ t('modelPlaza.table.timePricingWeekdays') }}</span>
-            <span class="font-mono">{{ g.windows.join(' · ') }}</span>
-          </span>
-        </div>
+        <PlazaTimePricing
+          v-if="row.model.time_pricing?.periods.length"
+          :schedule="row.model.time_pricing"
+          :effective-rate="effectiveRate"
+          :peak-window="peakWindow"
+          :peak-rate-multiplier="peakRateMultiplier"
+        />
 
         <!-- 实付价格区 -->
         <div class="pz-bg space-y-2 rounded-xl px-3 py-2.5">
@@ -629,20 +623,14 @@
                 <span>{{ t('modelPlaza.table.billingLabel') }}:</span>
                 <code class="rounded bg-elevated px-1.5 py-px font-mono text-[10.5px] text-muted">{{ row.model.name }}</code>
               </div>
-              <!-- 只展示分时优惠，价格列保留标准价 -->
-              <div v-if="row.timeGroups.length" class="mt-1.5 flex flex-wrap gap-1" data-testid="plaza-time-pricing">
-                <span
-                  v-for="g in row.timeGroups"
-                  :key="g.multiplier"
-                  data-testid="plaza-time-chip"
-                  class="inline-flex flex-wrap items-center gap-x-1 rounded-md px-1.5 py-0.5 text-xs font-medium leading-4 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300"
-                  :title="timePricingHint(row.model, g)"
-                >
-                  <span class="font-mono font-bold">{{ g.rate }}x</span>
-                  <span v-if="row.model.time_pricing?.weekdays_only">{{ t('modelPlaza.table.timePricingWeekdays') }}</span>
-                  <span class="font-mono">{{ g.windows.join(' · ') }}</span>
-                </span>
-              </div>
+              <PlazaTimePricing
+                v-if="row.model.time_pricing?.periods.length"
+                class="mt-1.5"
+                :schedule="row.model.time_pricing"
+                :effective-rate="effectiveRate"
+                :peak-window="peakWindow"
+                :peak-rate-multiplier="peakRateMultiplier"
+              />
             </div>
           </td>
 
@@ -924,7 +912,8 @@ import {
   REASONING_EFFORT_LEVELS,
   type BillingMode
 } from '@/constants/channel'
-import type { PlazaModel, PlazaTimePricingPeriod } from '@/api/modelPlaza'
+import type { PlazaModel } from '@/api/modelPlaza'
+import PlazaTimePricing from './PlazaTimePricing.vue'
 import type { UserPricingInterval } from '@/api/channels'
 
 const props = defineProps<{
@@ -950,7 +939,7 @@ const props = defineProps<{
   toolRateMultiplier?: number | null
   /**
    * 高峰窗口描述(含倍率与服务器时区标注),空串/缺省 = 分组未启用高峰。
-   * 表格所有价格均为不含高峰因子的口径,该窗口仅用于分时时段芯片的 tooltip 披露:
+   * 表格所有价格均为不含高峰因子的口径,该窗口仅用于优惠时段的提示:
    * 与高峰重叠的部分实付还会再乘高峰倍率。
    */
   peakWindow?: string
@@ -1111,7 +1100,7 @@ const officialHeaderUnitPerMillion = computed(() =>
   )
 )
 
-/** 实付价 = 渠道单价 × 生效倍率,按 $/1M 或 ¥/1M token 展示。分时倍率不进这里,见 timeGroups。 */
+/** 实付价 = 渠道单价 × 生效倍率,按 $/1M 或 ¥/1M token 展示。分时时段单独展示。 */
 function paidPerMillion(m: PlazaModel, value: number | null | undefined): string {
   if (value == null) return '-'
   return formatScaled(value * effectiveRate.value, PER_MILLION, MIN_DECIMALS, paidCurrency(m))
@@ -1185,56 +1174,6 @@ function hasOfficialCache(o: NonNullable<PlazaModel['official_pricing']>): boole
   )
 }
 
-interface TimeGroup {
-  multiplier: number
-  rate: number
-  windows: string[]
-}
-
-/** 分时倍率分组(后端只给出倍率 ≠ 1 的时段,已按开始时间升序):相同倍率的时段合并。 */
-function timeGroups(m: PlazaModel): TimeGroup[] {
-  const groups = new Map<number, TimeGroup>()
-  for (const p of m.time_pricing?.periods ?? []) {
-    // 在叠加分组/用户倍率前筛掉高峰时段。比如 0.35 × 2 得到的 0.7 仍是加价。
-    if (p.multiplier >= 1) continue
-    let g = groups.get(p.multiplier)
-    if (!g) {
-      g = {
-        multiplier: p.multiplier,
-        rate: Number((effectiveRate.value * p.multiplier).toPrecision(10)),
-        windows: [],
-      }
-      groups.set(p.multiplier, g)
-    }
-    g.windows.push(formatTimeWindow(p))
-  }
-  return [...groups.values()]
-}
-
-function timePricingHint(m: PlazaModel, g: TimeGroup): string {
-  const key = m.time_pricing?.weekdays_only
-    ? 'modelPlaza.table.timePricingHintWeekdays'
-    : 'modelPlaza.table.timePricingHint'
-  let hint = t(key, {
-    timezone: m.time_pricing?.timezone,
-    rate: g.rate,
-    base: effectiveRate.value,
-    multiplier: g.multiplier,
-  })
-  if (props.peakWindow) {
-    hint += t('modelPlaza.table.timePricingHintPeak', {
-      window: props.peakWindow,
-      multiplier: props.peakRateMultiplier ?? 1,
-    })
-  }
-  return hint
-}
-
-function formatTimeWindow(p: PlazaTimePricingPeriod): string {
-  const clock = (v: string) => v.replace(/^(\d{2}:\d{2}):00$/, '$1')
-  return `${clock(p.start_time)}–${clock(p.end_time)}`
-}
-
 function sortByContext(intervals: UserPricingInterval[]): UserPricingInterval[] {
   return [...intervals].sort((a, b) => a.min_tokens - b.min_tokens)
 }
@@ -1289,7 +1228,6 @@ interface PlazaModelRow {
   billingMode: BillingMode
   billingModeLabel: string
   reasoningMultipliers: [string, number][]
-  timeGroups: TimeGroup[]
   paidCurrency: 'CNY' | 'USD'
   officialCurrency: 'CNY' | 'USD'
   hasCachePricing: boolean
@@ -1366,7 +1304,6 @@ const sortedRows = computed<PlazaModelRow[]>(() =>
       billingMode: mode,
       billingModeLabel: billingModeLabel(model),
       reasoningMultipliers: reasoningEffortMultipliers(model),
-      timeGroups: timeGroups(model),
       paidCurrency: paidCurrency(model),
       officialCurrency: officialCurrency(model),
       hasCachePricing: hasCachePricing(model),

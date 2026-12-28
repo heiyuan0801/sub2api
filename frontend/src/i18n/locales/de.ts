@@ -452,6 +452,8 @@ export default {
       timePricingRowHintWeekdays: 'Nur werktags (Mo–Fr) gelten in diesem Zeitraum ({timezone}) diese Preise; am Wochenende gelten Standardpreise',
       timePricingRowHintPeak: '; diese Preise schließen Spitzenzeiten aus — bei Überschneidung mit {window} wird zusätzlich mit ×{multiplier} multipliziert',
       timePricingWeekdays: 'Werktags',
+      peakWeekdays: 'Spitzenzeit Mo–Fr',
+      peakDaily: 'Tägliche Spitzenzeit',
       timePricingRateHint: 'Effektiver Faktor {rate} × Zeitraumfaktor {multiplier}',
       paidPrice: 'Ihr Preis (rabattiert)',
       officialPrice: 'Offizieller Preis',

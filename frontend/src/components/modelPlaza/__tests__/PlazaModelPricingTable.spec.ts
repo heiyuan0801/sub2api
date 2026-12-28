@@ -81,6 +81,7 @@ function mountTable(
     platform?: string
     pricesOnly?: boolean
     modelDetails?: boolean
+    viewMode?: 'cards' | 'table'
     imageRateIndependent?: boolean
     imageRateMultiplier?: number | null
     videoRateIndependent?: boolean
@@ -534,7 +535,7 @@ describe('PlazaModelPricingTable 分时计价芯片', () => {
     })
   }
 
-  it('只展示分时优惠，保留一行标准价与高精度极小倍率', () => {
+  it('高峰仅展示时段，优惠保留精确倍率，价格仍使用标准时段', () => {
     const model = timePricedModel()
     model.time_pricing!.periods[0].multiplier = 0.25
     const wrapper = mountTable([model], 0.001)
@@ -547,29 +548,79 @@ describe('PlazaModelPricingTable 分时计价芯片', () => {
     expect(chips[0].text()).toContain('0.00025x')
     expect(chips[0].text()).toContain('00:30–08:30')
     expect(chips[0].classes().join(' ')).toContain('emerald')
-    expect(wrapper.text()).not.toContain('18:00–22:00')
+    const peak = wrapper.get('[data-testid="plaza-peak-hours"]')
+    expect(peak.text()).toContain('modelPlaza.table.peakDaily')
+    expect(peak.text()).toContain('18:00–22:00')
+    expect(peak.html()).not.toMatch(/1\.2|0\.0012x/)
   })
 
-  it.each([0.25, 0.35, 0.45])('桌面和手机都隐藏分组倍率 %s 叠加 2 倍高峰后的红色标签', (rate) => {
+  it.each([
+    { rate: 0.25, weekdays: true, label: 'peakWeekdays' },
+    { rate: 0.35, weekdays: false, label: 'peakDaily' },
+    { rate: 0.45, weekdays: undefined, label: 'peakDaily' }
+  ])('按后台日期范围显示高峰时间，不显示倍率 ($label, $rate)', ({ rate, weekdays, label }) => {
     const model = timePricedModel()
-    model.time_pricing!.periods = [{ start_time: '09:00', end_time: '12:00', multiplier: 2 }]
-    const wrapper = mountTable([model], rate)
-    expect(wrapper.find('[data-testid="plaza-time-pricing"]').exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('09:00–12:00')
-    expect(wrapper.text()).not.toContain(`${rate * 2}x`)
-    const detail = mountTable([model], rate, null, { pricesOnly: true })
-    expect(detail.text()).not.toContain('09:00–12:00')
+    model.time_pricing = {
+      timezone: 'Asia/Shanghai',
+      weekdays_only: weekdays,
+      periods: [
+        { start_time: '09:00:00', end_time: '12:00:00', multiplier: 2 },
+        { start_time: '14:00', end_time: '18:00', multiplier: 2 }
+      ]
+    }
+    function checkSchedule(wrapper: ReturnType<typeof mountTable>) {
+      const peak = wrapper.get('[data-testid="plaza-peak-hours"]')
+      expect(peak.text()).toContain(`modelPlaza.table.${label}`)
+      expect(peak.text()).toContain('09:00–12:00')
+      expect(peak.text()).toContain('14:00–18:00')
+      expect(peak.attributes('title')).toContain('Asia/Shanghai')
+      expect(peak.html()).not.toMatch(/0\.[579]x|2x|×|timePricingHint/)
+      expect(wrapper.find('[data-testid="plaza-time-chip"]').exists()).toBe(false)
+      expect(wrapper.text()).not.toContain(`${rate * 2}x`)
+      wrapper.unmount()
+    }
+    checkSchedule(mountTable([model], rate))
+    checkSchedule(mountTable([model], rate, null, { pricesOnly: true }))
+    checkSchedule(mountTable([model], rate, null, { viewMode: 'cards' }))
     const restore = mockMobileViewport()
     try {
       const mobile = mountTable([model], rate)
       expect(mobile.get('[data-testid="plaza-mobile-rate"]').text()).toBe(`${rate}x`)
-      expect(mobile.text()).not.toContain('09:00–12:00')
-      expect(mobile.text()).not.toContain(`${rate * 2}x`)
-      mobile.unmount()
+      checkSchedule(mobile)
     } finally {
       restore()
     }
-    expect(model.time_pricing!.periods[0].multiplier).toBe(2)
+    expect(model.time_pricing.periods[0].multiplier).toBe(2)
+  })
+
+  it('根据每个模型的配置更新时间，保留秒数并跳过标准时段', async () => {
+    const model = timePricedModel()
+    const wrapper = mountTable([model], 0.35, 0.25)
+    const updated = tokenModel({
+      name: model.name,
+      platform: model.platform,
+      time_pricing: {
+        timezone: 'Asia/Tokyo',
+        weekdays_only: true,
+        periods: [
+          { start_time: '02:15', end_time: '04:00', multiplier: 1 },
+          { start_time: '09:15:30', end_time: '11:45:00', multiplier: 2 },
+          { start_time: '16:30', end_time: '19:00', multiplier: 1.5 }
+        ]
+      }
+    })
+    await wrapper.setProps({ models: [updated] })
+    const peak = wrapper.get('[data-testid="plaza-peak-hours"]')
+    expect(peak.attributes('title')).toContain('Asia/Tokyo')
+    expect(peak.text()).toContain('modelPlaza.table.peakWeekdays')
+    expect(peak.text()).toContain('09:15:30–11:45')
+    expect(peak.text()).toContain('16:30–19:00')
+    expect(peak.text()).not.toContain('02:15')
+    expect(peak.text()).not.toContain('18:00')
+    expect(peak.html()).not.toMatch(/0\.5x|1\.5x|2x|×/)
+    await wrapper.setProps({ models: [tokenModel({ name: model.name, platform: model.platform })] })
+    expect(wrapper.find('[data-testid="plaza-time-pricing"]').exists()).toBe(false)
+    wrapper.unmount()
   })
 
   it('仅工作日生效时芯片带工作日前缀并换用工作日 tooltip,高峰开启时追加高峰披露', () => {

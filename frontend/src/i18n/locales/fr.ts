@@ -452,6 +452,8 @@ export default {
       timePricingRowHintWeekdays: 'Uniquement en semaine (lun–ven), cette plage ({timezone}) utilise ces tarifs ; le week-end utilise les tarifs standard',
       timePricingRowHintPeak: ' ; ces tarifs excluent les heures de pointe — en cas de chevauchement avec {window}, la part concernée est multipliée par ×{multiplier}',
       timePricingWeekdays: 'Semaine',
+      peakWeekdays: 'Heures de pointe en semaine',
+      peakDaily: 'Heures de pointe tous les jours',
       timePricingRateHint: 'Tarif effectif {rate} × multiplicateur de plage {multiplier}',
       paidPrice: 'Votre tarif (remisé)',
       officialPrice: 'Tarif officiel',

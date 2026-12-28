@@ -452,6 +452,8 @@ export default {
       "timePricingRowHintWeekdays": "按 {timezone} 時間，僅工作日（週一至週五）在該時段內發起的請求按本行價格計費，週末全天按標準價",
       "timePricingRowHintPeak": "；本行價格未含高峰倍率，與高峰時段 {window} 重疊的部分實付再乘 ×{multiplier}",
       "timePricingWeekdays": "工作日",
+      "peakWeekdays": "工作日尖峰",
+      "peakDaily": "每天尖峰",
       "timePricingRateHint": "生效倍率 {rate} × 時段倍率 {multiplier}",
       "paidPrice": "實付價格(折後)",
       "officialPrice": "官方價格",
