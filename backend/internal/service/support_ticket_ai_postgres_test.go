@@ -106,22 +106,28 @@ func TestSupportTicketAIPostgres(t *testing.T) {
 		_, err := tickets.Reply(ctx, who, id, service.NewSupportTicketMessage{Body: body})
 		require.NoError(t, err)
 	}
+	chatQuestion := func(r *http.Request) string {
+		t.Helper()
+		require.Equal(t, "/v1/chat/completions", r.URL.Path)
+		require.Equal(t, "Bearer "+key, r.Header.Get("Authorization"))
+		var data struct {
+			Messages []struct {
+				Content string `json:"content"`
+			} `json:"messages"`
+		}
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&data))
+		require.Len(t, data.Messages, 2)
+		q := data.Messages[1].Content
+		require.NotContains(t, q, "private-")
+		require.NotContains(t, q, "sample-123")
+		return q
+	}
 	var inspect func(string)
 	run := func(id int64) {
 		t.Helper()
 		exec("UPDATE support_tickets SET ai_due_at=now() WHERE id=$1", id)
 		ok, err := ai.ProcessTestJob(ctx, func(r *http.Request) (*http.Response, error) {
-			require.Equal(t, "Bearer "+key, r.Header.Get("Authorization"))
-			var data struct {
-				Messages []struct {
-					Content string `json:"content"`
-				} `json:"messages"`
-			}
-			require.NoError(t, json.NewDecoder(r.Body).Decode(&data))
-			require.Len(t, data.Messages, 2)
-			q := data.Messages[1].Content
-			require.NotContains(t, q, "private-")
-			require.NotContains(t, q, "sample-123")
+			q := chatQuestion(r)
 			require.NotNil(t, inspect)
 			inspect(q)
 			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"choices":[{"message":{"content":"{\"reply\":\"诊断结果\",\"handoff\":false}"}}]}`))}, nil
@@ -329,23 +335,50 @@ func TestSupportTicketAIPostgres(t *testing.T) {
 	createBoth := func(body string) int64 {
 		t.Helper()
 		d, err := tickets.Create(ctx, owner, service.NewSupportTicket{
-			UseAI: true, UseRouting: true, Subject: "Account question",
+			UseAI: true, UseRouting: true, Subject: "Account question", RequestID: "client:sample-123",
 			NewSupportTicketMessage: service.NewSupportTicketMessage{Body: body},
 		})
 		require.NoError(t, err)
 		return d.Ticket.ID
 	}
-	for _, tc := range []struct{ body, prediction, want string }{
-		{"退款申请", `{"type":"choice","choice":"billing","confidence":0.99}`, "billing"},
-		{"Something went wrong", `{"type":"choice","choice":"engineering","confidence":0.79}`, "failed"},
-		{"无法使用", `{"type":"choice","choice":"engineering"}`, "failed"},
-		{"Timeout", "", "failed"},
+	checkConversationOnly := func(q string) {
+		t.Helper()
+		require.Contains(t, q, `"scope":"conversation_only"`)
+		require.Contains(t, q, `"usage":[]`)
+		require.Contains(t, q, `"errors":[]`)
+		require.NotContains(t, q, "test-model")
+	}
+	for _, tc := range []struct {
+		body, prediction, want string
+		handoff                bool
+	}{
+		{"退款申请", `{"type":"choice","choice":"billing","confidence":0.99}`, "billing", true},
+		{"How do I read an invoice?", `{"type":"choice","choice":"billing","confidence":0.97}`, "billing", false},
+		{"Something went wrong", `{"type":"choice","choice":"engineering","confidence":0.79}`, "failed", false},
+		{"无法使用", `{"type":"choice","choice":"engineering"}`, "failed", false},
+		{"Timeout", "", "failed", false},
+		{"HTTP 429", `{"type":"choice","choice":"engineering","confidence":0.96}`, "engineering", false},
 	} {
-		id := createBoth(tc.body)
+		exec("DELETE FROM support_ticket_ai_limits WHERE user_id=$1", owner)
+		id := createBoth(tc.body + " sample-123\nAuthorization: Bearer private-token")
 		exec("UPDATE support_tickets SET ai_due_at=now() WHERE id=$1", id)
-		calls := 0
+		var calls []string
 		ok, err := peer.ProcessTestJob(ctx, func(r *http.Request) (*http.Response, error) {
-			calls++
+			calls = append(calls, r.URL.Path)
+			if r.URL.Path == "/v1/chat/completions" {
+				q := chatQuestion(r)
+				require.Contains(t, q, tc.body)
+				if tc.want == "engineering" {
+					require.Contains(t, q, "test-model")
+				} else {
+					checkConversationOnly(q)
+				}
+				content := `{"choices":[{"message":{"content":"{\"reply\":\"首答\",\"handoff\":false}"}}]}`
+				if tc.handoff {
+					content = `{"choices":[{"message":{"content":"{\"reply\":\"首答\",\"handoff\":true}"}}]}`
+				}
+				return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(content))}, nil
+			}
 			require.Equal(t, "/v1/systemone", r.URL.Path)
 			if tc.prediction == "" {
 				return nil, context.DeadlineExceeded
@@ -354,14 +387,43 @@ func TestSupportTicketAIPostgres(t *testing.T) {
 		})
 		require.NoError(t, err)
 		require.True(t, ok)
-		require.Equal(t, 1, calls)
+		require.Equal(t, []string{"/v1/systemone", "/v1/chat/completions"}, calls)
 		got := detail(id)
 		require.Equal(t, tc.want, got.Ticket.AIRoute)
-		require.Equal(t, "human", got.Ticket.AIState)
-		require.Equal(t, "open", got.Ticket.Status)
-		require.Len(t, got.Messages, 1)
+		require.Len(t, got.Messages, 2)
+		require.Equal(t, "ai", got.Messages[1].Role)
+		require.Equal(t, "首答", got.Messages[1].Body)
 		assertIdle(id)
+		if tc.handoff {
+			require.Equal(t, "human", got.Ticket.AIState)
+			require.Equal(t, "open", got.Ticket.Status)
+			reply(id, actor, "补充说明")
+			assertIdle(id)
+			continue
+		}
+		require.Equal(t, "replied", got.Ticket.AIState)
+		require.Equal(t, "answered", got.Ticket.Status)
+		if tc.want != "engineering" {
+			reply(id, actor, "Can you clarify? sample-123")
+			inspect = checkConversationOnly
+			run(id)
+			require.Equal(t, tc.want, detail(id).Ticket.AIRoute)
+			require.Len(t, detail(id).Messages, 4)
+			assertIdle(id)
+		}
 	}
+	imageOnly, err := tickets.Create(ctx, owner, service.NewSupportTicket{
+		UseAI: true, Subject: "See screenshot",
+		NewSupportTicketMessage: service.NewSupportTicketMessage{Images: []service.SupportTicketImage{{
+			SupportTicketAttachment: service.SupportTicketAttachment{FileName: "private-file.png", ContentType: "image/png", Width: 1, Height: 1},
+			Data:                    []byte("private-image"),
+		}}},
+	})
+	require.NoError(t, err)
+	inspect = checkConversationOnly
+	run(imageOnly.Ticket.ID)
+	require.Equal(t, "replied", detail(imageOnly.Ticket.ID).Ticket.AIState)
+
 	id = createBoth("Please connect me to a real person.")
 	require.Equal(t, "human", detail(id).Ticket.AIState)
 	require.Empty(t, detail(id).Ticket.AIRoute)

@@ -123,33 +123,6 @@
           </p>
         </div>
 
-        <div
-          v-if="aiAvailable"
-          class="rounded-lg border border-default bg-muted p-3"
-          data-testid="ticket-ai-option"
-        >
-          <label class="flex items-center gap-2" data-testid="ticket-use-ai">
-            <input v-model="useAI" type="checkbox" :disabled="creating" class="size-4 accent-[var(--ui-primary)]" />
-            <span class="text-sm font-medium">{{ t('tickets.ai.optIn') }}</span>
-          </label>
-          <p class="mt-1 pl-6 text-xs leading-relaxed text-muted">
-            {{ t('tickets.ai.disclosure') }}
-          </p>
-        </div>
-
-        <div
-          v-if="routingAvailable"
-          class="rounded-lg border border-default bg-muted p-3"
-        >
-          <label class="flex items-center gap-2" data-testid="ticket-use-routing">
-            <input v-model="useRouting" type="checkbox" :disabled="creating" class="size-4 accent-[var(--ui-primary)]" />
-            <span class="text-sm font-medium">{{ t('tickets.routing.optIn') }}</span>
-          </label>
-          <p class="mt-1 pl-6 text-xs leading-relaxed text-muted">
-            {{ t('tickets.routing.disclosure') }}
-          </p>
-        </div>
-
         <!-- Optional initial images upload / paste -->
         <div class="space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -208,6 +181,24 @@
           </p>
         </div>
 
+        <div
+          v-if="aiAvailable || routingAvailable"
+          class="flex items-start gap-2 rounded-lg bg-[var(--ui-bg-muted)] p-3 text-xs leading-relaxed text-muted-foreground"
+          data-testid="ticket-ai-notice"
+        >
+          <UIcon name="i-kubai-bot" class="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden="true" />
+          <div class="space-y-1">
+            <p class="font-medium text-foreground">
+              {{ t(aiAvailable ? 'tickets.ai.firstReply' : 'tickets.routing.staffReply') }}
+            </p>
+            <p>
+              <span v-if="aiAvailable">{{ t('tickets.ai.disclosure') }} </span>
+              <span v-if="routingAvailable">{{ t('tickets.routing.disclosure') }} </span>
+              {{ t('tickets.ai.privacy') }}
+            </p>
+          </div>
+        </div>
+
         <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
           <UButton type="button" color="neutral" variant="outline" :disabled="creating" @click="closeCreateModal">
             {{ t('common.cancel') }}
@@ -218,7 +209,7 @@
             :loading="creating"
             data-testid="ticket-create-submit-btn"
           >
-            {{ t('tickets.submitTicket') }}
+            {{ t(aiAvailable ? 'tickets.ai.submit' : 'tickets.submitTicket') }}
           </UButton>
         </div>
       </form>
@@ -293,9 +284,7 @@ const {
 })
 
 const routingAvailable = ref(false)
-const useRouting = ref(false)
 const aiAvailable = ref(false)
-const useAI = ref(true)
 const createModalVisible = ref(false)
 const creating = ref(false)
 const createError = ref('')
@@ -325,7 +314,6 @@ const resetCreateErrors = () => {
 }
 
 const openCreateModal = (prefillRequestId?: string) => {
-  useRouting.value = false
   resetCreateErrors()
   if (typeof prefillRequestId === 'string') {
     createForm.request_id = prefillRequestId.trim().slice(0, TICKET_LIMITS.requestIdMax)
@@ -423,8 +411,8 @@ const submitCreateTicket = async () => {
       body,
       request_id: createForm.request_id,
       ...(files.length > 0 && { images: files }),
-      ...(aiAvailable.value && useAI.value && { use_ai: true }),
-      ...(routingAvailable.value && useRouting.value && { use_routing: true }),
+      ...(aiAvailable.value && { use_ai: true }),
+      ...(routingAvailable.value && { use_routing: true }),
     })
     createForm.subject = ''
     createForm.request_id = ''

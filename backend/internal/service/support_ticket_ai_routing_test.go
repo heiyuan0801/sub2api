@@ -30,7 +30,7 @@ func TestSupportTicketRoutingCorpus(t *testing.T) {
 	require.NoError(t, err)
 	for _, tc := range cases {
 		t.Run(tc.ID, func(t *testing.T) {
-			job := ticketAIJob{subject: tc.Subject, initialBody: tc.Body, body: "private-followup", role: "user", routing: true, chat: true}
+			job := ticketAIJob{subject: tc.Subject, initialBody: tc.Body, body: "private-followup", role: "user", route: "pending", chat: true}
 			if RequestsTicketHandoff(job.subject) || RequestsTicketHandoff(job.initialBody) {
 				require.Equal(t, "human", tc.Want)
 				answer, err := ai.diagnose(t.Context(), job)

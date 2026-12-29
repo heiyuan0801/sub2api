@@ -15,7 +15,8 @@ type ticketAIJob struct {
 	id, ownerID, messageID         int64
 	subject, requestID, body, role string
 	attempt                        int
-	chat, routing                  bool
+	chat                           bool
+	route                          string
 	initialBody                    string
 }
 
@@ -74,12 +75,12 @@ func (s *SupportTicketAI) claim(ctx context.Context) (ticketAIJob, error) {
         FROM candidate c WHERE t.id=c.id RETURNING t.id,t.user_id,t.subject,t.request_id,t.ai_attempts,t.ai_state,t.ai_route
     )
     SELECT c.id,c.user_id,c.subject,c.request_id,c.ai_attempts,m.id,m.body,m.role,
-        c.ai_state='pending',c.ai_route='pending',
+        c.ai_state='pending',c.ai_route,
         CASE WHEN c.ai_route='pending' THEN (SELECT body FROM support_ticket_messages
             WHERE ticket_id=c.id ORDER BY id LIMIT 1) ELSE '' END
     FROM claimed c JOIN LATERAL (SELECT id,body,role FROM support_ticket_messages
         WHERE ticket_id=c.id ORDER BY id DESC LIMIT 1) m ON true`).
-		Scan(&j.id, &j.ownerID, &j.subject, &j.requestID, &j.attempt, &j.messageID, &j.body, &j.role, &j.chat, &j.routing, &j.initialBody)
+		Scan(&j.id, &j.ownerID, &j.subject, &j.requestID, &j.attempt, &j.messageID, &j.body, &j.role, &j.chat, &j.route, &j.initialBody)
 	return j, err
 }
 
@@ -134,14 +135,13 @@ func (s *SupportTicketAI) diagnose(ctx context.Context, j ticketAIJob) (ticketAI
 	if !ok || err != nil {
 		return manual, err
 	}
-	if j.routing {
-		manual.route = s.routeTicket(ctx, j)
-		// Do not share diagnostic history with chat for billing or unclassified tickets.
-		if manual.route != "engineering" {
-			return manual, nil
-		}
+	// Classification determines the label and diagnostic scope, never whether
+	// the customer gets an answer. Follow-ups reuse the original route.
+	if j.route == "pending" {
+		j.route = s.routeTicket(ctx, j)
+		manual.route = j.route
 	}
-	if !j.chat || strings.TrimSpace(j.body) == "" {
+	if !j.chat {
 		return manual, nil
 	}
 	answer, err := s.diagnoseChat(ctx, j)

@@ -271,6 +271,17 @@ describe('user TicketsView (inline chat workspace)', () => {
     expect(getAttachment).toHaveBeenCalledWith(202, 11, expect.any(AbortSignal))
   })
 
+  it('shows AI reply progress while the classification is still pending', async () => {
+    const ticket = makeTicket({ ai_state: 'pending', ai_route: 'pending' })
+    getTicket.mockResolvedValueOnce({ ticket, messages: [] })
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.get('[data-testid="ticket-row-open-101"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="ticket-ai-status"]').text()).toContain('tickets.ai.pending')
+    expect(wrapper.find('[data-testid="ticket-ai-handoff"]').exists()).toBe(true)
+  })
+
   it('allows handoff during routing even with chat off', async () => {
     const ticket = makeTicket({ ai_state: 'off', ai_route: 'pending' })
     getTicket.mockResolvedValueOnce({ ticket, messages: [] })
@@ -312,18 +323,23 @@ describe('user TicketsView (inline chat workspace)', () => {
   })
 
   it.each([[true, false], [false, true], [false, false], [true, true]])(
-    'separates consent for AI diagnosis (%s) and ticket routing (%s)', async (useAI, useRouting) => {
-      aiAvailability.mockResolvedValueOnce({ enabled: true, routing_enabled: true })
+    'automatically submits with available AI (%s) and routing (%s) without checkboxes', async (useAI, useRouting) => {
+      aiAvailability.mockResolvedValueOnce({ enabled: useAI, routing_enabled: useRouting })
       mockRoute.query = { request_id: 'client:test' }
       createTicket.mockResolvedValueOnce({ ticket: makeTicket(), messages: [] })
       mountView()
       await flushPromises()
-      const checkbox = document.body.querySelector<HTMLInputElement>('[data-testid="ticket-use-ai"] input')!
-      expect(checkbox.checked).toBe(true)
-      if (!useAI) checkbox.click()
-      const routing = document.body.querySelector<HTMLInputElement>('[data-testid="ticket-use-routing"] input')!
-      expect(routing.checked).toBe(false)
-      if (useRouting) routing.click()
+      const form = document.body.querySelector('[data-testid="ticket-create-form"]')!
+      expect(form.querySelector('input[type="checkbox"]')).toBeNull()
+      const notice = form.querySelector('[data-testid="ticket-ai-notice"]')
+      expect(!!notice).toBe(useAI || useRouting)
+      const copy = notice?.textContent ?? ''
+      expect(copy.includes('tickets.ai.firstReply')).toBe(useAI)
+      expect(copy.includes('tickets.ai.disclosure')).toBe(useAI)
+      expect(copy.includes('tickets.routing.disclosure')).toBe(useRouting)
+      expect(copy.includes('tickets.routing.staffReply')).toBe(useRouting && !useAI)
+      expect(form.querySelector('[data-testid="ticket-create-submit-btn"]')?.textContent)
+        .toContain(useAI ? 'tickets.ai.submit' : 'tickets.submitTicket')
       for (const selector of ['[data-testid="ticket-subject-input"] input', '[data-testid="ticket-body-input"] textarea']) {
         const input = document.body.querySelector<HTMLInputElement>(selector)!
         input.value = 'help'
@@ -372,7 +388,7 @@ describe('user TicketsView (inline chat workspace)', () => {
     expect(msgNodes[0].text()).toBe(multilineError)
     expect(msgNodes[0].element.querySelector('img')).toBeNull()
 
-    // Authenticated attachment fetched as blob -> objectURL -> click opens Arco Modal lightbox
+    // Authenticated attachment fetched as blob -> objectURL -> click opens Modal lightbox
     expect(getAttachment).toHaveBeenCalledWith(101, 701, expect.any(AbortSignal))
     const attBtn = wrapper.get('[data-testid="ticket-attachment-701"]')
     const attImg = attBtn.get('img')

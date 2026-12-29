@@ -378,7 +378,7 @@
               <UIcon v-if="routingPending || activeTicket.ai_state === 'pending'" name="i-kubai-loader-circle" class="size-4 animate-spin" />
               <Headphones v-else-if="activeTicket.ai_state === 'human'" :size="15" aria-hidden="true" />
               <Bot v-else :size="15" aria-hidden="true" />
-              {{ t(routingPending ? 'tickets.routing.pending' : `tickets.ai.${activeTicket.ai_state}`) }}
+              {{ t(routingPending && activeTicket.ai_state !== 'pending' ? 'tickets.routing.pending' : `tickets.ai.${activeTicket.ai_state}`) }}
             </span>
             <UButton
               v-if="activeTicket.ai_state !== 'human'"

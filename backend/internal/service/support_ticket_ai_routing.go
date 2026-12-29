@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"encoding/json"
-	"strings"
 	"time"
 )
 
@@ -85,15 +84,7 @@ func (s *SupportTicketAI) TestRouting(ctx context.Context, in TicketAISettingsIn
 // Only the initial user text is shared. Never use the diagnostic prompt here:
 // it also contains usage information and a conversation history.
 func ticketRouteText(j ticketAIJob) string {
-	text := ticketAIText(j.subject+"\n"+j.initialBody, 2500+128)
-	if j.requestID != "" {
-		text = strings.ReplaceAll(text, j.requestID, "[request id]")
-		// The UI may store a scoped lookup key while the message quotes the bare ID.
-		if prefix, id, ok := strings.Cut(j.requestID, ":"); ok && (prefix == "local" || prefix == "client") && id != "" {
-			text = strings.ReplaceAll(text, id, "[request id]")
-		}
-	}
-	return truncateRunes(text, 2500)
+	return ticketConversationText(j.subject+"\n"+j.initialBody, j.requestID, 2500)
 }
 
 func (s *SupportTicketAI) classify(ctx context.Context, c ticketAIConfig, state string) (TicketRouteResult, error) {
