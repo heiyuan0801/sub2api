@@ -3,6 +3,7 @@ import { enableAutoUnmount, flushPromises, shallowMount } from '@vue/test-utils'
 import ChannelStatusV1View from '../ChannelStatusV1View.vue'
 
 const mocks = vi.hoisted(() => ({ list: vi.fn(), status: vi.fn() }))
+vi.mock('@/api/modelPlaza', () => ({ getPublicGroups: vi.fn(async () => ({ groups: [] })) }))
 vi.mock('@/api/channelMonitor', () => mocks)
 vi.mock('@/stores/app', () => ({ useAppStore: () => ({ cachedPublicSettings: { channel_monitor_enabled: true }, showError: vi.fn() }) }))
 vi.mock('vue-i18n', async () => ({
@@ -33,6 +34,7 @@ function mountView() {
         <button class="thirty" @click="$emit('update:window', '30d')">30d</button>
         <button class="refresh" @click="$emit('refresh')">Refresh</button>
       </div>` },
+      MonitorDashboard: false,
       MonitorCardGrid: false,
       MonitorCard: { props: ['availabilityValue'], template: '<output>{{ availabilityValue }}</output>' }
     } }
@@ -62,6 +64,26 @@ describe('channel monitor automatic detail refresh', () => {
     expect(mocks.list).toHaveBeenCalledTimes(2)
     expect(mocks.status).not.toHaveBeenCalled()
     expect(wrapper.get('output').text()).toBe('99')
+  })
+
+  it('reuses both long windows without letting an obsolete refresh overwrite the current snapshot', async () => {
+    let resolveOld!: (result: ReturnType<typeof detail>) => void
+    mocks.status.mockReturnValueOnce(new Promise(resolve => { resolveOld = resolve }))
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.get('.fifteen').trigger('click')
+    await wrapper.get('.thirty').trigger('click')
+    expect(mocks.status).toHaveBeenCalledTimes(1)
+    mocks.status.mockResolvedValueOnce(detail(96))
+    await wrapper.get('.refresh').trigger('click')
+    await flushPromises()
+    resolveOld(detail(50))
+    await flushPromises()
+    expect(wrapper.get('output').text()).toBe('96')
+    await wrapper.get('.fifteen').trigger('click')
+    await flushPromises()
+    expect(mocks.status).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('output').text()).toBe('96')
   })
 
   it('still refreshes cached availability on manual reload', async () => {

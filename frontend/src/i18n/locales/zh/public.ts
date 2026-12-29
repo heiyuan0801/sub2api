@@ -1,3 +1,4 @@
+import channelStatus from './channelStatus'
 import design from './design'
 import landing from './landing'
 import common from './common'
@@ -61,6 +62,7 @@ export default {
   ...publicSite,
   ...publicHome,
   ...publicShared,
+  ...channelStatus,
   publicPortal,
   docs,
   blog,

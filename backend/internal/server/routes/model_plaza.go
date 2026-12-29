@@ -37,5 +37,9 @@ func RegisterModelPlazaRoutes(
 	public.Use(middleware.BackendModeUserGuard(settingService))
 	{
 		public.GET("/groups", h.ModelPlaza.GetPublicGroups)
+		if h.ChannelMonitor != nil {
+			public.GET("/channel-monitors", h.ChannelMonitor.PublicList)
+			public.GET("/channel-monitors/:id/status", h.ChannelMonitor.PublicStatus)
+		}
 	}
 }

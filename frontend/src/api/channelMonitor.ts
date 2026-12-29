@@ -10,7 +10,8 @@ export type { Provider, MonitorStatus } from './admin/channelMonitor'
 
 export interface UserMonitorExtraModel {
   model: string
-  status: MonitorStatus
+  checked_at?: string | null
+  status: MonitorStatus | ''
   latency_ms: number | null
 }
 
@@ -27,7 +28,10 @@ export interface UserMonitorView {
   provider: Provider
   group_name: string
   primary_model: string
-  primary_status: MonitorStatus
+  check_mode?: 'probe' | 'quota' | 'quota_probe'
+  primary_checked_at?: string | null
+  valid_for_seconds?: number
+  primary_status: MonitorStatus | ''
   primary_latency_ms: number | null
   primary_ping_latency_ms: number | null
   availability_7d: number
@@ -41,12 +45,14 @@ export interface UserMonitorView {
 }
 
 export interface UserMonitorListResponse {
+  server_time?: string
   items: UserMonitorView[]
 }
 
 export interface UserMonitorModelDetail {
   model: string
-  latest_status: MonitorStatus
+  latest_checked_at?: string | null
+  latest_status: MonitorStatus | ''
   latest_latency_ms: number | null
   availability_7d: number
   availability_15d: number
@@ -75,14 +81,34 @@ export async function list(options?: { signal?: AbortSignal }): Promise<UserMoni
 /**
  * Get detailed status (multi-window availability + latency) for a single monitor.
  */
-export async function status(id: number): Promise<UserMonitorDetail> {
-  const { data } = await apiClient.get<UserMonitorDetail>(`/channel-monitors/${id}/status`)
+export async function status(id: number, options?: { signal?: AbortSignal }): Promise<UserMonitorDetail> {
+  const { data } = await apiClient.get<UserMonitorDetail>(`/channel-monitors/${id}/status`, options)
+  return data
+}
+
+/**
+ * List sanitized public channel monitors (no authentication required).
+ */
+export async function publicList(options?: { signal?: AbortSignal }): Promise<UserMonitorListResponse> {
+  const { data } = await apiClient.get<UserMonitorListResponse>('/public/channel-monitors', {
+    signal: options?.signal,
+  })
+  return data
+}
+
+/**
+ * Get sanitized multi-window status detail for a single public monitor (no authentication required).
+ */
+export async function publicStatus(id: number, options?: { signal?: AbortSignal }): Promise<UserMonitorDetail> {
+  const { data } = await apiClient.get<UserMonitorDetail>(`/public/channel-monitors/${id}/status`, options)
   return data
 }
 
 export const channelMonitorUserAPI = {
   list,
   status,
+  publicList,
+  publicStatus,
 }
 
 export default channelMonitorUserAPI

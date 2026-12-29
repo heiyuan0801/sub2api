@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 import { parseSupportContact } from '@/utils/supportContact'
 
 const mocks = vi.hoisted(() => ({
@@ -23,8 +24,22 @@ const mocks = vi.hoisted(() => ({
   },
   copyToClipboard: vi.fn().mockResolvedValue(true),
   fetchPublicSettings: vi.fn(),
+  publicList: vi.fn().mockResolvedValue({ items: [] }),
+  publicStatus: vi.fn(),
+  getPublicGroups: vi.fn().mockResolvedValue({ groups: [] }),
   showSuccess: vi.fn(),
   showError: vi.fn(),
+}))
+
+vi.mock('@/api/channelMonitor', () => ({
+  list: vi.fn().mockResolvedValue({ items: [] }),
+  status: vi.fn(),
+  publicList: mocks.publicList,
+  publicStatus: mocks.publicStatus,
+}))
+
+vi.mock('@/api/modelPlaza', () => ({
+  getPublicGroups: mocks.getPublicGroups,
 }))
 
 vi.mock('@/stores/app', () => ({
@@ -58,6 +73,7 @@ vi.mock('@/composables/useClipboard', () => ({
 vi.mock('@/utils/featureFlags', () => ({
   FeatureFlags: { modelPlaza: 'model_plaza', channelMonitor: 'channel_monitor' },
   isFeatureFlagEnabled: () => true,
+  isChannelMonitorQuotaVisible: () => false,
 }))
 
 vi.mock('@/utils/publicSeo', () => ({
@@ -77,7 +93,7 @@ vi.mock('vue-router', () => ({
 vi.mock('vue-i18n', async (importOriginal) => ({
   ...await importOriginal<typeof import('vue-i18n')>(),
   useI18n: () => ({
-    locale: { value: 'en' },
+    locale: ref('en'),
     t: (key: string, params?: Record<string, unknown>) =>
       `${key}${params ? ` ${Object.entries(params).map(([k, v]) => `${k}=${v}`).join(' ')}` : ''}`,
   }),
@@ -131,6 +147,9 @@ describe('Public portal views & in-site status pill', () => {
     mocks.publicSettings.registration_enabled = false
     mocks.publicSettings.payment_enabled = false
     delete mocks.publicSettings.status_page_url
+    mocks.publicList.mockReset().mockResolvedValue({ items: [] })
+    mocks.publicStatus.mockReset()
+    mocks.getPublicGroups.mockReset().mockResolvedValue({ groups: [] })
   })
 
   afterEach(() => {
@@ -158,7 +177,7 @@ describe('Public portal views & in-site status pill', () => {
     expect(wrapper.get('[data-testid="status-http-code"]').text()).toBe('200')
     expect(wrapper.get('[data-testid="status-scope-badge"]').text()).toContain('scopeBadges.nodeStatus')
     expect(wrapper.text()).toContain('states.readyNode.title')
-    expect(wrapper.text()).toContain('fallbackTrace ingressStatus=404')
+    expect(wrapper.find('[data-testid="status-unobserved-card"]').exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -206,6 +225,141 @@ describe('Public portal views & in-site status pill', () => {
     await flushPromises()
     expect(unsafeWrapper.find('[data-testid="status-external-monitor-link"]').exists()).toBe(false)
     unsafeWrapper.unmount()
+  })
+
+  it('ServiceStatusView renders live public channel monitors, rate badges, and opens public detail dialog', async () => {
+    globalThis.fetch = vi.fn(async () => {
+      return new Response(JSON.stringify({ status: 'ready' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }) as typeof fetch
+
+    mocks.publicList.mockResolvedValue({
+      server_time: '2026-12-29T03:00:00Z',
+      items: [
+        {
+          id: 11,
+          name: 'DeepSeek Official API',
+          provider: 'deepseek',
+          group_name: 'DeepSeek Official API',
+          primary_model: 'deepseek-v4.1-flash',
+          primary_status: 'operational',
+          primary_latency_ms: 820,
+          primary_ping_latency_ms: 65,
+          availability_7d: 99.6,
+          extra_models: [],
+          timeline: [
+            { status: 'operational', latency_ms: 820, ping_latency_ms: 65, checked_at: '2026-12-29T02:55:00Z' },
+          ],
+        },
+        {
+          id: 12,
+          name: '中国大模型',
+          provider: 'openai',
+          group_name: '中国大模型',
+          primary_model: 'glm-5.4',
+          primary_status: 'failed',
+          primary_latency_ms: 4200,
+          primary_ping_latency_ms: 120,
+          availability_7d: 88.0,
+          extra_models: [],
+          timeline: [
+            { status: 'failed', latency_ms: 4200, ping_latency_ms: 120, checked_at: '2026-12-29T02:55:00Z' },
+          ],
+        },
+      ],
+    })
+    mocks.getPublicGroups.mockResolvedValue({
+      groups: [
+        { id: 2, name: 'DeepSeek Official API', rate_multiplier: 0.35 },
+        { id: 12, name: '中国大模型', rate_multiplier: 0.25 },
+      ],
+    })
+    mocks.publicStatus.mockResolvedValue({
+      id: 12,
+      name: '中国大模型',
+      provider: 'openai',
+      group_name: '中国大模型',
+      models: [
+        {
+          model: 'glm-5.4',
+          latest_status: 'failed',
+          latest_latency_ms: 4200,
+          availability_7d: 88.0,
+          availability_15d: 92.5,
+          availability_30d: 95.0,
+          avg_latency_7d_ms: 1500,
+        },
+      ],
+    })
+
+    const wrapper = mount(ServiceStatusView, {
+      global: {
+        stubs: {
+          PublicSiteHeader: true,
+          PublicSiteFooter: true,
+          BaseDialog: {
+            props: ['show', 'title'],
+            template: '<div v-if="show" data-testid="public-detail-dialog"><slot /></div>',
+          },
+        },
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="public-channel-status-section"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="status-summary-card"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="status-unobserved-card"]').exists()).toBe(false)
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+    // Default sort on public /status puts issues first
+    const rows = wrapper.findAll('[data-testid="monitor-row"]')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].text()).toContain('中国大模型')
+    expect(rows[0].text()).toContain('0.25x')
+    expect(rows[1].text()).toContain('DeepSeek Official API')
+    expect(rows[1].text()).toContain('0.35x')
+
+    // Click row -> fetches public detail endpoint without auth
+    await rows[0].trigger('click')
+    await flushPromises()
+    expect(mocks.publicStatus).toHaveBeenCalledWith(12)
+    expect(wrapper.find('[data-testid="public-detail-dialog"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('keeps a failed public refresh visibly stale and stops polling when the page closes', async () => {
+    vi.useFakeTimers()
+    const monitor = {
+      id: 17,
+      name: 'Test Monitor',
+      provider: 'openai',
+      primary_model: 'main',
+      primary_status: 'operational',
+      primary_latency_ms: 140,
+      availability_7d: 100,
+      timeline: [],
+      extra_models: [],
+    }
+    mocks.publicList.mockResolvedValueOnce({ items: [monitor] }).mockRejectedValueOnce(new Error('offline'))
+    const wrapper = mount(ServiceStatusView, {
+      global: { stubs: { PublicSiteHeader: true, PublicSiteFooter: true } },
+    })
+    try {
+      await flushPromises()
+      expect(wrapper.get('[data-testid="public-channel-overall-badge"]').text()).toContain('overall.operational')
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(mocks.publicList).toHaveBeenCalledTimes(2)
+      expect(wrapper.get('[role="alert"]').text()).toContain('channelStatus.lastSnapshot')
+      expect(wrapper.get('[data-testid="public-channel-overall-badge"]').text()).toContain('overall.unknown')
+      expect(wrapper.get('[data-testid="monitor-row"]').text()).toContain('Test Monitor')
+      wrapper.unmount()
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(mocks.publicList).toHaveBeenCalledTimes(2)
+    } finally {
+      if (wrapper.exists()) wrapper.unmount()
+      vi.useRealTimers()
+    }
   })
 
   it('SupportView renders honest empty contact state and prefills request_id from query', async () => {

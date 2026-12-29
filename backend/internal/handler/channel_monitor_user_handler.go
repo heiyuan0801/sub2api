@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"net/http"
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/domain"
@@ -30,28 +31,26 @@ func NewChannelMonitorUserHandler(
 	}
 }
 
-// featureEnabled 返回当前渠道监控功能是否开启。
-// settingService 为 nil（测试场景）视为启用。
-func (h *ChannelMonitorUserHandler) featureEnabled(c *gin.Context) bool {
-	if h.settingService == nil {
-		return true
+// 公开请求只有在配置读取成功时才可返回探测数据。登录侧沿用原有默认值。
+func (h *ChannelMonitorUserHandler) runtime(c *gin.Context, public bool) (service.ChannelMonitorRuntime, bool) {
+	ctx := c.Request.Context()
+	if !public {
+		return h.settingService.GetChannelMonitorRuntime(ctx), true
 	}
-	runtime := h.settingService.GetChannelMonitorRuntime(c.Request.Context())
-	return runtime.Enabled && runtime.Mode == service.ChannelMonitorModeV1
-}
-
-// quotaVisible 返回用户端是否展示配额/余额快照（channel_monitor_show_quota，
-// fail-closed：未配置/非 "true" 一律视为关闭）。settingService 为 nil 时 fail-closed。
-func (h *ChannelMonitorUserHandler) quotaVisible(c *gin.Context) bool {
-	if h.settingService == nil {
-		return false
+	runtime, err := h.settingService.ReadChannelMonitorRuntime(ctx)
+	if err != nil {
+		response.Error(c, http.StatusServiceUnavailable, "Channel monitor settings unavailable")
+		return service.ChannelMonitorRuntime{}, false
 	}
-	return h.settingService.GetChannelMonitorRuntime(c.Request.Context()).ShowQuota
+	return runtime, true
 }
 
 // --- Response ---
 
 type channelMonitorUserListItem struct {
+	CheckMode            string                               `json:"check_mode"`
+	PrimaryCheckedAt     *time.Time                           `json:"primary_checked_at"`
+	ValidForSeconds      int                                  `json:"valid_for_seconds"`
 	ID                   int64                                `json:"id"`
 	Name                 string                               `json:"name"`
 	Provider             string                               `json:"provider"`
@@ -86,19 +85,21 @@ type channelMonitorUserDetailResponse struct {
 }
 
 type channelMonitorUserModelStat struct {
-	Model           string  `json:"model"`
-	LatestStatus    string  `json:"latest_status"`
-	LatestLatencyMs *int    `json:"latest_latency_ms"`
-	Availability7d  float64 `json:"availability_7d"`
-	Availability15d float64 `json:"availability_15d"`
-	Availability30d float64 `json:"availability_30d"`
-	AvgLatency7dMs  *int    `json:"avg_latency_7d_ms"`
+	LatestCheckedAt *time.Time `json:"latest_checked_at"`
+	Model           string     `json:"model"`
+	LatestStatus    string     `json:"latest_status"`
+	LatestLatencyMs *int       `json:"latest_latency_ms"`
+	Availability7d  float64    `json:"availability_7d"`
+	Availability15d float64    `json:"availability_15d"`
+	Availability30d float64    `json:"availability_30d"`
+	AvgLatency7dMs  *int       `json:"avg_latency_7d_ms"`
 }
 
 func userMonitorViewToItem(v *service.UserMonitorView, includeQuota bool) channelMonitorUserListItem {
 	extras := make([]dto.ChannelMonitorExtraModelStatus, 0, len(v.ExtraModels))
 	for _, e := range v.ExtraModels {
 		extras = append(extras, dto.ChannelMonitorExtraModelStatus{
+			CheckedAt: e.CheckedAt,
 			Model:     e.Model,
 			Status:    e.Status,
 			LatencyMs: e.LatencyMs,
@@ -114,6 +115,9 @@ func userMonitorViewToItem(v *service.UserMonitorView, includeQuota bool) channe
 		})
 	}
 	item := channelMonitorUserListItem{
+		CheckMode:            v.CheckMode,
+		ValidForSeconds:      v.ValidForSeconds,
+		PrimaryCheckedAt:     v.PrimaryCheckedAt,
 		ID:                   v.ID,
 		Name:                 v.Name,
 		Provider:             v.Provider,
@@ -136,6 +140,7 @@ func userMonitorDetailToResponse(d *service.UserMonitorDetail) *channelMonitorUs
 	models := make([]channelMonitorUserModelStat, 0, len(d.Models))
 	for _, m := range d.Models {
 		models = append(models, channelMonitorUserModelStat{
+			LatestCheckedAt: m.LatestCheckedAt,
 			Model:           m.Model,
 			LatestStatus:    m.LatestStatus,
 			LatestLatencyMs: m.LatestLatencyMs,
@@ -154,34 +159,60 @@ func userMonitorDetailToResponse(d *service.UserMonitorDetail) *channelMonitorUs
 	}
 }
 
-// --- Handlers ---
-
 // List GET /api/v1/channel-monitors
 func (h *ChannelMonitorUserHandler) List(c *gin.Context) {
-	if !h.featureEnabled(c) {
-		response.Success(c, gin.H{"items": []channelMonitorUserListItem{}})
+	h.list(c, false)
+}
+
+// PublicList GET /api/v1/public/channel-monitors
+// 公开响应不含配额或余额，即使访问者已登录且开启了配额展示。
+func (h *ChannelMonitorUserHandler) PublicList(c *gin.Context) {
+	h.list(c, true)
+}
+
+func (h *ChannelMonitorUserHandler) list(c *gin.Context, public bool) {
+	items := []channelMonitorUserListItem{}
+	runtime, ok := h.runtime(c, public)
+	if !ok {
 		return
 	}
-	views, err := h.monitorService.ListUserView(c.Request.Context())
-	if err != nil {
-		response.ErrorFrom(c, err)
-		return
+	if runtime.ActiveProbesAllowed() {
+		views, err := h.monitorService.ListUserView(c.Request.Context())
+		if err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
+		includeQuota := !public && runtime.ShowQuota
+		items = make([]channelMonitorUserListItem, 0, len(views))
+		for _, v := range views {
+			items = append(items, userMonitorViewToItem(v, includeQuota))
+		}
 	}
-	includeQuota := h.quotaVisible(c)
-	items := make([]channelMonitorUserListItem, 0, len(views))
-	for _, v := range views {
-		items = append(items, userMonitorViewToItem(v, includeQuota))
+	if public {
+		c.Header("Cache-Control", "public, max-age=15")
 	}
-	response.Success(c, gin.H{"items": items})
+	response.Success(c, gin.H{"items": items, "server_time": time.Now().UTC()})
 }
 
 // GetStatus GET /api/v1/channel-monitors/:id/status
 func (h *ChannelMonitorUserHandler) GetStatus(c *gin.Context) {
-	if !h.featureEnabled(c) {
+	h.status(c, false)
+}
+
+// PublicStatus GET /api/v1/public/channel-monitors/:id/status
+func (h *ChannelMonitorUserHandler) PublicStatus(c *gin.Context) {
+	h.status(c, true)
+}
+
+func (h *ChannelMonitorUserHandler) status(c *gin.Context, public bool) {
+	runtime, ok := h.runtime(c, public)
+	if !ok {
+		return
+	}
+	if !runtime.ActiveProbesAllowed() {
 		response.ErrorFrom(c, service.ErrChannelMonitorNotFound)
 		return
 	}
-	// 复用 admin.ParseChannelMonitorID 保持错误码与日志一致。
 	id, ok := admin.ParseChannelMonitorID(c)
 	if !ok {
 		return
@@ -190,6 +221,9 @@ func (h *ChannelMonitorUserHandler) GetStatus(c *gin.Context) {
 	if err != nil {
 		response.ErrorFrom(c, err)
 		return
+	}
+	if public {
+		c.Header("Cache-Control", "public, max-age=15")
 	}
 	response.Success(c, userMonitorDetailToResponse(detail))
 }
