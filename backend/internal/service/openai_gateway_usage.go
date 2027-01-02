@@ -659,6 +659,11 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 	}, s.billingDeps(), s.usageBillingRepo)
 
 	if billingErr != nil {
+		// Relay jobs retry the same durable request ID. A zero-cost log here
+		// would occupy its unique slot and hide the later successful debit.
+		if result.VideoCount > 0 && strings.HasPrefix(result.ResponseID, videoRelayTaskPrefix) {
+			return billingErr
+		}
 		usageLog.ActualCost = 0
 		writeUsageLogBestEffort(ctx, s.usageLogRepo, usageLog, "service.openai_gateway")
 		return billingErr
@@ -1182,12 +1187,24 @@ func (s *OpenAIGatewayService) calculateOpenAIImageCost(
 	return s.billingService.CalculateImageCost(billingModel, sizeTier, result.ImageCount, groupConfig, multiplier)
 }
 
+// A customer-facing alias keeps its own prices, but needs the provider's
+// metering rules when the alias has no built-in video specification.
+func videoMeteringModel(billingModel, upstream string) string {
+	if _, known := LookupVideoModelSpec(billingModel); !known {
+		if _, known := LookupVideoModelSpec(upstream); known {
+			return upstream
+		}
+	}
+	return billingModel
+}
+
 func effectiveVideoBillingDurationSeconds(billingModel string, result *OpenAIForwardResult) int {
 	if result == nil {
 		return NormalizeVideoBillingDurationSecondsForModel(billingModel, 0)
 	}
-	durationSeconds := NormalizeVideoBillingDurationSecondsForModel(billingModel, result.VideoDurationSeconds)
-	if spec, ok := LookupVideoModelSpec(billingModel); ok && spec.BillingKind == VideoBillingPerSecondPlusRef && result.VideoReferenceSeconds > 0 {
+	meterModel := videoMeteringModel(billingModel, result.UpstreamModel)
+	durationSeconds := NormalizeVideoBillingDurationSecondsForModel(meterModel, result.VideoDurationSeconds)
+	if spec, ok := LookupVideoModelSpec(meterModel); ok && spec.BillingKind == VideoBillingPerSecondPlusRef && result.VideoReferenceSeconds > 0 {
 		durationSeconds += result.VideoReferenceSeconds
 	}
 	return durationSeconds
@@ -1224,14 +1241,15 @@ func (s *OpenAIGatewayService) calculateOpenAIVideoCost(
 	if videoCount <= 0 {
 		videoCount = 1
 	}
-	resolution := NormalizeVideoBillingResolutionForModel(billingModel, result.VideoResolution)
+	meterModel := videoMeteringModel(billingModel, result.UpstreamModel)
+	resolution := NormalizeVideoBillingResolutionForModel(meterModel, result.VideoResolution)
 	durationSeconds := effectiveVideoBillingDurationSeconds(billingModel, result)
 	if billingModel == MuseVideoModel && apiKey != nil && apiKey.Group != nil && apiKey.Group.Platform == PlatformMuse {
 		return s.billingService.CalculateVideoCost(billingModel, resolution, videoCount, durationSeconds, videoPriceConfigFromAPIKey(apiKey), multiplier)
 	}
-	spec, hasSpec := LookupVideoModelSpec(billingModel)
+	spec, hasSpec := LookupVideoModelSpec(meterModel)
 	resolved := s.resolveOpenAIChannelPricing(ctx, billingModel, apiKey)
-	effectiveTier := s.resolveVideoBillingSizeTier(resolved, billingModel, resolution, result.VideoHasReferenceVideo)
+	effectiveTier := s.resolveVideoBillingSizeTier(resolved, meterModel, resolution, result.VideoHasReferenceVideo)
 	if resolved != nil && resolved.Source == PricingSourceGroup &&
 		(resolved.Mode == BillingModeVideo || resolved.Mode == BillingModePerRequest) {
 		gid := apiKey.Group.ID

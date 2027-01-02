@@ -1090,6 +1090,7 @@ var ProviderSet = wire.NewSet(
 	NewGDPRService,
 	ProvidePaymentOrderExpiryService,
 	ProvideSupportTicketEmailWorker,
+	ProvideVideoRelaySettlementWorker,
 	ProvideSupportTicketAI,
 	ProvideBlogTranslationWorker,
 	ProvideDocsTranslationWorker,
@@ -1174,6 +1175,14 @@ func ProvideSupportTicketAI(db *sql.DB, settings SettingRepository, encryptor Se
 		ai.Start()
 	}
 	return ai
+}
+
+func ProvideVideoRelaySettlementWorker(db *sql.DB, gateway *OpenAIGatewayService, keys *APIKeyService, cfg *config.Config) *VideoRelaySettlementWorker {
+	w := newVideoRelaySettlementWorker(db, gateway, keys)
+	if cfg.RunsBackgroundJobs() {
+		w.start()
+	}
+	return w
 }
 
 func ProvideSupportTicketEmailWorker(db *sql.DB, mailer *EmailService, users UserRepository, ops *OpsService, settings *SettingService, locales *NotificationEmailService, cfg *config.Config) *SupportTicketEmailWorker {

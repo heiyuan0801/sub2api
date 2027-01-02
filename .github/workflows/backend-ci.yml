@@ -52,6 +52,8 @@ jobs:
           go version | grep -q 'go1.27.5'
       - name: Unit tests
         working-directory: backend
+        env:
+          SUB2API_VIDEO_TEST_DSN: host=127.0.0.1 port=${{ job.services.postgres.ports[5432] }} user=cluster_test password=cluster_test dbname=cluster_test sslmode=disable
         run: make test-unit
       - name: Integration tests
         working-directory: backend

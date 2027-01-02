@@ -414,7 +414,7 @@ func parseVideoRelayJSONRequest(body []byte, info *GrokMediaRequestInfo) {
 
 	for _, field := range []string{
 		"video", "videos", "video_url", "video_urls",
-		"reference_videos", "referenceVideos",
+		"reference_video", "reference_video_url", "reference_video_urls", "reference_videos", "referenceVideos",
 		"previous_video", "previousVideo", "input_video",
 	} {
 		if hasNonEmptyJSONMediaField(gjson.GetBytes(body, field)) {
@@ -510,7 +510,7 @@ func parseVideoRelayMultipartRequest(body []byte, boundary string, info *GrokMed
 				info.N = n
 			}
 		case "video", "videos", "video_url", "video_urls",
-			"reference_videos", "referenceVideos",
+			"reference_video", "reference_video_url", "reference_video_urls", "reference_videos", "referenceVideos",
 			"previous_video", "previousVideo", "input_video":
 			info.HasReferenceVideo = true
 		case "references":
@@ -801,8 +801,12 @@ func (s *OpenAIGatewayService) ForwardVideoRelay(
 	taskID string,
 	body []byte,
 	contentType string,
+	onCreated func(*OpenAIForwardResult) error,
 ) (*OpenAIForwardResult, error) {
-	if !account.SupportsOpenAIEndpointCapability(OpenAIEndpointCapabilityVideoRelay) || !endpoint.IsVideoRelay() {
+	if c == nil && endpoint != VideoRelayEndpointStatus {
+		return nil, fmt.Errorf("only status may be fetched in the background")
+	}
+	if account == nil || !account.SupportsOpenAIEndpointCapability(OpenAIEndpointCapabilityVideoRelay) || !endpoint.IsVideoRelay() {
 		return nil, fmt.Errorf("video relay requires a video platform API key account with base_url and api_key")
 	}
 	base, err := s.validateUpstreamBaseURL(account.GetOpenAIBaseURL())
@@ -920,26 +924,29 @@ func (s *OpenAIGatewayService) ForwardVideoRelay(
 		if err := writeGrokMediaContentResponse(c, resp); err != nil {
 			return nil, err
 		}
-		videoCount := 1
-		if method == http.MethodHead {
-			videoCount = 0
-		}
+		// A GET (including Range) or HEAD does not attest to the final usage.
 		return &OpenAIForwardResult{
 			ResponseID:      VideoRelayTaskKey(rawTaskID),
 			Duration:        time.Since(started),
 			ResponseHeaders: resp.Header.Clone(),
-			VideoCount:      videoCount,
 		}, nil
 	}
 
-	responseBody, err := ReadUpstreamResponseBody(resp.Body, s.cfg, c, openAITooLargeError)
+	var responseBody []byte
+	if c == nil {
+		responseBody, err = readUpstreamResponseBodyLimited(resp.Body, resolveUpstreamResponseReadLimit(s.cfg))
+	} else {
+		responseBody, err = ReadUpstreamResponseBody(resp.Body, s.cfg, c, openAITooLargeError)
+	}
 	if err != nil {
 		return nil, err
 	}
 	// Do not failover ambiguous async video create errors: upstream may have accepted a billable job.
 	if resp.StatusCode >= 300 {
-		writeGrokMediaResponse(c, resp, responseBody, s.responseHeaderFilter)
-		MarkResponseCommitted(c)
+		if c != nil {
+			writeGrokMediaResponse(c, resp, responseBody, s.responseHeaderFilter)
+			MarkResponseCommitted(c)
+		}
 		return nil, fmt.Errorf("video relay upstream status %d", resp.StatusCode)
 	}
 
@@ -960,21 +967,34 @@ func (s *OpenAIGatewayService) ForwardVideoRelay(
 			gjson.GetBytes(responseBody, "id").String(),
 			gjson.GetBytes(responseBody, "task_id").String(),
 		)
-		if id == "" {
+		if id == "" || validateUpstreamPathSegment("video task ID", id) != nil {
 			return nil, fmt.Errorf("video relay create response missing task id")
 		}
 		result.ResponseID = VideoRelayTaskKey(id)
 		result.VideoResolution = createInfo.Resolution
 		result.VideoDurationSeconds = createInfo.DurationSeconds
 		result.VideoHasReferenceVideo = createInfo.HasReferenceVideo
+		// Persist the task and its owner before returning a successful task ID.
+		if onCreated != nil {
+			if err := onCreated(result); err != nil {
+				return nil, fmt.Errorf("track accepted video task: %w", err)
+			}
+		}
 	case VideoRelayEndpointStatus:
 		result.ResponseID = VideoRelayTaskKey(rawTaskID)
+		if id := firstNonEmpty(obj.Get("id").String(), obj.Get("task_id").String()); id != "" && VideoRelayTaskKey(id) != result.ResponseID {
+			return nil, fmt.Errorf("video status task ID mismatch")
+		}
 		if m := strings.TrimSpace(obj.Get("model").String()); m != "" {
 			result.Model = m
 		}
 		status := strings.TrimSpace(obj.Get("status").String())
 		usage := obj.Get("usage")
-		usageState := strings.ToLower(strings.TrimSpace(usage.Get("state").String()))
+		result.VideoUsageState = strings.ToLower(strings.TrimSpace(usage.Get("state").String()))
+		switch strings.ToLower(status) {
+		case "failed", "error", "cancelled", "canceled", "rejected":
+			result.VideoTaskFailed = true
+		}
 
 		if rawRes := firstNonEmpty(
 			usage.Get("resolution").String(),
@@ -987,6 +1007,7 @@ func (s *OpenAIGatewayService) ForwardVideoRelay(
 		}
 		for _, cand := range []gjson.Result{
 			usage.Get("seconds"),
+			usage.Get("duration_seconds"),
 			usage.Get("duration"),
 			obj.Get("duration_seconds"),
 			obj.Get("seconds"),
@@ -1002,9 +1023,9 @@ func (s *OpenAIGatewayService) ForwardVideoRelay(
 			result.VideoReferenceSeconds = refSec
 		}
 
-		// Only trigger completion billing when status is terminal success AND upstream usage
-		// measurement is not still "provisional" (waiting for measured reference video seconds).
-		if isVideoRelayCompletedStatus(status) && usageState != "provisional" {
+		// Some providers have no usage state. The settlement worker also
+		// checks the required measurements against the original billing kind.
+		if isVideoRelayCompletedStatus(status) && (result.VideoUsageState == "final" || result.VideoUsageState == "") {
 			result.VideoCount = 1
 		}
 
@@ -1013,6 +1034,8 @@ func (s *OpenAIGatewayService) ForwardVideoRelay(
 		}
 	}
 
-	writeGrokMediaResponse(c, resp, responseBody, s.responseHeaderFilter)
+	if c != nil {
+		writeGrokMediaResponse(c, resp, responseBody, s.responseHeaderFilter)
+	}
 	return result, nil
 }

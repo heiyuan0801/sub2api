@@ -19,8 +19,35 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+type relayLedgerStub struct {
+	owner        service.VideoRelayOwner
+	pending      service.VideoRelaySnapshot
+	observations []*service.OpenAIForwardResult
+}
+
+func (l *relayLedgerStub) Track(_ context.Context, owner service.VideoRelayOwner, snapshot service.VideoRelaySnapshot) error {
+	l.owner, l.pending = owner, snapshot
+	return nil
+}
+func (l *relayLedgerStub) Observe(_ context.Context, owner service.VideoRelayOwner, result *service.OpenAIForwardResult) error {
+	if owner == l.owner {
+		l.observations = append(l.observations, result)
+	}
+	return nil
+}
+func (l *relayLedgerStub) OwnerAccount(_ context.Context, uid, kid, gid int64, id string) (int64, error) {
+	o := l.owner
+	if o.UserID == uid && o.APIKeyID == kid && o.GroupID == gid && o.TaskID == id {
+		return o.AccountID, nil
+	}
+	return 0, nil
+}
+
 func TestVideoRelayHandlerLifecycleMultipartOwnershipAndOneShotBilling(t *testing.T) {
 	h, slots, bindings, upstream := newGrokMediaSlotHandler(t, false, false, service.PlatformVideo)
+	ledger := &relayLedgerStub{}
+	h.videoSettlements = ledger
+	status := `{"id":"vtask-1","status":"in_progress","progress":40}`
 	var owner int64
 	upstream.call = func(req *http.Request, id int64) (*http.Response, error) {
 		switch {
@@ -36,7 +63,7 @@ func TestVideoRelayHandlerLifecycleMultipartOwnershipAndOneShotBilling(t *testin
 			return &http.Response{
 				StatusCode: http.StatusOK,
 				Header:     http.Header{"Content-Type": []string{"application/json"}},
-				Body:       io.NopCloser(strings.NewReader(`{"id":"vtask-1","status":"in_progress","progress":40}`)),
+				Body:       io.NopCloser(strings.NewReader(status)),
 			}, nil
 		case req.Method == http.MethodGet && strings.HasSuffix(req.URL.Path, "/v1/videos/vtask-1/content"):
 			require.Equal(t, owner, id)
@@ -90,7 +117,12 @@ func TestVideoRelayHandlerLifecycleMultipartOwnershipAndOneShotBilling(t *testin
 	h.VideoRelayGeneration(c)
 	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 	require.Positive(t, owner)
-	require.Len(t, bindings.pending, 1)
+	require.Equal(t, owner, ledger.owner.AccountID)
+	require.Equal(t, "video:vtask-1", ledger.owner.TaskID)
+	require.Equal(t, "seedance2.6", ledger.pending.BillingModel)
+	require.True(t, ledger.pending.VideoHasReferenceVideo)
+	require.Equal(t, service.VideoBillingResolution4K, ledger.pending.VideoResolution)
+	require.Equal(t, 15, ledger.pending.VideoDurationSeconds)
 	slots.assertReleased(t)
 
 	// Poll status routes to sticky owner.
@@ -127,40 +159,25 @@ func TestVideoRelayHandlerLifecycleMultipartOwnershipAndOneShotBilling(t *testin
 		slots.assertReleased(t)
 	}
 
-	// One-shot idempotent completion billing preserves HasReferenceVideo, ReferenceVideoSeconds, and 4K tier.
-	c, _ = newContext(http.MethodGet, "/v1/videos/vtask-1", nil, "")
-	key, _ := middleware.GetAPIKeyFromContext(c)
-	subject, _ := middleware.GetAuthSubjectFromContext(c)
-	statusResult := &service.OpenAIForwardResult{
-		ResponseID:            "video:vtask-1",
-		VideoCount:            1,
-		VideoResolution:       service.VideoBillingResolution4K,
-		VideoDurationSeconds:  15,
-		VideoReferenceSeconds: 8,
-	}
-	for i := range 20 {
-		billed := prepareVideoRelayCompletionBilling(context.Background(), h, requestLogger(c, "test"), key, subject, statusResult.ResponseID, statusResult)
-		if i == 0 {
-			require.NotNil(t, billed)
-			require.Equal(t, "seedance2.6", billed.BillingModel)
-			require.Equal(t, 1, billed.VideoCount)
-			require.Equal(t, service.VideoBillingResolution4K, billed.VideoResolution)
-			require.Equal(t, 15, billed.VideoDurationSeconds)
-			require.Equal(t, 8, billed.VideoReferenceSeconds)
-			require.True(t, billed.VideoHasReferenceVideo)
-			require.Equal(t, service.StableGrokVideoBillingRequestID("video:vtask-1"), billed.RequestID)
-		} else {
-			require.Nil(t, billed)
-		}
-	}
-	require.Len(t, bindings.billed, 1)
-
-	// Streaming /content download succeeds and does NOT double-bill since already claimed.
+	// Download first: a file is not a meter. No claim and no terminal observation.
 	c, w = newContext(http.MethodGet, "/v1/videos/vtask-1/content", nil, "")
 	h.VideoRelayContent(c)
 	require.Equal(t, http.StatusOK, w.Code)
 	require.Equal(t, "video/mp4", w.Header().Get("Content-Type"))
 	require.Equal(t, "0123456789", w.Body.String())
-	require.Len(t, bindings.billed, 1)
+	require.Empty(t, ledger.observations)
+	require.Empty(t, bindings.billed)
+	slots.assertReleased(t)
+
+	status = `{"id":"vtask-1","status":"completed","usage":{"state":"provisional","seconds":15}}`
+	c, _ = newContext(http.MethodGet, "/v1/videos/vtask-1", nil, "")
+	h.VideoRelayStatus(c)
+	require.Empty(t, ledger.observations)
+	status = `{"id":"vtask-1","status":"completed","usage":{"state":"final","seconds":15,"reference_video_seconds":8}}`
+	c, _ = newContext(http.MethodGet, "/v1/videos/vtask-1", nil, "")
+	h.VideoRelayStatus(c)
+	require.Len(t, ledger.observations, 1)
+	require.Equal(t, 8, ledger.observations[0].VideoReferenceSeconds)
+	require.Empty(t, bindings.billed, "relay billing only goes through the durable ledger")
 	slots.assertReleased(t)
 }

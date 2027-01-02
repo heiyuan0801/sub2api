@@ -149,7 +149,7 @@ func TestForwardVideoRelayJSONMultipartStatusAndStreamingContent(t *testing.T) {
 	res, err := svc.ForwardVideoRelay(
 		context.Background(), c, account, VideoRelayEndpointCreate, "",
 		[]byte(`{"model":"seedance2.6","prompt":"sunrise","seconds":10,"resolution":"4k","reference_videos":["https://example.com/r.mp4"]}`),
-		"application/json",
+		"application/json", nil,
 	)
 	require.NoError(t, err)
 	require.Equal(t, "video:vid_12345", res.ResponseID)
@@ -181,7 +181,7 @@ func TestForwardVideoRelayJSONMultipartStatusAndStreamingContent(t *testing.T) {
 	mpUpstream := &grokMediaContentUpstreamStub{response: grokMediaContentStatusResponse(`{"id":"vid_mp1","status":"queued"}`)}
 	mpSvc := &OpenAIGatewayService{httpUpstream: mpUpstream}
 	mpc, _ := grokMediaContentTestContext(http.MethodPost, "/v1/videos", nil)
-	mpRes, err := mpSvc.ForwardVideoRelay(context.Background(), mpc, plainAccount, VideoRelayEndpointCreate, "", mpBuf.Bytes(), mw.FormDataContentType())
+	mpRes, err := mpSvc.ForwardVideoRelay(context.Background(), mpc, plainAccount, VideoRelayEndpointCreate, "", mpBuf.Bytes(), mw.FormDataContentType(), nil)
 	require.NoError(t, err)
 	require.Equal(t, "video:vid_mp1", mpRes.ResponseID)
 	require.Equal(t, mw.FormDataContentType(), mpUpstream.request.Header.Get("Content-Type"))
@@ -195,7 +195,7 @@ func TestForwardVideoRelayJSONMultipartStatusAndStreamingContent(t *testing.T) {
 	rwUpstream := &grokMediaContentUpstreamStub{response: grokMediaContentStatusResponse(`{"id":"vid_mp2","status":"queued"}`)}
 	rwSvc := &OpenAIGatewayService{httpUpstream: rwUpstream}
 	rwc, _ := grokMediaContentTestContext(http.MethodPost, "/v1/videos", nil)
-	_, err = rwSvc.ForwardVideoRelay(context.Background(), rwc, mappedAccount, VideoRelayEndpointCreate, "", mpBuf.Bytes(), mw.FormDataContentType())
+	_, err = rwSvc.ForwardVideoRelay(context.Background(), rwc, mappedAccount, VideoRelayEndpointCreate, "", mpBuf.Bytes(), mw.FormDataContentType(), nil)
 	require.NoError(t, err)
 	_, params, err := mime.ParseMediaType(rwUpstream.request.Header.Get("Content-Type"))
 	require.NoError(t, err)
@@ -243,7 +243,7 @@ func TestForwardVideoRelayJSONMultipartStatusAndStreamingContent(t *testing.T) {
 			stUp := &grokMediaContentUpstreamStub{response: grokMediaContentStatusResponse(tc.body)}
 			stSvc := &OpenAIGatewayService{httpUpstream: stUp}
 			sc, sw := grokMediaContentTestContext(http.MethodGet, "/v1/videos/vid_12345", nil)
-			stRes, stErr := stSvc.ForwardVideoRelay(context.Background(), sc, plainAccount, VideoRelayEndpointStatus, "video:vid_12345", nil, "")
+			stRes, stErr := stSvc.ForwardVideoRelay(context.Background(), sc, plainAccount, VideoRelayEndpointStatus, "video:vid_12345", nil, "", nil)
 			require.NoError(t, stErr)
 			require.Equal(t, tc.wantCount, stRes.VideoCount)
 			require.Equal(t, tc.wantSec, stRes.VideoDurationSeconds)
@@ -257,7 +257,7 @@ func TestForwardVideoRelayJSONMultipartStatusAndStreamingContent(t *testing.T) {
 		})
 	}
 
-	// 5) Streaming /content download preserves headers, forwards Range, and marks VideoCount=1.
+	// 5) Streaming /content download preserves headers, forwards Range, without claiming billable usage.
 	mp4Payload := []byte("FTYPMP4STREAMINGCONTENT")
 	contentResp := &http.Response{
 		StatusCode:    http.StatusOK,
@@ -273,15 +273,16 @@ func TestForwardVideoRelayJSONMultipartStatusAndStreamingContent(t *testing.T) {
 	dlSvc := &OpenAIGatewayService{httpUpstream: dlUp}
 	dc, dw := grokMediaContentTestContext(http.MethodGet, "/v1/videos/vid_12345/content", nil)
 	dc.Request.Header.Set("Range", "bytes=0-10")
-	dlRes, err := dlSvc.ForwardVideoRelay(context.Background(), dc, plainAccount, VideoRelayEndpointContent, "video:vid_12345", nil, "")
+	dlRes, err := dlSvc.ForwardVideoRelay(context.Background(), dc, plainAccount, VideoRelayEndpointContent, "video:vid_12345", nil, "", nil)
 	require.NoError(t, err)
-	require.Equal(t, 1, dlRes.VideoCount)
+	require.Zero(t, dlRes.VideoCount)
 	require.Equal(t, "bytes=0-10", dlUp.request.Header.Get("Range"))
 	require.Equal(t, "video/mp4", dw.Header().Get("Content-Type"))
 	require.Equal(t, mp4Payload, dw.Body.Bytes())
 }
 
-func TestCalculateOpenAIVideoCostAllBillingKindsAndTiers(t *testing.T) {
+func newVideoRelayTestPricing(t *testing.T) (*OpenAIGatewayService, *APIKey) {
+	t.Helper()
 	p := func(v float64) *float64 { return &v }
 	groupID := int64(501)
 	group := &Group{ID: groupID, Platform: PlatformVideo, RateMultiplier: 1.0}
@@ -336,6 +337,13 @@ func TestCalculateOpenAIVideoCostAllBillingKindsAndTiers(t *testing.T) {
 		channelService: channelSvc,
 		resolver:       resolver,
 	}
+	return svc, apiKey
+}
+
+func TestCalculateOpenAIVideoCostAllBillingKindsAndTiers(t *testing.T) {
+	svc, apiKey := newVideoRelayTestPricing(t)
+	group := apiKey.Group
+	p := func(v float64) *float64 { return &v }
 	ctx := context.Background()
 
 	// 1) per_second_plus_ref (pixverse-v7 60s @ 2K + 10s ref video = 70s × $0.17 = $11.90).
@@ -412,7 +420,7 @@ func TestVideoRelayHeadContentAndCompositePlatformInference(t *testing.T) {
 	headUp := &grokMediaContentUpstreamStub{response: headResp}
 	headSvc := &OpenAIGatewayService{httpUpstream: headUp}
 	hc, hw := grokMediaContentTestContext(http.MethodHead, "/v1/videos/vid_12345/content", nil)
-	hRes, err := headSvc.ForwardVideoRelay(context.Background(), hc, plainAccount, VideoRelayEndpointContent, "video:vid_12345", nil, "")
+	hRes, err := headSvc.ForwardVideoRelay(context.Background(), hc, plainAccount, VideoRelayEndpointContent, "video:vid_12345", nil, "", nil)
 	require.NoError(t, err)
 	require.Equal(t, http.MethodHead, headUp.request.Method)
 	require.Equal(t, 0, hRes.VideoCount)

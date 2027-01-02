@@ -149,6 +149,7 @@ func provideCleanup(
 	backupSvc *service.BackupService,
 	paymentOrderExpiry *service.PaymentOrderExpiryService,
 	invoicePoll *service.InvoicePollWorker,
+	videoSettlements *service.VideoRelaySettlementWorker,
 	supportTicketEmail *service.SupportTicketEmailWorker,
 	supportTicketAI *service.SupportTicketAI,
 	blogTranslation *service.BlogTranslationWorker,
@@ -211,6 +212,7 @@ func provideCleanup(
 		backupSvc,
 		paymentOrderExpiry,
 		invoicePoll,
+		videoSettlements,
 		supportTicketEmail,
 		supportTicketAI,
 		blogTranslation,
@@ -275,6 +277,7 @@ func provideAppLifecycle(
 	backupSvc *service.BackupService,
 	paymentOrderExpiry *service.PaymentOrderExpiryService,
 	invoicePoll *service.InvoicePollWorker,
+	videoSettlements *service.VideoRelaySettlementWorker,
 	supportTicketEmail *service.SupportTicketEmailWorker,
 	supportTicketAI *service.SupportTicketAI,
 	blogTranslation *service.BlogTranslationWorker,
@@ -318,6 +321,7 @@ func provideAppLifecycle(
 	// retiring worker begins draining (guarded by bgStopOnce so they never run twice).
 	backgroundSteps := []cleanupStep{
 		{"InvoicePollWorker", func() error { invoicePoll.Stop(); return nil }},
+		{"VideoRelaySettlementWorker", func() error { videoSettlements.Stop(); return nil }},
 		{"SupportTicketAI", func() error { supportTicketAI.Stop(); return nil }},
 		{"SupportTicketEmailWorker", func() error {
 			supportTicketEmail.Stop()

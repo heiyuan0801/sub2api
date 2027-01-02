@@ -219,9 +219,7 @@ func (h *OpenAIGatewayHandler) handleGrokMedia(c *gin.Context, endpoint service.
 	boundLookupAccountID := int64(0)
 	if endpoint.IsVideoLookupRequest() {
 		sessionHash = service.GrokMediaVideoRequestSessionHash(requestID, subject.UserID, apiKey.ID)
-		boundLookupAccountID, err = h.gatewayService.ResolveGrokMediaVideoRequestAccount(
-			c.Request.Context(), apiKey.GroupID, requestID, subject.UserID, apiKey.ID,
-		)
+		boundLookupAccountID, err = h.resolveMediaOwner(c.Request.Context(), apiKey, requestID, subject.UserID, endpoint.IsVideoRelay())
 		if err != nil || boundLookupAccountID <= 0 {
 			reqLog.Info("grok_media.video_lookup_owner_binding_missing", zap.Error(err))
 			h.errorResponse(c, http.StatusNotFound, "not_found_error", "Video request not found")
@@ -433,7 +431,8 @@ func (h *OpenAIGatewayHandler) handleGrokMedia(c *gin.Context, endpoint service.
 				return h.gatewayService.ForwardHappyWan(requestCtx, c, account, endpoint, requestID, body)
 			}
 			if endpoint.IsVideoRelay() {
-				return h.gatewayService.ForwardVideoRelay(requestCtx, c, account, endpoint, requestID, body, contentType)
+				return h.forwardTrackedVideo(requestCtx, c, reqLog, apiKey, subject.UserID, subscription, account,
+					endpoint, requestID, body, contentType, requestModel, quotaPlatform, videoCreateStartedAt)
 			}
 			return h.gatewayService.ForwardGrokMedia(requestCtx, c, account, endpoint, requestID, body, contentType)
 		}()
@@ -533,6 +532,10 @@ func (h *OpenAIGatewayHandler) handleGrokMedia(c *gin.Context, endpoint service.
 			h.finishMuseMedia(c, reqLog, apiKey, subject, subscription, account, endpoint, muse, body, videoCreateStartedAt)
 			return
 		}
+		if endpoint.IsVideoRelay() {
+			// The durable relay ledger alone handles billing. Downloads are read-only.
+			return
+		}
 		if isGrokVideoCreateEndpoint(endpoint) && strings.TrimSpace(result.ResponseID) != "" {
 			if err := h.gatewayService.BindGrokMediaVideoRequestAccount(
 				requestCtx, apiKey.GroupID, result.ResponseID, subject.UserID, apiKey.ID, account.ID,
@@ -583,10 +586,6 @@ func (h *OpenAIGatewayHandler) handleGrokMedia(c *gin.Context, endpoint service.
 			}
 		} else if endpoint == service.HappyWanEndpointStatus {
 			if billResult := prepareHappyWanCompletionBilling(requestCtx, h, reqLog, apiKey, subject, requestID, result); billResult != nil {
-				recordGrokMediaUsage(c, h, reqLog, apiKey, subject, subscription, account, billResult, billResult.Model, body, requestID)
-			}
-		} else if endpoint == service.VideoRelayEndpointStatus || endpoint == service.VideoRelayEndpointContent {
-			if billResult := prepareVideoRelayCompletionBilling(requestCtx, h, reqLog, apiKey, subject, requestID, result); billResult != nil {
 				recordGrokMediaUsage(c, h, reqLog, apiKey, subject, subscription, account, billResult, billResult.Model, body, requestID)
 			}
 		} else if endpoint == service.GrokMediaEndpointVideoStatus || endpoint == service.GrokMediaEndpointVideoContent {
