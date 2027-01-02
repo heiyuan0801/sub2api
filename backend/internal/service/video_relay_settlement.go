@@ -108,10 +108,19 @@ func newVideoRelaySettlementWorker(db *sql.DB, gateway *OpenAIGatewayService, ke
 	}
 	w.charge = func(ctx context.Context, j videoRelayJob) error {
 		key, err := keys.apiKeyRepo.GetByID(ctx, j.APIKeyID)
-		if err != nil {
+		if errors.Is(err, ErrAPIKeyNotFound) {
+			// A key can be soft-deleted after submission. The accepted job still
+			// belongs to its original user. Only carry the IDs into RecordUsage:
+			// no credential, auth-cache entry or quota to revive for a deleted key.
+			user, userErr := keys.userRepo.GetByID(ctx, j.UserID)
+			if userErr != nil {
+				return userErr
+			}
+			key = &APIKey{ID: j.APIKeyID, UserID: j.UserID, User: user}
+		} else if err != nil {
 			return err
 		}
-		if key == nil || key.UserID != j.UserID || key.User == nil || key.User.ID != j.UserID {
+		if key == nil || key.ID != j.APIKeyID || key.UserID != j.UserID || key.User == nil || key.User.ID != j.UserID {
 			return errors.New("video settlement owner mismatch")
 		}
 		group, err := keys.groupRepo.GetByIDLite(ctx, j.GroupID)

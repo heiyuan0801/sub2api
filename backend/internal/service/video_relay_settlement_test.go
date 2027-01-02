@@ -83,9 +83,17 @@ func TestVideoRelayRequiresFinalMeter(t *testing.T) {
 type videoKeyRepo struct {
 	APIKeyRepository
 	key *APIKey
+	err error
 }
 
-func (r videoKeyRepo) GetByID(context.Context, int64) (*APIKey, error) { return r.key, nil }
+func (r videoKeyRepo) GetByID(context.Context, int64) (*APIKey, error) { return r.key, r.err }
+
+type videoUserRepo struct {
+	UserRepository
+	user *User
+}
+
+func (r videoUserRepo) GetByID(context.Context, int64) (*User, error) { return r.user, nil }
 
 type videoGroupRepo struct {
 	GroupRepository
@@ -132,6 +140,24 @@ func TestVideoRelayBackgroundFinalStatusAndDebit(t *testing.T) {
 	require.Equal(t, j.GroupID, *logs.lastLog.GroupID)
 	require.EqualValues(t, 888, *key.GroupID)
 	t.Logf("final video usage %ds + %ds, debit and usage log $%.2f", result.VideoDurationSeconds, result.VideoReferenceSeconds, logs.lastLog.ActualCost)
+
+	// Never substitute another user, or turn a transient lookup error into a
+	// deleted-key settlement. Deletion must not erase an accepted job's debit.
+	j.TaskID = "video:deleted-key"
+	lookupErr := errors.New("temporarily unavailable")
+	keys.apiKeyRepo = videoKeyRepo{err: lookupErr}
+	require.ErrorIs(t, w.charge(t.Context(), j), lookupErr)
+	keys.apiKeyRepo = videoKeyRepo{err: ErrAPIKeyNotFound}
+	keys.userRepo = videoUserRepo{user: &User{ID: j.UserID + 1}}
+	require.ErrorContains(t, w.charge(t.Context(), j), "owner mismatch")
+	require.Equal(t, firstID, debits.lastCmd.RequestID)
+	keys.userRepo = videoUserRepo{user: key.User}
+	require.NoError(t, w.charge(t.Context(), j))
+	require.Equal(t, StableGrokVideoBillingRequestID(j.TaskID), debits.lastCmd.RequestID)
+	require.Equal(t, j.UserID, debits.lastCmd.UserID)
+	require.Equal(t, j.APIKeyID, debits.lastCmd.APIKeyID)
+	require.InDelta(t, 11.90, debits.lastCmd.BalanceCost, 1e-9)
+	require.Zero(t, debits.lastCmd.APIKeyQuotaCost)
 }
 
 // Isolate the queue in a new schema on an explicitly supplied disposable DB.
