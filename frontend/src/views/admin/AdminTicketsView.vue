@@ -38,19 +38,36 @@
         <div class="flex flex-wrap gap-2">
           <TicketAISettingsDialog />
           <TicketAISettingsDialog routing />
+          <UButton
+            type="button"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            icon="i-kubai-mail"
+            data-testid="admin-tickets-email-settings-btn"
+            @click="emailSettingsVisible = true"
+          >
+            {{ t('tickets.email.settingsButton') }}
+          </UButton>
         </div>
       </template>
     </TicketChatWorkspace>
+
+    <TicketEmailSettingsModal
+      :show="emailSettingsVisible"
+      @close="emailSettingsVisible = false"
+    />
   </AppLayout>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Select from '@/components/common/Select.vue'
 import { adminTicketsAPI, type TicketRoute } from '@/api/supportTickets'
 import TicketAISettingsDialog from '@/components/tickets/TicketAISettingsDialog.vue'
 import AppLayout from '@/components/layout/AppLayout.vue'
+import TicketEmailSettingsModal from '@/components/tickets/TicketEmailSettingsModal.vue'
 import TicketChatWorkspace from '@/components/tickets/TicketChatWorkspace.vue'
 import { useTicketWorkspace } from '@/composables/useTicketWorkspace'
 
@@ -84,6 +101,7 @@ const {
 })
 
 const { t } = useI18n()
+const emailSettingsVisible = ref(false)
 const routes: TicketRoute[] = ['billing', 'engineering', 'pending', 'failed']
 const routeOptions = computed(() => [
   { value: '', label: t('tickets.routing.all') },

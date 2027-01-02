@@ -48,7 +48,8 @@ func (r *ticketAIStoreStub) Handoff(_ context.Context, actor service.SupportTick
 func TestSupportTicketAIRoutes(t *testing.T) {
 	tickets := &ticketAIStoreStub{}
 	settings := &ticketAISettingStub{}
-	h := handler.NewSupportTicketHandler(tickets, service.NewSupportTicketAI(nil, settings, nil, nil))
+	settingSvc := service.NewSettingService(settings, nil)
+	h := handler.NewSupportTicketHandler(tickets, service.NewSupportTicketAI(nil, settings, nil, nil), settingSvc)
 	engine := gin.New()
 	engine.Use(func(c *gin.Context) {
 		if auth := c.GetHeader("Authorization"); auth != "" {
