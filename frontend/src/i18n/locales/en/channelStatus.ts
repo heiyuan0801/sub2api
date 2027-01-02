@@ -78,6 +78,8 @@ export default {
 
   // Channel Status (user-facing read-only view)
   channelStatus: {
+    last24h: 'Last 24 hours',
+    sortBy24h: 'Sort by 24h availability',
     websiteStatus: 'Website status',
     uptime: { up: 'Operational', down: 'Error', maintenance: 'Maintenance', unknown: 'Unknown' },
     opensInNewTab: '(opens in a new tab)',

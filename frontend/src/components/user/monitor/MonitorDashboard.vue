@@ -220,6 +220,7 @@
         <option value="default">{{ t('channelStatus.toolbar.sortDefault') }}</option>
         <option value="issues_first">{{ t('channelStatus.toolbar.sortIssuesFirst') }}</option>
         <option value="latency_asc">{{ t('channelStatus.toolbar.sortLatencyAsc') }}</option>
+        <option value="availability_24h_desc">{{ t('channelStatus.sortBy24h') }}</option>
         <option value="availability_desc">{{ t('channelStatus.toolbar.sortAvailabilityDesc') }}</option>
       </select>
 
@@ -287,6 +288,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useLocalStorage } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import type { UserMonitorView } from '@/api/channelMonitor'
 import type { useChannelMonitorBoard } from '@/composables/useChannelMonitorBoard'
@@ -306,7 +308,7 @@ import {
 const VIEW_MODE_STORAGE_KEY = 'channel-status-view-mode'
 
 type StatusFilter = 'all' | 'issues'
-type SortOption = 'default' | 'issues_first' | 'latency_asc' | 'availability_desc'
+type SortOption = 'default' | 'issues_first' | 'latency_asc' | 'availability_desc' | 'availability_24h_desc'
 
 function readStoredViewMode(): MonitorViewMode {
   try {
@@ -336,7 +338,10 @@ const detailTarget = computed(() => items.value.find(item => item.id === selecte
 const selectedProvider = ref<string>('all')
 const statusFilter = ref<StatusFilter>('all')
 const searchQuery = ref('')
-const sortBy = ref<SortOption>(publicMode ? 'issues_first' : 'default')
+const sortBy = useLocalStorage<SortOption>(
+  publicMode ? 'public-channel-status-sort' : 'channel-status-sort',
+  publicMode ? 'issues_first' : 'default',
+)
 const viewMode = ref<MonitorViewMode>(publicMode ? 'rows' : readStoredViewMode())
 
 function setViewMode(mode: MonitorViewMode) {
@@ -469,6 +474,9 @@ const filteredItems = computed<UserMonitorView[]>(() => {
       const lb = b.primary_latency_ms ?? Number.POSITIVE_INFINITY
       return la - lb
     })
+  } else if (sortBy.value === 'availability_24h_desc') {
+    // Missing checks rank below a measured zero. Equal rates keep server order.
+    sorted.sort((a, b) => (b.availability_24h ?? -1) - (a.availability_24h ?? -1))
   } else if (sortBy.value === 'availability_desc') {
     sorted.sort((a, b) => {
       const aa = resolveItemAvailability(a) ?? -1

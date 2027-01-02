@@ -78,6 +78,8 @@ export default {
 
   // Channel Status (user-facing read-only view)
   channelStatus: {
+    last24h: '近 24 小时',
+    sortBy24h: '按近 24 小时可用率排序',
     websiteStatus: '网站状态',
     uptime: { up: '正常', down: '错误', maintenance: '维护中', unknown: '状态未知' },
     opensInNewTab: '（在新标签页打开）',

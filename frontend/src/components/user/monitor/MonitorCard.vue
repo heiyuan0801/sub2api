@@ -129,6 +129,9 @@
           >
             {{ availabilityDisplay }}
           </div>
+          <span v-if="item.availability_24h !== undefined" class="text-[11px] tabular-nums text-muted">
+            {{ t('channelStatus.last24h') }} {{ formatPercent(item.availability_24h) }}
+          </span>
           <div
             class="font-mono text-[11px] tabular-nums leading-tight @min-[976px]/monitor:mt-0.5"
             :class="latencyToneClass(item.primary_latency_ms, 'dialog')"
@@ -275,6 +278,7 @@
     <MonitorAvailabilityRow
       :window-label="availabilityLabel"
       :value="availabilityValue"
+      :availability-24h="item.availability_24h"
       :samples-label="extraModelsCountLabel"
     />
 
@@ -358,6 +362,7 @@ const {
   providerLabel,
   providerBadgeClass,
   formatLatency,
+  formatPercent,
   formatMonitorModel,
   formatRelativeTime,
 } = useChannelMonitorFormat()
