@@ -63,6 +63,9 @@ func (h *OpenAIGatewayHandler) handleGrokMedia(c *gin.Context, endpoint service.
 	} else if endpoint.IsHappyWan() {
 		platform = service.PlatformQwen
 		noAccountCode, noAccountMessage = "happywan_no_eligible_account", "No eligible Qwen HappyWan accounts"
+	} else if endpoint.IsVideoRelay() {
+		platform = service.PlatformVideo
+		noAccountCode, noAccountMessage = "video_relay_no_eligible_account", "No eligible AI Video accounts"
 	}
 	streamStarted := false
 	defer h.recoverResponsesPanic(c, &streamStarted)
@@ -116,6 +119,8 @@ func (h *OpenAIGatewayHandler) handleGrokMedia(c *gin.Context, endpoint service.
 		requestInfo, err = service.ParseSeedanceRequest(body)
 	case service.HappyWanEndpointCreate:
 		requestInfo, err = service.ParseHappyWanRequest(body)
+	case service.VideoRelayEndpointCreate:
+		requestInfo, err = service.ParseVideoRelayRequest(contentType, body)
 	case service.MuseVideoCreate, service.MuseImageCreate, service.MuseVideoStatus:
 		requestInfo, body, err = service.ParseMuseRequest(endpoint, contentType, body)
 	default:
@@ -427,6 +432,9 @@ func (h *OpenAIGatewayHandler) handleGrokMedia(c *gin.Context, endpoint service.
 			if endpoint.IsHappyWan() {
 				return h.gatewayService.ForwardHappyWan(requestCtx, c, account, endpoint, requestID, body)
 			}
+			if endpoint.IsVideoRelay() {
+				return h.gatewayService.ForwardVideoRelay(requestCtx, c, account, endpoint, requestID, body, contentType)
+			}
 			return h.gatewayService.ForwardGrokMedia(requestCtx, c, account, endpoint, requestID, body, contentType)
 		}()
 
@@ -539,12 +547,14 @@ func (h *OpenAIGatewayHandler) handleGrokMedia(c *gin.Context, endpoint service.
 			// model/duration/resolution so status can still price if upstream omits them.
 			// Retry once: missing pending causes silent underpricing (status omits resolution).
 			pending := service.GrokVideoPendingBilling{
-				Model:                requestModel,
-				BillingModel:         firstNonEmptyString(result.BillingModel, requestModel),
-				UpstreamModel:        result.UpstreamModel,
-				VideoResolution:      result.VideoResolution,
-				VideoDurationSeconds: result.VideoDurationSeconds,
-				OriginalModel:        clientRequestedModel(c, requestModel),
+				Model:                  requestModel,
+				BillingModel:           firstNonEmptyString(result.BillingModel, requestModel),
+				UpstreamModel:          result.UpstreamModel,
+				VideoResolution:        result.VideoResolution,
+				VideoDurationSeconds:   result.VideoDurationSeconds,
+				VideoReferenceSeconds:  result.VideoReferenceSeconds,
+				VideoHasReferenceVideo: result.VideoHasReferenceVideo,
+				OriginalModel:          clientRequestedModel(c, requestModel),
 				// Wall-clock start for usage duration_ms: create accepted → first done discovery.
 				CreatedAt: videoCreateStartedAt,
 			}
@@ -573,6 +583,10 @@ func (h *OpenAIGatewayHandler) handleGrokMedia(c *gin.Context, endpoint service.
 			}
 		} else if endpoint == service.HappyWanEndpointStatus {
 			if billResult := prepareHappyWanCompletionBilling(requestCtx, h, reqLog, apiKey, subject, requestID, result); billResult != nil {
+				recordGrokMediaUsage(c, h, reqLog, apiKey, subject, subscription, account, billResult, billResult.Model, body, requestID)
+			}
+		} else if endpoint == service.VideoRelayEndpointStatus || endpoint == service.VideoRelayEndpointContent {
+			if billResult := prepareVideoRelayCompletionBilling(requestCtx, h, reqLog, apiKey, subject, requestID, result); billResult != nil {
 				recordGrokMediaUsage(c, h, reqLog, apiKey, subject, subscription, account, billResult, billResult.Model, body, requestID)
 			}
 		} else if endpoint == service.GrokMediaEndpointVideoStatus || endpoint == service.GrokMediaEndpointVideoContent {
@@ -615,6 +629,9 @@ func grokMediaRequiredCapability(endpoint service.GrokMediaEndpoint) service.Ope
 	if endpoint.IsHappyWan() {
 		return service.OpenAIEndpointCapabilityHappyWan
 	}
+	if endpoint.IsVideoRelay() {
+		return service.OpenAIEndpointCapabilityVideoRelay
+	}
 	if endpoint.IsGenerationRequest() {
 		return service.OpenAIEndpointCapabilityGrokMediaGeneration
 	}
@@ -633,7 +650,7 @@ func grokMediaScheduleModel(account *service.Account, routingModel string, resul
 
 func isGrokVideoCreateEndpoint(endpoint service.GrokMediaEndpoint) bool {
 	switch endpoint {
-	case service.SeedanceEndpointCreate, service.HappyWanEndpointCreate,
+	case service.SeedanceEndpointCreate, service.HappyWanEndpointCreate, service.VideoRelayEndpointCreate,
 		service.GrokMediaEndpointVideosGenerations,
 		service.GrokMediaEndpointVideosEdits,
 		service.GrokMediaEndpointVideosExtensions:
@@ -837,7 +854,7 @@ func (h *OpenAIGatewayHandler) mediaUsageInput(c *gin.Context, apiKey *service.A
 	}
 	// Async video: force durable task request id and release claim if billing fails.
 	videoTaskID := ""
-	if result != nil && (result.VideoCount > 0 || strings.HasPrefix(result.ResponseID, "seedance:") || strings.HasPrefix(result.ResponseID, "happywan:")) {
+	if result != nil && (result.VideoCount > 0 || strings.HasPrefix(result.ResponseID, "seedance:") || strings.HasPrefix(result.ResponseID, "happywan:") || strings.HasPrefix(result.ResponseID, "video:")) {
 		videoTaskID = strings.TrimSpace(firstNonEmptyString(requestID, result.ResponseID))
 		if stable := service.StableGrokVideoBillingRequestID(firstNonEmptyString(result.ResponseID, requestID)); stable != "" {
 			result.RequestID = stable

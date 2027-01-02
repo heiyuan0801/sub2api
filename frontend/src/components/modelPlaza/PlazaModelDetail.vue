@@ -26,6 +26,13 @@
             </div>
             <div class="model-meta">
               <span>{{ platformLabel(model.platform) }}</span>
+              <span
+                v-if="videoVendor"
+                :class="['inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium', videoVendor.badgeClass]"
+                data-testid="model-detail-video-vendor"
+              >
+                {{ getVideoVendorLabel(videoVendor, String(locale || 'en')) }}
+              </span>
               <span class="meta-dot" aria-hidden="true" />
               <span class="model-billing" :class="{ 'dynamic-price': dynamicPricing }">{{ billingLabel }}</span>
               <span class="model-group-count">{{ t('publicSite.modelDetail.availableGroups') }} <strong>{{ groups.length }}</strong></span>
@@ -114,6 +121,7 @@ import { useClipboard } from '@/composables/useClipboard'
 import type { GroupPlatform } from '@/types'
 import { platformLabel } from '@/utils/platformColors'
 import { getDeepSeekToolSpec } from '@/utils/deepseekTools'
+import { getVideoVendor, getVideoVendorLabel } from '@/utils/videoModels'
 import { getGrowthCopy } from '@/features/overseas/growthCopy'
 import { inferModelCapabilities, type ModelCapabilityId } from './catalogPricing'
 import PlazaModelOverview from './PlazaModelOverview.vue'
@@ -159,6 +167,9 @@ const toolSpec = computed(() => getDeepSeekToolSpec(pricingModel.value.name))
 const dynamicPricing = computed(() => !toolSpec.value && (
   pricingGroup.value?.peak_rate_enabled || Boolean(pricingModel.value.time_pricing?.periods.length)
 ))
+const videoVendor = computed(() =>
+  props.model.platform === 'video' ? getVideoVendor(props.model.name) : undefined
+)
 const billingLabel = computed(() => {
   if (toolSpec.value) return t('modelPlaza.table.perTool')
   if (dynamicPricing.value) return t('publicSite.modelDetail.dynamicBilling')
@@ -171,7 +182,11 @@ const billingLabel = computed(() => {
 })
 const apiFields = computed(() => [
   { key: 'model', label: t('publicSite.modelDetail.modelId'), value: props.model.name },
-  { key: 'base', label: t('publicSite.modelDetail.apiBase'), value: buildGatewayUrl('/v1') },
+  {
+    key: 'base',
+    label: t('publicSite.modelDetail.apiBase'),
+    value: props.model.platform === 'video' ? buildGatewayUrl('/v1/videos') : buildGatewayUrl('/v1')
+  },
 ])
 
 async function copyValue(value: string, key: string) {
