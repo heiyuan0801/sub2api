@@ -304,6 +304,20 @@
             <PlatformIcon platform="ollama_cloud" size="sm" />
             Ollama
           </button>
+          <button
+            type="button"
+            data-testid="platform-button-video"
+            @click="selectVideoPlatform()"
+            :class="[
+              'flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2.5 text-sm font-medium transition-all',
+              form.platform === 'video'
+                ? 'bg-white text-red-600 shadow-sm dark:bg-dark-600 dark:text-red-400'
+                : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
+            ]"
+          >
+            <PlatformIcon platform="video" size="sm" />
+            {{ t('admin.groups.platforms.video', 'AI Video') }}
+          </button>
         </div>
       </div>
 
@@ -4648,6 +4662,8 @@ const apiKeyBaseUrlPlaceholder = computed(() => {
       return 'https://api.x.ai/v1'
     case 'typesafe':
       return 'https://api.typesafe.ai'
+    case 'video':
+      return 'https://api.example.com'
     default:
       return 'https://api.anthropic.com'
   }
@@ -4671,6 +4687,7 @@ const apiKeyValuePlaceholder = computed(() => {
     case 'minimax':
     case 'qwen':
     case 'opencode_go':
+    case 'video':
       return 'sk-...'
     case 'typesafe':
       return 'ts-...'
@@ -4944,6 +4961,14 @@ function selectTypeSafePlatform() {
   accountCategory.value = 'apikey'
   apiKeyBaseUrl.value = 'https://api.typesafe.ai'
   allowedModels.value = ['jev-latest']
+}
+function selectVideoPlatform() {
+  form.platform = 'video'
+  form.type = 'apikey'
+  accountCategory.value = 'apikey'
+  apiKeyBaseUrl.value = ''
+  modelRestrictionMode.value = 'whitelist'
+  allowedModels.value = [...getModelsByPlatform('video')]
 }
 // 切换到 Ollama Cloud：强制 apikey 类型，账号模式回落 legacy，协议回落 adaptive，
 // 端点重置为平台默认（两种额度模式共用端点）。
@@ -5626,6 +5651,8 @@ watch(
               ? 'https://api.x.ai/v1'
               : newPlatform === 'typesafe'
                 ? 'https://api.typesafe.ai'
+              : newPlatform === 'video'
+                ? ''
               : 'https://api.anthropic.com'
     }
     // Clear model-related settings
@@ -5642,6 +5669,11 @@ watch(
       apiProtocol.value = 'adaptive'
       modelRestrictionMode.value = 'whitelist'
       allowedModels.value = getModelsByPlatform('muse')
+    }
+    if (newPlatform === 'video') {
+      accountCategory.value = 'apikey'
+      modelRestrictionMode.value = 'whitelist'
+      allowedModels.value = [...getModelsByPlatform('video')]
     }
     if (newPlatform === 'ollama_cloud') {
       // Ollama Cloud 后端保存期门禁拒绝空映射且无白名单的账号（防静默零计费），
@@ -6652,6 +6684,10 @@ const handleSubmit = async () => {
   }
 
   // Determine default base URL based on platform
+  if (form.platform === 'video' && !apiKeyBaseUrl.value.trim()) {
+    appStore.showError(t('admin.accounts.upstream.pleaseEnterBaseUrl'))
+    return
+  }
   const defaultBaseUrl =
     form.platform === 'openai'
       ? 'https://api.openai.com'
@@ -6661,6 +6697,8 @@ const handleSubmit = async () => {
           ? 'https://api.x.ai/v1'
           : form.platform === 'typesafe'
             ? 'https://api.typesafe.ai'
+          : form.platform === 'video'
+            ? ''
           : 'https://api.anthropic.com'
 
   // Build credentials with optional model mapping

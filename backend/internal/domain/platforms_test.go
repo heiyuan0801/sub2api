@@ -16,6 +16,7 @@ var (
 		PlatformCline,
 		PlatformOllamaCloud,
 		PlatformMuse,
+		PlatformVideo,
 	}
 	legacyCompositePrecedence = []string{
 		PlatformAnthropic, PlatformGemini, PlatformOpenAI, PlatformAntigravity, PlatformGrok,
@@ -24,6 +25,7 @@ var (
 		PlatformCline,
 		PlatformOllamaCloud,
 		PlatformMuse,
+		PlatformVideo,
 	}
 	legacyOpenAIGateway = []string{
 		PlatformOpenAI, PlatformGrok, PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax, PlatformQwen, PlatformOpenCodeGo,
@@ -31,6 +33,7 @@ var (
 		PlatformCline,
 		PlatformOllamaCloud,
 		PlatformMuse,
+		PlatformVideo,
 	}
 	legacyCNProviders    = []string{PlatformKimi, PlatformZhipu, PlatformDeepseek, PlatformMiniMax, PlatformQwen}
 	legacyLiteLLMByPlatf = map[string]string{
@@ -38,6 +41,7 @@ var (
 		PlatformAntigravity: "anthropic", PlatformGrok: "xai", PlatformKimi: "moonshot",
 		PlatformZhipu: "zhipu", PlatformDeepseek: "deepseek", PlatformMiniMax: "minimax", PlatformQwen: "dashscope",
 		PlatformOpenCodeGo: "opencode-go", PlatformTypeSafe: "typesafe", PlatformCommandCode: "", PlatformCline: "", PlatformOllamaCloud: "", PlatformMuse: "",
+		PlatformVideo: "",
 	}
 )
 

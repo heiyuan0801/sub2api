@@ -99,6 +99,16 @@
                 </RouterLink>
               </span>
               <span
+                v-if="row.videoVendor"
+                :class="[
+                  'inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium',
+                  row.videoVendor.badgeClass
+                ]"
+                data-testid="plaza-video-vendor-badge"
+              >
+                {{ getVideoVendorLabel(row.videoVendor, activeLocale) }}
+              </span>
+              <span
                 v-if="platform && row.model.platform !== platform"
                 :class="[
                   'inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium',
@@ -145,6 +155,51 @@
               <span>{{ t('modelPlaza.table.billingLabel') }}:</span>
               <code class="rounded bg-elevated px-1.5 py-px font-mono text-[10.5px] text-muted">{{ row.model.name }}</code>
             </div>
+            <div
+              v-if="row.videoMeta"
+              class="mt-1.5 flex flex-wrap items-center gap-1 text-[11px] leading-4"
+              data-testid="plaza-video-capabilities"
+            >
+              <span
+                v-if="row.videoMeta.durationRange"
+                class="rounded bg-elevated px-1.5 py-0.5 font-mono text-muted"
+              >
+                {{ row.videoMeta.durationRange }}
+              </span>
+              <span
+                v-if="row.videoMeta.resolutions.length"
+                class="rounded bg-elevated px-1.5 py-0.5 font-mono text-muted"
+              >
+                {{ row.videoMeta.resolutions.join(' / ') }}
+              </span>
+              <span
+                v-if="row.videoRefSummary"
+                class="rounded bg-elevated px-1.5 py-0.5 text-muted"
+                :title="row.videoRefTooltip"
+              >
+                {{ row.videoRefSummary }}
+              </span>
+              <span
+                v-if="row.videoMeta.firstLastFrame === true"
+                class="rounded bg-sky-500/12 px-1.5 py-0.5 font-medium text-sky-700 dark:bg-sky-500/20 dark:text-sky-300"
+                :title="row.videoMeta.firstLastFrameNote || t('modelPlaza.table.videoFirstLastFrame')"
+              >
+                {{ t('modelPlaza.table.videoFirstLastFrameShort') }}
+              </span>
+              <span
+                v-if="row.videoMeta.videoEditExtend === true"
+                class="rounded bg-violet-500/12 px-1.5 py-0.5 font-medium text-violet-700 dark:bg-violet-500/20 dark:text-violet-300"
+                :title="row.videoMeta.videoEditExtendNote || t('modelPlaza.table.videoEditExtend')"
+              >
+                {{ t('modelPlaza.table.videoEditExtendShort') }}
+              </span>
+            </div>
+            <p
+              v-if="row.videoMeta?.refVideoBillingNote"
+              class="mt-1 text-[11px] leading-4 text-dimmed"
+            >
+              {{ row.videoMeta.refVideoBillingNote }}
+            </p>
           </div>
 
           <!-- 右上角倍率 + Save XX% -->
@@ -295,7 +350,7 @@
                 class="inline-flex items-center gap-1 rounded-md bg-default/80 px-2 py-0.5 font-mono text-xs text-highlighted"
               >
                 <span class="font-sans text-dimmed">{{ pricingTierLabel(iv) }}</span>
-                {{ paidRequestPrice(row.model, iv.per_request_price) }}<span class="font-sans text-dimmed">{{ row.perUnitSuffix }}</span>
+                {{ paidRequestPrice(row.model, iv.per_request_price) }}<span class="font-sans text-dimmed">{{ tierPerUnitSuffix(row, iv) }}</span>
               </span>
               <span
                 v-if="row.model.pricing?.per_request_price != null"
@@ -577,6 +632,16 @@
                   </RouterLink>
                 </span>
                 <span
+                  v-if="row.videoVendor"
+                  :class="[
+                    'inline-flex whitespace-nowrap items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+                    row.videoVendor.badgeClass
+                  ]"
+                  data-testid="plaza-video-vendor-badge"
+                >
+                  {{ getVideoVendorLabel(row.videoVendor, activeLocale) }}
+                </span>
+                <span
                   v-if="platform && row.model.platform !== platform"
                   :class="[
                     'inline-flex whitespace-nowrap items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium',
@@ -623,6 +688,51 @@
                 <span>{{ t('modelPlaza.table.billingLabel') }}:</span>
                 <code class="rounded bg-elevated px-1.5 py-px font-mono text-[10.5px] text-muted">{{ row.model.name }}</code>
               </div>
+              <div
+                v-if="row.videoMeta"
+                class="mt-1.5 flex flex-wrap items-center gap-1 text-[10.5px] leading-4"
+                data-testid="plaza-video-capabilities"
+              >
+                <span
+                  v-if="row.videoMeta.durationRange"
+                  class="rounded bg-elevated px-1.5 py-px font-mono text-muted"
+                >
+                  {{ row.videoMeta.durationRange }}
+                </span>
+                <span
+                  v-if="row.videoMeta.resolutions.length"
+                  class="rounded bg-elevated px-1.5 py-px font-mono text-muted"
+                >
+                  {{ row.videoMeta.resolutions.join(' / ') }}
+                </span>
+                <span
+                  v-if="row.videoRefSummary"
+                  class="rounded bg-elevated px-1.5 py-px text-muted"
+                  :title="row.videoRefTooltip"
+                >
+                  {{ row.videoRefSummary }}
+                </span>
+                <span
+                  v-if="row.videoMeta.firstLastFrame === true"
+                  class="rounded bg-sky-500/12 px-1.5 py-px font-medium text-sky-700 dark:bg-sky-500/20 dark:text-sky-300"
+                  :title="row.videoMeta.firstLastFrameNote || t('modelPlaza.table.videoFirstLastFrame')"
+                >
+                  {{ t('modelPlaza.table.videoFirstLastFrameShort') }}
+                </span>
+                <span
+                  v-if="row.videoMeta.videoEditExtend === true"
+                  class="rounded bg-violet-500/12 px-1.5 py-px font-medium text-violet-700 dark:bg-violet-500/20 dark:text-violet-300"
+                  :title="row.videoMeta.videoEditExtendNote || t('modelPlaza.table.videoEditExtend')"
+                >
+                  {{ t('modelPlaza.table.videoEditExtendShort') }}
+                </span>
+              </div>
+              <p
+                v-if="row.videoMeta?.refVideoBillingNote"
+                class="mt-0.5 text-[10.5px] leading-4 text-dimmed"
+              >
+                {{ row.videoMeta.refVideoBillingNote }}
+              </p>
               <PlazaTimePricing
                 v-if="row.model.time_pricing?.periods.length"
                 class="mt-1.5"
@@ -734,7 +844,7 @@
                 >
                   <span class="font-sans text-dimmed">{{ pricingTierLabel(iv) }}</span>
                   {{ paidRequestPrice(row.model, iv.per_request_price)
-                  }}<span class="font-sans text-dimmed">{{ row.perUnitSuffix }}</span>
+                  }}<span class="font-sans text-dimmed">{{ tierPerUnitSuffix(row, iv) }}</span>
                 </span>
                 <span
                   v-if="row.model.pricing?.per_request_price != null"
@@ -902,6 +1012,15 @@ import { formatSavePercent } from '@/features/overseas/growthCopy'
 import { localizedPublicPath } from '@/i18n/localeConfig'
 import { formatScaled, resolveIntervalPrices } from '@/utils/pricing'
 import { getDeepSeekToolSpec, isDeepSeekToolModel } from '@/utils/deepseekTools'
+import {
+  getVideoVendor,
+  getVideoVendorLabel,
+  isVideoRefSecondTierLabel,
+  resolveVideoDisplayMetadata,
+  videoVendorSortOrder,
+  type ResolvedVideoDisplayMetadata,
+  type VideoVendorSpec,
+} from '@/utils/videoModels'
 import { platformAccentColor, platformBadgeLightClass, platformLabel } from '@/utils/platformColors'
 import { defaultModelOrder } from './offerPages'
 import { computeSavingsPercent, modelRate, pricingTierLabel, unitPriceSuffixKey } from './catalogPricing'
@@ -1037,7 +1156,22 @@ const hasTokenModels = computed(() =>
  * 3. 同价按名称降序(新版本号在前,如 gpt-5.6 先于 gpt-5.5)。
  */
 const sortedModels = computed(() => {
-  return props.preserveOrder ? props.models : defaultModelOrder(props.models)
+  if (props.preserveOrder) return props.models
+  const ordered = defaultModelOrder(props.models)
+  if (props.platform === 'video' || ordered.some((m) => m.platform === 'video')) {
+    return [...ordered].sort((a, b) => {
+      const ta = billingMode(a) === BILLING_MODE_TOKEN
+      const tb = billingMode(b) === BILLING_MODE_TOKEN
+      if (ta !== tb) return ta ? -1 : 1
+      if (!ta && !tb) {
+        const va = videoVendorSortOrder(a.name)
+        const vb = videoVendorSortOrder(b.name)
+        if (va !== vb) return va - vb
+      }
+      return 0
+    })
+  }
+  return ordered
 })
 
 const effectiveRate = computed(() => props.userRateMultiplier ?? props.rateMultiplier)
@@ -1225,6 +1359,10 @@ interface PlazaModelRow {
   key: string
   model: PlazaModel
   toolSpec: ReturnType<typeof getDeepSeekToolSpec>
+  videoVendor?: VideoVendorSpec
+  videoMeta?: ResolvedVideoDisplayMetadata
+  videoRefSummary: string
+  videoRefTooltip: string
   billingMode: BillingMode
   billingModeLabel: string
   reasoningMultipliers: [string, number][]
@@ -1297,10 +1435,48 @@ const sortedRows = computed<PlazaModelRow[]>(() =>
       model.pricing?.per_request_price != null ? model.pricing.per_request_price * reqRate : null
     const flatOffReq = model.official_pricing?.per_request_price ?? null
 
+    const isVideoRow =
+      props.platform === 'video' ||
+      model.platform === 'video' ||
+      mode === BILLING_MODE_VIDEO ||
+      Boolean(model.pricing?.video_metadata)
+    const videoMeta = isVideoRow
+      ? resolveVideoDisplayMetadata(model.name, model.pricing?.video_metadata, activeLocale.value)
+      : undefined
+    const refParts: string[] = []
+    const tooltipParts: string[] = []
+    if (videoMeta) {
+      if (videoMeta.maxRefImages != null && videoMeta.maxRefImages > 0) {
+        refParts.push(t('modelPlaza.table.videoRefImagesShort', { count: videoMeta.maxRefImages }))
+        tooltipParts.push(
+          `${t('modelPlaza.table.videoRefImages')}: ${t('modelPlaza.table.videoRefImagesLimit', { count: videoMeta.maxRefImages })}${videoMeta.refImagesNote ? ` (${videoMeta.refImagesNote})` : ''}`
+        )
+      }
+      if (videoMeta.maxRefVideos != null && videoMeta.maxRefVideos > 0) {
+        refParts.push(t('modelPlaza.table.videoRefVideosShort', { count: videoMeta.maxRefVideos }))
+        tooltipParts.push(
+          `${t('modelPlaza.table.videoRefVideos')}: ${t('modelPlaza.table.videoRefVideosLimit', { count: videoMeta.maxRefVideos })}${videoMeta.refVideosNote ? ` (${videoMeta.refVideosNote})` : ''}`
+        )
+      }
+      if (videoMeta.maxRefAudios != null && videoMeta.maxRefAudios > 0) {
+        refParts.push(t('modelPlaza.table.videoRefAudiosShort', { count: videoMeta.maxRefAudios }))
+        tooltipParts.push(
+          `${t('modelPlaza.table.videoRefAudios')}: ${t('modelPlaza.table.videoRefAudiosLimit', { count: videoMeta.maxRefAudios })}${videoMeta.refAudiosNote ? ` (${videoMeta.refAudiosNote})` : ''}`
+        )
+      }
+    }
+
     return {
       key: `${model.platform}:${model.name}`,
       model,
       toolSpec: spec,
+      videoVendor:
+        props.platform === 'video' || model.platform === 'video'
+          ? getVideoVendor(model.name)
+          : undefined,
+      videoMeta,
+      videoRefSummary: refParts.join(' · '),
+      videoRefTooltip: tooltipParts.join(' | '),
       billingMode: mode,
       billingModeLabel: billingModeLabel(model),
       reasoningMultipliers: reasoningEffortMultipliers(model),
@@ -1332,6 +1508,13 @@ const sortedRows = computed<PlazaModelRow[]>(() =>
     }
   })
 )
+
+function tierPerUnitSuffix(row: PlazaModelRow, iv: UserPricingInterval): string {
+  if (isVideoRefSecondTierLabel(iv.tier_label)) {
+    return t('modelPlaza.table.perUnitVideo')
+  }
+  return row.perUnitSuffix
+}
 
 function isTierOfficialDiscounted(
   row: PlazaModelRow,

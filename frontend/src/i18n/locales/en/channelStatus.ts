@@ -19,7 +19,8 @@ export default {
       minimax: 'MiniMax',
       qwen: 'Qwen',
       opencode_go: 'OpenCode',
-      ollama_cloud: 'Ollama Cloud'
+      ollama_cloud: 'Ollama Cloud',
+      video: 'AI Video'
     },
     // Check modes (how a monitor performs its checks)
     checkMode: {

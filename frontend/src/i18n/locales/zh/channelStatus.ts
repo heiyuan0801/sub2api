@@ -19,7 +19,8 @@ export default {
       minimax: 'MiniMax',
       qwen: '千问',
       opencode_go: 'OpenCode',
-      ollama_cloud: 'Ollama Cloud'
+      ollama_cloud: 'Ollama Cloud',
+      video: 'AI 视频'
     },
     // 检查模式（监控条目的工作方式）
     checkMode: {

@@ -51,11 +51,12 @@ func (e GrokMediaEndpoint) RequiresRequestBody() bool {
 func (e GrokMediaEndpoint) IsVideoLookupRequest() bool {
 	return e == GrokMediaEndpointVideoStatus || e == GrokMediaEndpointVideoContent ||
 		e == SeedanceEndpointStatus || e == SeedanceEndpointDelete ||
-		e == HappyWanEndpointStatus || e == HappyWanEndpointCancel || e == MuseVideoStatus
+		e == HappyWanEndpointStatus || e == HappyWanEndpointCancel || e == MuseVideoStatus ||
+		e == VideoRelayEndpointStatus || e == VideoRelayEndpointContent
 }
 
 func (e GrokMediaEndpoint) IsGenerationRequest() bool {
-	if e == SeedanceEndpointCreate || e == HappyWanEndpointCreate || e == MuseVideoCreate || e == MuseImageCreate {
+	if e == SeedanceEndpointCreate || e == HappyWanEndpointCreate || e == MuseVideoCreate || e == MuseImageCreate || e == VideoRelayEndpointCreate {
 		return true
 	}
 	switch e {
@@ -67,19 +68,20 @@ func (e GrokMediaEndpoint) IsGenerationRequest() bool {
 }
 
 type GrokMediaRequestInfo struct {
-	Model           string
-	Prompt          string
-	N               int
-	Size            string
-	SizeTier        string
-	AspectRatio     string
-	ImageResolution string
-	Resolution      string
-	DurationSeconds int
-	InputImageURLs  []string
-	MaskImageURL    string
-	Uploads         []OpenAIImagesUpload
-	MaskUpload      *OpenAIImagesUpload
+	Model             string
+	Prompt            string
+	N                 int
+	Size              string
+	SizeTier          string
+	AspectRatio       string
+	ImageResolution   string
+	Resolution        string
+	DurationSeconds   int
+	HasReferenceVideo bool
+	InputImageURLs    []string
+	MaskImageURL      string
+	Uploads           []OpenAIImagesUpload
+	MaskUpload        *OpenAIImagesUpload
 }
 
 func (r GrokMediaRequestInfo) ModerationBody() []byte {
@@ -389,14 +391,16 @@ func (s *OpenAIGatewayService) SelectMediaVideoRequestAccount(
 type GrokVideoPendingBilling struct {
 	// Muse locks the configured per-second price at submission. A nil price is
 	// distinct from an explicit free tier. Never return an uncharged asset.
-	MusePricePerSecond   *float64 `json:"muse_price_per_second,omitempty"`
-	MuseBilled           bool     `json:"muse_billed,omitempty"`
-	Model                string   `json:"model"`
-	BillingModel         string   `json:"billing_model,omitempty"`
-	UpstreamModel        string   `json:"upstream_model,omitempty"`
-	VideoResolution      string   `json:"video_resolution,omitempty"`
-	VideoDurationSeconds int      `json:"video_duration_seconds,omitempty"`
-	OriginalModel        string   `json:"original_model,omitempty"`
+	MusePricePerSecond     *float64 `json:"muse_price_per_second,omitempty"`
+	MuseBilled             bool     `json:"muse_billed,omitempty"`
+	Model                  string   `json:"model"`
+	BillingModel           string   `json:"billing_model,omitempty"`
+	UpstreamModel          string   `json:"upstream_model,omitempty"`
+	VideoResolution        string   `json:"video_resolution,omitempty"`
+	VideoDurationSeconds   int      `json:"video_duration_seconds,omitempty"`
+	VideoReferenceSeconds  int      `json:"video_reference_seconds,omitempty"`
+	VideoHasReferenceVideo bool     `json:"video_has_reference_video,omitempty"`
+	OriginalModel          string   `json:"original_model,omitempty"`
 	// CreatedAt is when the gateway accepted the async create (RFC3339Nano UTC).
 	// duration_ms for deferred billing is measured from this instant until the
 	// first official done+video.url observation (status poll or content download),
