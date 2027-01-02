@@ -87,7 +87,7 @@ func TestSupportTicketAdminKeyPermissions(t *testing.T) {
 				Messages: []service.SupportTicketMessage{{Body: "private history"}},
 			}}
 			engine := gin.New()
-			registerSupportTicketRoutes(engine.Group("/api/v1/admin", gin.HandlerFunc(auth)), handler.NewSupportTicketHandler(store, nil), true)
+			registerSupportTicketRoutes(engine.Group("/api/v1/admin", gin.HandlerFunc(auth)), handler.NewSupportTicketHandler(store, nil, settings), true)
 			for _, op := range []struct {
 				method, path string
 				allowed      bool
@@ -105,6 +105,8 @@ func TestSupportTicketAdminKeyPermissions(t *testing.T) {
 				{"GET", "/ai/routing", false, ""},
 				{"PUT", "/ai/routing", false, ""},
 				{"POST", "/ai/routing/test", false, ""},
+				{"GET", "/email-settings", false, ""},
+				{"PUT", "/email-settings", false, ""},
 			} {
 				t.Run(op.method+op.path, func(t *testing.T) {
 					store.actor = service.SupportTicketActor{}

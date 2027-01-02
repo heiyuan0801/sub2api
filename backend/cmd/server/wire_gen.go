@@ -123,7 +123,7 @@ func initializeApplication(buildInfo handler.BuildInfo) (*Application, error) {
 	blogHandler := handler.NewBlogHandler(blogRepository)
 	supportTicketRepository := repository.NewSupportTicketRepository(db)
 	supportTicketAI := service.ProvideSupportTicketAI(db, settingRepository, secretEncryptor, configConfig)
-	supportTicketHandler := handler.NewSupportTicketHandler(supportTicketRepository, supportTicketAI)
+	supportTicketHandler := handler.NewSupportTicketHandler(supportTicketRepository, supportTicketAI, settingService)
 	mcpoAuthHandler := handler.NewMCPOAuthHandler(mcpoAuthService, totpService, userService, settingService, configConfig)
 	apiKeyHandler := handler.NewAPIKeyHandler(apiKeyService)
 	usageLogRepository := repository.NewUsageLogRepository(client, db)

@@ -5,6 +5,16 @@ export type SupportTicketMessageRole = 'user' | 'staff' | 'ai'
 export type TicketRoute = 'pending' | 'billing' | 'engineering' | 'failed'
 export type TicketRouteResult = { choice: 'billing' | 'engineering'; confidence?: number }
 export type TicketAIState = 'off' | 'pending' | 'replied' | 'human'
+export type SupportTicketEmailMode = 'smart' | 'every_reply' | 'create_only' | 'off'
+
+export interface SupportTicketEmailSettings {
+  mode: SupportTicketEmailMode
+  debounce_seconds: number
+  cooldown_minutes: number
+  notify_on_ai_reply: boolean
+  admin_notify_only_human: boolean
+  skip_if_read: boolean
+}
 
 export interface TicketAISettings {
   enabled: boolean
@@ -340,6 +350,23 @@ export const adminTicketsAPI = {
     const { data } = await apiClient.get<Blob>(
       `/admin/support/tickets/${ticketId}/attachments/${attachmentId}`,
       { responseType: 'blob', signal }
+    )
+    return data
+  },
+  async getEmailSettings(config?: { signal?: AbortSignal }): Promise<SupportTicketEmailSettings> {
+    const { data } = await apiClient.get<SupportTicketEmailSettings>(
+      '/admin/support/tickets/email-settings',
+      config
+    )
+    return data
+  },
+
+  async updateEmailSettings(
+    payload: SupportTicketEmailSettings
+  ): Promise<SupportTicketEmailSettings> {
+    const { data } = await apiClient.put<SupportTicketEmailSettings>(
+      '/admin/support/tickets/email-settings',
+      payload
     )
     return data
   },

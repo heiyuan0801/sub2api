@@ -58,6 +58,13 @@ func (r *supportTicketRepository) Get(ctx context.Context, actor service.Support
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
+	if actor.RecordRead && actor.UserID > 0 {
+		if actor.Staff {
+			_, _ = r.db.ExecContext(ctx, `UPDATE support_tickets SET staff_last_read_at = clock_timestamp() WHERE id = $1`, id)
+		} else {
+			_, _ = r.db.ExecContext(ctx, `UPDATE support_tickets SET user_last_read_at = clock_timestamp() WHERE id = $1 AND user_id = $2`, id, actor.UserID)
+		}
+	}
 	return detail, nil
 }
 
@@ -68,8 +75,8 @@ func (r *supportTicketRepository) Create(ctx context.Context, userID int64, inpu
 			(service.RequestsTicketHandoff(input.Subject) || service.RequestsTicketHandoff(input.Body))
 		var id int64
 		err := tx.QueryRowContext(ctx, `INSERT INTO support_tickets
-            (user_id, subject, request_id, ai_state, ai_route, ai_due_at)
-            VALUES ($1, $2, $3, CASE WHEN $6 THEN 'human' WHEN $4 THEN 'pending' ELSE 'off' END,
+            (user_id, subject, request_id, user_last_read_at, ai_state, ai_route, ai_due_at)
+            VALUES ($1, $2, $3, clock_timestamp(), CASE WHEN $6 THEN 'human' WHEN $4 THEN 'pending' ELSE 'off' END,
                 CASE WHEN $5 THEN 'pending' ELSE '' END,
                 CASE WHEN $4 OR $5 THEN clock_timestamp() + interval '1 second' END) RETURNING id`,
 			userID, input.Subject, input.RequestID, input.UseAI && !manual, input.UseRouting && !manual, manual).Scan(&id)
@@ -100,13 +107,15 @@ func (r *supportTicketRepository) Reply(ctx context.Context, actor service.Suppo
 		}
 		stopAI := actor.Staff || service.RequestsTicketHandoff(input.Body)
 		_, err := tx.ExecContext(ctx, `UPDATE support_tickets SET status = $2, updated_at = clock_timestamp(),
+            user_last_read_at = CASE WHEN NOT $4 THEN clock_timestamp() ELSE user_last_read_at END,
+            staff_last_read_at = CASE WHEN $4 THEN clock_timestamp() ELSE staff_last_read_at END,
             ai_state = CASE WHEN $3 AND ai_route = 'pending' THEN 'human'
                 WHEN ai_state NOT IN ('pending','replied') THEN ai_state
                 WHEN $3 THEN 'human' ELSE 'pending' END,
             ai_route = CASE WHEN $3 AND ai_route = 'pending' THEN '' ELSE ai_route END,
             ai_due_at = CASE WHEN NOT $3 AND (ai_state IN ('pending','replied') OR ai_route = 'pending')
                 THEN clock_timestamp() + interval '1 second' END,
-            ai_attempts = 0 WHERE id = $1`, id, newStatus, stopAI)
+            ai_attempts = 0 WHERE id = $1`, id, newStatus, stopAI, actor.Staff)
 		return id, err
 	})
 }
